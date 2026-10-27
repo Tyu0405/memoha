@@ -46,12 +46,13 @@
 
 **Interfaces:** Produces `migrate(databaseUrl: string): Promise<void>` từ `scripts/migrate.ts`; `npm run db:migrate`; test DB dùng SQL tại `127.0.0.1:14333` qua env, không hardcode password.
 
-- [ ] **Step 1: Khởi tạo Git và cập nhật spec**: `git init`; tạo SRS v3.7/TDD v1.2 từ baseline, ghi bốn quyết định trong [roadmap](README.md), sửa ERD/schema/luồng reminder, timezone và tag. Review diff tài liệu trước migration.
-- [ ] **Step 2: Viết test đỏ** `migrations.test.ts`: migration lần đầu tạo đúng 5 bảng Better Auth; chạy lần hai không đổi schema; checksum thay đổi cùng version bị từ chối; hai runner đồng thời chỉ một runner áp dụng mỗi migration.
-- [ ] **Step 3: Chạy** `npm run test:db -- tests/db/migrations.test.ts`; **expected:** FAIL vì runner/schema chưa có.
-- [ ] **Step 4: Tạo app/package lock/Compose và implement runner + V001**; dùng `sp_getapplock`, bảng `schema_migrations(version,checksum,applied_at,applied_by)`, transaction cho mỗi migration; auth DDL lấy từ output Better Auth 1.7.x đã review, đổi `user.name` sang `nvarchar(255)`.
-- [ ] **Step 5: Chạy** `docker compose -f compose.local.yml up -d db mailpit`, `npm run db:migrate`, `npm run test:db -- tests/db/migrations.test.ts`, `npm run typecheck`, `npm run build`; **expected:** tất cả PASS, DB local chạy, app mở được trang chủ trống.
-- [ ] **Step 6: Commit** app/config, spec mới, lockfile, V001, runner và test với message `feat: bootstrap local app and versioned auth schema`.
+- [ ] **Step 1: Cập nhật spec**: repo Git đã được controller tạo để lập worktree; tạo SRS v3.7/TDD v1.2 từ baseline, ghi bốn quyết định trong [roadmap](README.md), sửa ERD/schema/luồng reminder, timezone và tag. Review diff tài liệu trước migration.
+- [ ] **Step 2: Bootstrap test harness**: tạo app/package lock/Compose tối thiểu, cấu hình `npm run test:db`, typecheck/build và `.env.local.example` để lệnh test chạy được trên local.
+- [ ] **Step 3: Viết test đỏ** `migrations.test.ts`: migration lần đầu tạo đúng 5 bảng Better Auth cùng `account_status`/`app_role`; chạy lần hai không đổi schema; checksum thay đổi cùng version bị từ chối; hai runner đồng thời chỉ một runner áp dụng mỗi migration.
+- [ ] **Step 4: Chạy** `npm run test:db -- tests/db/migrations.test.ts`; **expected:** FAIL vì runner/schema chưa có.
+- [ ] **Step 5: Implement runner + V001**; dùng `sp_getapplock`, bảng `schema_migrations(version,checksum,applied_at,applied_by)`, transaction cho mỗi migration; auth DDL lấy từ output Better Auth 1.7.x đã review, đổi `user.name` sang `nvarchar(255)`, thêm `account_status`/`app_role` không nhận input từ client.
+- [ ] **Step 6: Chạy** `docker compose -f compose.local.yml up -d db mailpit`, `npm run db:migrate`, `npm run test:db -- tests/db/migrations.test.ts`, `npm run typecheck`, `npm run build`; **expected:** tất cả PASS, DB local chạy, app mở được trang chủ trống.
+- [ ] **Step 7: Commit** app/config, spec mới, lockfile, V001, runner và test với message `feat: bootstrap local app and versioned auth schema`.
 
 ### Task 2: DB identity và cô lập dữ liệu
 
