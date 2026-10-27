@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:db",
     "test:db": "node --env-file-if-exists=.env.local --import tsx --test",
-    "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts"
+    "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
+    "db:provision:local": "node --env-file-if-exists=.env.local --import tsx scripts/provision-local-db.ts"
   },
   "dependencies": {
     "better-auth": "1.7.14",
