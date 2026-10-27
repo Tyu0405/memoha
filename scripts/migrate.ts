@@ -1,0 +1,98 @@
+import { createHash } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import sql from "mssql";
+
+export async function migrate(databaseUrl: string): Promise<void> {
+  const url = new URL(databaseUrl);
+  if (url.protocol !== "mssql:" || !url.username || !url.pathname.slice(1)) {
+    throw new Error("Expected an mssql URL with a login and database");
+  }
+  const directory = new URL("../migrations/", import.meta.url);
+  const migrations: { version: string; source: string; checksum: string }[] = [];
+  for (const file of (await readdir(directory)).filter((name) => name.endsWith(".sql")).sort()) {
+    const match = /^V(\d{3})__[a-zA-Z0-9_]+\.sql$/.exec(file);
+    if (!match || migrations.some((migration) => migration.version === match[1])) {
+      throw new Error("Invalid or duplicate migration version");
+    }
+    // Git on Windows may check out CRLF; identical SQL must retain its checksum.
+    const source = (await readFile(new URL(file, directory), "utf8")).replaceAll("\r\n", "\n");
+    migrations.push({ version: match[1], source, checksum: createHash("sha256").update(source).digest("hex") });
+  }
+  const pool = new sql.ConnectionPool({
+    server: url.hostname,
+    port: Number(url.port || 1433),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: decodeURIComponent(url.pathname.slice(1)),
+    options: { encrypt: true, trustServerCertificate: url.searchParams.get("trustServerCertificate") === "true" },
+    // A dedicated single-connection pool holds the session lock across transactions.
+    pool: { max: 1, min: 1 },
+    requestTimeout: 60_000,
+  });
+  try {
+    await pool.connect();
+    await pool.request().batch(`
+      DECLARE @result int;
+      EXEC @result = sys.sp_getapplock @Resource=N'memoha:migrations',
+        @LockMode='Exclusive', @LockOwner='Session', @LockTimeout=30000;
+      IF @result < 0 THROW 51000, 'Cannot acquire migration lock', 1;
+      IF OBJECT_ID(N'dbo.schema_migrations', N'U') IS NULL
+        CREATE TABLE dbo.schema_migrations (
+          version varchar(3) NOT NULL PRIMARY KEY,
+          checksum char(64) NOT NULL,
+          applied_at datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+          applied_by nvarchar(128) NOT NULL DEFAULT ORIGINAL_LOGIN()
+        );
+    `);
+    const applied = (await pool.request().query<{ version: string; checksum: string }>(
+      "SELECT version, checksum FROM dbo.schema_migrations ORDER BY version",
+    )).recordset;
+    for (const previous of applied) {
+      if (migrations.find((migration) => migration.version === previous.version)?.checksum !== previous.checksum) {
+        throw new Error(`Migration checksum mismatch for version ${previous.version}`);
+      }
+    }
+    for (const migration of migrations) {
+      if (applied.some((previous) => previous.version === migration.version)) continue;
+      const transaction = new sql.Transaction(pool);
+      await transaction.begin();
+      let rolledBack = false;
+      transaction.on("rollback", () => { rolledBack = true; });
+      try {
+        await transaction.request().batch(`
+          IF APPLOCK_MODE('public', 'memoha:migrations', 'Session') <> 'Exclusive'
+            THROW 51000, 'Migration lock was lost', 1;
+        `);
+        await transaction.request().batch(migration.source);
+        await transaction.request()
+          .input("version", sql.VarChar(3), migration.version)
+          .input("checksum", sql.Char(64), migration.checksum)
+          .query("INSERT dbo.schema_migrations (version,checksum) VALUES (@version,@checksum)");
+        await transaction.commit();
+      } catch (error) {
+        if (!rolledBack) await transaction.rollback();
+        throw error;
+      }
+    }
+  } finally {
+    // Closing the dedicated pool also releases the session application lock.
+    await pool.close();
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const databaseUrl = process.env.MIGRATION_DATABASE_URL;
+  if (!databaseUrl) {
+    console.error("Set MIGRATION_DATABASE_URL before running migrations");
+    process.exitCode = 1;
+  } else {
+    try {
+      await migrate(databaseUrl);
+      console.log("Database migrations complete");
+    } catch {
+      console.error("Database migration failed; check database access, migration files and checksums");
+      process.exitCode = 1;
+    }
+  }
+}
