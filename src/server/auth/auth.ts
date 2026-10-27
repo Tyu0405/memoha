@@ -1,0 +1,108 @@
+import { createHmac, randomUUID } from "node:crypto";
+import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { hash, verify, argon2id } from "argon2";
+import { Kysely, MssqlDialect, sql } from "kysely";
+import * as Tedious from "tedious";
+import * as Tarn from "tarn";
+import { databaseConfig } from "../db/pools.ts";
+import { sendAuthEmail } from "./email.ts";
+
+let database: Kysely<Record<string, never>> | undefined;
+export function getAuthDatabase() {
+  if (database) return database;
+  const config = databaseConfig(process.env.AUTH_DATABASE_URL || "");
+  const crm = databaseConfig(process.env.CRM_DATABASE_URL || "");
+  if (config.user!.toLowerCase() === "sa" || config.user!.toLowerCase() === crm.user!.toLowerCase()) throw new Error("Auth requires a separate non-SA login");
+  database = new Kysely({ dialect: new MssqlDialect({
+    tarn: { ...Tarn, options: { min: 0, max: 5 } },
+    tedious: { ...Tedious, connectionFactory: () => new Tedious.Connection({
+      server: config.server,
+      authentication: { type: "default", options: { userName: config.user, password: config.password } },
+      options: { database: config.database, port: config.port, encrypt: true, trustServerCertificate: config.options?.trustServerCertificate },
+    }) },
+  }) });
+  return database;
+}
+
+function digest(value: string) {
+  return createHmac("sha256", process.env.BETTER_AUTH_SECRET!).update(value).digest("hex");
+}
+
+async function limitAccount(path: string, account: string) {
+  const key = `account:${path}:${digest(account.toLowerCase().trim())}`;
+  const now = Date.now();
+  const count = await getAuthDatabase().transaction().execute(async tx => {
+    const result = await sql<{ count: number }>`SELECT [count],lastRequest FROM dbo.rateLimit WITH (UPDLOCK,HOLDLOCK) WHERE [key]=${key}`.execute(tx);
+    const row = result.rows[0] as { count: number; lastRequest: string | number } | undefined;
+    const next = row && now - Number(row.lastRequest) < 60000 ? row.count + 1 : 1;
+    if (row) await sql`UPDATE dbo.rateLimit SET [count]=${next},lastRequest=${next === 1 ? now : Number(row.lastRequest)} WHERE [key]=${key}`.execute(tx);
+    else await sql`INSERT dbo.rateLimit (id,[key],[count],lastRequest) VALUES (${randomUUID()},${key},1,${now})`.execute(tx);
+    return next;
+  });
+  if (count > 5) throw new APIError("TOO_MANY_REQUESTS", { message: "Vui lòng thử lại sau một phút." });
+}
+
+function configureAuth() {
+  const baseURL = process.env.BETTER_AUTH_URL;
+  if (!baseURL || !process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) throw new Error("Set BETTER_AUTH_URL and a secret of at least 32 characters");
+  if (process.env.NODE_ENV === "production" && new URL(baseURL).protocol !== "https:") throw new Error("Production auth requires HTTPS");
+  const emailBody = (url: string, label: string) => `<p><a href="${url.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}">${label}</a></p>`;
+  return betterAuth({
+    baseURL, secret: process.env.BETTER_AUTH_SECRET,
+    database: { db: getAuthDatabase(), type: "mssql" },
+    logger: { disabled: true },
+    advanced: { database: { generateId: "uuid" }, ipAddress: { ipAddressHeaders: ["x-forwarded-for"] } },
+    user: { additionalFields: {
+      account_status: { type: "string", required: true, defaultValue: "PENDING_EMAIL", input: false },
+      app_role: { type: "string", required: true, defaultValue: "USER", input: false },
+    } },
+    session: { cookieCache: { enabled: false } },
+    verification: { storeIdentifier: "hashed" },
+    account: { accountLinking: { disableImplicitLinking: true } },
+    rateLimit: { enabled: true, storage: "database", window: 60, max: 60, customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 },
+      "/reset-password": { window: 60, max: 5 },
+      "/verify-email": { window: 60, max: 5 },
+      "/send-verification-email": { window: 60, max: 5 },
+    } },
+    emailAndPassword: {
+      enabled: true, autoSignIn: false, requireEmailVerification: true,
+      minPasswordLength: 6, maxPasswordLength: 64,
+      password: { hash: password => hash(password, { type: argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 }), verify: ({ hash: encoded, password }) => verify(encoded, password) },
+      resetPasswordTokenExpiresIn: 1800, revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => { await sendAuthEmail(user.email, "Đặt lại mật khẩu Memoha", emailBody(url, "Đặt lại mật khẩu")); },
+      onPasswordReset: async ({ user }) => { await sendAuthEmail(user.email, "Mật khẩu đã thay đổi", "<p>Mật khẩu Memoha đã thay đổi. Mọi phiên cũ đã được thu hồi. Nếu bạn không thực hiện, hãy đặt lại mật khẩu ngay.</p>"); },
+    },
+    emailVerification: {
+      sendOnSignUp: true, autoSignInAfterVerification: false,
+      sendVerificationEmail: async ({ user, url, token }) => {
+        const identifier = `email-verification:${digest(token)}`;
+        // Better Auth email JWTs are replayable; this hashed marker makes our verification single-use.
+        await sql`INSERT dbo.verification (id,identifier,value,expiresAt) SELECT ${randomUUID()},${identifier},${user.id},DATEADD(hour,1,SYSUTCDATETIME()) WHERE NOT EXISTS (SELECT 1 FROM dbo.verification WHERE identifier=${identifier})`.execute(getAuthDatabase());
+        await sendAuthEmail(user.email, "Xác minh email Memoha", emailBody(url, "Xác minh email"));
+      },
+      afterEmailVerification: async user => { await sql`UPDATE dbo.[user] SET account_status='PENDING_CONSENT' WHERE id=${user.id} AND account_status='PENDING_EMAIL'`.execute(getAuthDatabase()); },
+    },
+    hooks: { before: createAuthMiddleware(async ctx => {
+      if (["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email"].includes(ctx.path) && typeof ctx.body?.email === "string") await limitAccount(ctx.path, ctx.body.email);
+      const resetToken = ctx.body?.token || ctx.query?.token;
+      if (ctx.path === "/reset-password" && typeof resetToken === "string") {
+        // shortcut: Better Auth 1.7.14 internal adapter; rerun reset-limit tests before upgrading.
+        const verification = await ctx.context.internalAdapter.findVerificationValue(`reset-password:${resetToken}`);
+        if (verification) await limitAccount(ctx.path, verification.value);
+      }
+      if (ctx.path === "/verify-email") {
+        const token = ctx.query?.token;
+        if (typeof token !== "string") throw new APIError("BAD_REQUEST", { message: "Link xác minh không hợp lệ." });
+        const result = await sql<{ value: string }>`DELETE FROM dbo.verification OUTPUT deleted.value WHERE identifier=${`email-verification:${digest(token)}`} AND expiresAt>SYSUTCDATETIME()`.execute(getAuthDatabase());
+        if (!result.rows.length) throw new APIError("BAD_REQUEST", { message: "Link xác minh đã dùng hoặc hết hạn." });
+        await limitAccount(ctx.path, result.rows[0].value);
+      }
+    }) },
+  });
+}
+let auth: ReturnType<typeof configureAuth> | undefined;
+export function getAuth() { return auth ??= configureAuth(); }

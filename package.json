@@ -3,29 +3,40 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:db",
-    "test:db": "node --env-file-if-exists=.env.local --import tsx --test",
+    "test:db": "node --env-file-if-exists=.env.local --import tsx --test tests/**/*.test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
-    "db:provision:local": "node --env-file-if-exists=.env.local --import tsx scripts/provision-local-db.ts"
+    "db:provision:local": "node --env-file-if-exists=.env.local --import tsx scripts/provision-local-db.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "argon2": "^0.45.1",
     "better-auth": "1.7.14",
+    "kysely": "^0.29.7",
     "mssql": "^12.0.0",
     "next": "16.4.3",
+    "nodemailer": "^10.2.1",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "tarn": "^3.1.2",
+    "tedious": "^20.3.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@types/mssql": "^9.1.8",
     "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/tedious": "^4.0.14",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }
