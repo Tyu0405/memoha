@@ -42,7 +42,7 @@
 
 ### Task 1: Local app, migration runner và auth schema
 
-**Files:** Tạo nhóm app/config, `compose.local.yml`, `migrations/V001__auth_and_migration_metadata.sql`, `scripts/migrate.ts`, `tests/db/migrations.test.ts` trong File map.
+**Files:** Tạo `docs/MEMOHA-SRS-V3.7.md`, `docs/MEMOHA-TDD-V1.2.md`, `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `compose.local.yml`, `.env.local.example`, `.gitignore`, `migrations/V001__auth_and_migration_metadata.sql`, `scripts/migrate.ts`, `tests/db/migrations.test.ts`.
 
 **Interfaces:** Produces `migrate(databaseUrl: string): Promise<void>` từ `scripts/migrate.ts`; `npm run db:migrate`; test DB dùng SQL tại `127.0.0.1:14333` qua env, không hardcode password.
 
