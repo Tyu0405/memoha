@@ -7,6 +7,7 @@ import * as Tedious from "tedious";
 import * as Tarn from "tarn";
 import { databaseConfig } from "../db/pools.ts";
 import { sendAuthEmail } from "./email.ts";
+import { verifyAgeAttestation } from "./age-attestation.ts";
 
 let database: Kysely<Record<string, never>> | undefined;
 export function getAuthDatabase() {
@@ -60,6 +61,23 @@ function configureAuth() {
     session: { cookieCache: { enabled: false } },
     verification: { storeIdentifier: "hashed" },
     account: { accountLinking: { disableImplicitLinking: true } },
+    socialProviders: {
+      google: {
+        clientId: process.env.GOOGLE_CLIENT_ID || "mock-client-id",
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET || "mock-client-secret",
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async user => {
+            if (user.emailVerified && user.account_status === "PENDING_EMAIL") {
+              await sql`UPDATE dbo.[user] SET account_status='PENDING_CONSENT' WHERE id=${user.id}`.execute(getAuthDatabase());
+            }
+          },
+        },
+      },
+    },
     rateLimit: { enabled: true, storage: "database", window: 60, max: 60, customRules: {
       "/sign-in/email": { window: 60, max: 5 },
       "/sign-up/email": { window: 60, max: 5 },
@@ -73,7 +91,15 @@ function configureAuth() {
       minPasswordLength: 6, maxPasswordLength: 64,
       password: { hash: password => hash(password, { type: argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 }), verify: ({ hash: encoded, password }) => verify(encoded, password) },
       resetPasswordTokenExpiresIn: 1800, revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => { await sendAuthEmail(user.email, "Đặt lại mật khẩu Memoha", emailBody(url, "Đặt lại mật khẩu")); },
+      sendResetPassword: async ({ user, url }) => {
+        const credential = await sql<{ id: string }>`SELECT id FROM dbo.account WHERE userId=${user.id} AND (password IS NOT NULL OR providerId='credential')`.execute(getAuthDatabase());
+        if (!credential.rows.length) {
+          // Google-only user: remove any generated verification token and do not send email
+          await sql`DELETE FROM dbo.verification WHERE value=${user.id} AND identifier LIKE 'reset-password:%'`.execute(getAuthDatabase());
+          return;
+        }
+        await sendAuthEmail(user.email, "Đặt lại mật khẩu Memoha", emailBody(url, "Đặt lại mật khẩu"));
+      },
       onPasswordReset: async ({ user }) => { await sendAuthEmail(user.email, "Mật khẩu đã thay đổi", "<p>Mật khẩu Memoha đã thay đổi. Mọi phiên cũ đã được thu hồi. Nếu bạn không thực hiện, hãy đặt lại mật khẩu ngay.</p>"); },
     },
     emailVerification: {
@@ -87,6 +113,16 @@ function configureAuth() {
       afterEmailVerification: async user => { await sql`UPDATE dbo.[user] SET account_status='PENDING_CONSENT' WHERE id=${user.id} AND account_status='PENDING_EMAIL'`.execute(getAuthDatabase()); },
     },
     hooks: { before: createAuthMiddleware(async ctx => {
+      if (ctx.path === "/sign-up/email") {
+        const headerAttestation = ctx.headers?.get("x-age-attestation") || (ctx.request as Request | undefined)?.headers?.get("x-age-attestation");
+        const cookieHeader = ctx.headers?.get("cookie") || (ctx.request as Request | undefined)?.headers?.get("cookie") || "";
+        const cookieAttestation = cookieHeader.split(";").map(c => c.trim()).find(c => c.startsWith("memoha_age_attestation="))?.split("=")[1];
+        const bodyAttestation = typeof ctx.body?.ageAttestation === "string" ? ctx.body.ageAttestation : undefined;
+        const attestation = headerAttestation || cookieAttestation || bodyAttestation;
+        if (!verifyAgeAttestation(attestation)) {
+          throw new APIError("BAD_REQUEST", { message: "Yêu cầu xác nhận độ tuổi từ 16 trở lên trước khi đăng ký." });
+        }
+      }
       if (["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email"].includes(ctx.path) && typeof ctx.body?.email === "string") await limitAccount(ctx.path, ctx.body.email);
       const resetToken = ctx.body?.token || ctx.query?.token;
       if (ctx.path === "/reset-password" && typeof resetToken === "string") {

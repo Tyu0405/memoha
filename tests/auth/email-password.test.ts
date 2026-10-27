@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import sql from "mssql";
 import { databaseConfig } from "../../src/server/db/pools.ts";
 import { migrate } from "../../scripts/migrate.ts";
+import { issueAgeAttestation } from "../../src/server/auth/age-attestation.ts";
 
 const database = `memoha_test_${randomUUID().replaceAll("-", "")}`;
 const testUrl = new URL(process.env.TEST_DATABASE_URL!);
@@ -17,7 +18,7 @@ let source = 0;
 async function request(path: string, body?: object, ip = `192.0.2.${++source}`, cookie = "") {
   return auth.handler(new Request(`${origin}/api/auth${path}`, {
     method: body ? "POST" : "GET",
-    headers: { "content-type": "application/json", origin, "x-forwarded-for": ip, cookie, host: "evil.example" },
+    headers: { "content-type": "application/json", origin, "x-forwarded-for": ip, cookie, host: "evil.example", "x-age-attestation": issueAgeAttestation(true)! },
     ...(body ? { body: JSON.stringify(body) } : {}),
   }));
 }

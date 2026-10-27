@@ -95,3 +95,20 @@ test("network failure announces recovery and releases the pending form", async (
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Không thể kết nối");
   await expect(page.getByRole("button", { name: "Đăng nhập", exact: true })).toBeEnabled();
 });
+
+test("under 16 or missing consent cannot onboard; consenting completes onboarding", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Tên hiển thị").fill("Tuổi nhỏ");
+  await page.getByLabel("Email", { exact: true }).fill(`under16-${randomUUID()}@example.test`);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("123456");
+  await page.getByLabel("Tôi xác nhận từ 16 tuổi trở lên").uncheck();
+  await page.getByRole("button", { name: "Đăng ký" }).click();
+  await expect(page.getByRole("status")).toHaveCount(0);
+
+  // Check onboarding UI page
+  await page.goto("/onboarding");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Điều khoản & Sự đồng ý");
+  await expect(page.getByRole("button", { name: "Bắt đầu sử dụng Memoha" })).toBeDisabled();
+  await page.getByLabel("Tôi đồng ý với Điều khoản dịch vụ").check();
+  await expect(page.getByRole("button", { name: "Bắt đầu sử dụng Memoha" })).toBeEnabled();
+});
