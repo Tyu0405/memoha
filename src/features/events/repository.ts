@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type sql from "mssql";
 import type { EventCompletion, EventInput, EventModel, EventParticipant } from "./types.ts";
 import type { EventDate } from "../calendar/types.ts";
+import { syncReminders } from "../reminders/planner.ts";
 
 export async function createEvent(
   tx: sql.Transaction,
@@ -61,6 +62,8 @@ export async function createEvent(
   if (input.participantRelativeIds && input.participantRelativeIds.length > 0) {
     await setParticipants(tx, userId, eventId, input.participantRelativeIds);
   }
+
+  await syncReminders(tx, userId, eventId, new Date());
 
   return (await getEvent(tx, userId, eventId))!;
 }

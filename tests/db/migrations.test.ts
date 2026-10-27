@@ -76,7 +76,7 @@ test("same migration version with a changed checksum is refused", async () => {
 
 test("failed metadata write rolls back the entire migration DDL", async () => {
   const migrate = await runner();
-  await db.request().query("DROP SECURITY POLICY dbo.TenantPolicy; DROP FUNCTION dbo.TenantAccess; DROP TABLE dbo.EventCompletions, dbo.EventParticipants, dbo.InteractionNotes, dbo.SchedulesEvents, dbo.RelativeTags, dbo.Relatives, dbo.ConsentRecords, dbo.UserSettings; DROP ROLE memoha_auth; DROP ROLE memoha_runtime;");
+  await db.request().query("DROP SECURITY POLICY dbo.TenantPolicy; DROP FUNCTION dbo.TenantAccess; DROP TABLE dbo.ReminderDeliveries, dbo.EventCompletions, dbo.EventParticipants, dbo.InteractionNotes, dbo.SchedulesEvents, dbo.RelativeTags, dbo.Relatives, dbo.ConsentRecords, dbo.UserSettings; DROP ROLE memoha_auth; DROP ROLE memoha_runtime;");
   await db.request().query("DROP TABLE dbo.[session], dbo.account; DROP TABLE dbo.[user], dbo.verification, dbo.rateLimit; DELETE dbo.schema_migrations");
   await db.request().batch("CREATE TRIGGER dbo.reject_migration ON dbo.schema_migrations INSTEAD OF INSERT AS THROW 51000, 'MIGRATION_TEST_INSERT_REFUSED', 1;");
   try {
@@ -94,5 +94,5 @@ test("concurrent runners apply each migration exactly once on an empty database"
   await db.request().query("DROP TABLE dbo.schema_migrations");
   await Promise.all([migrate(databaseUrl.href), migrate(databaseUrl.href)]);
   const result = await db.request().query("SELECT version,COUNT(*) AS n FROM dbo.schema_migrations GROUP BY version ORDER BY version");
-  assert.deepEqual(result.recordset, [{ version: "001", n: 1 }, { version: "002", n: 1 }, { version: "003", n: 1 }, { version: "004", n: 1 }]);
+  assert.deepEqual(result.recordset, [{ version: "001", n: 1 }, { version: "002", n: 1 }, { version: "003", n: 1 }, { version: "004", n: 1 }, { version: "005", n: 1 }]);
 });
