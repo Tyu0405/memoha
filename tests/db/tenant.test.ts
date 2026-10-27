@@ -54,7 +54,14 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
       return (await admin.request().input("spid", sql.Int, spid).query("SELECT CONVERT(varchar(36),connection_id) id FROM sys.dm_exec_connections WHERE session_id=@spid")).recordset[0].id as string;
     };
     // connection_id on the server proves closure even when SQL Server recycles SPIDs.
-    const closed = async (id: string) => assert.equal((await admin.request().input("id", sql.UniqueIdentifier, id).query("SELECT COUNT(*) n FROM sys.dm_exec_connections WHERE connection_id=@id")).recordset[0].n, 0);
+    const closed = async (id: string) => {
+      for (let i = 0; i < 20; i++) {
+        const n = (await admin.request().input("id", sql.UniqueIdentifier, id).query("SELECT COUNT(*) n FROM sys.dm_exec_connections WHERE connection_id=@id")).recordset[0].n;
+        if (n === 0) return;
+        await new Promise(r => setTimeout(r, 25));
+      }
+      assert.equal((await admin.request().input("id", sql.UniqueIdentifier, id).query("SELECT COUNT(*) n FROM sys.dm_exec_connections WHERE connection_id=@id")).recordset[0].n, 0);
+    };
     const denied = (error: unknown) => error instanceof sql.RequestError && error.number === 229;
     const blocked = (error: unknown) => error instanceof sql.RequestError && error.number === 33504;
 

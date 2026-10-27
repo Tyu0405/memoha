@@ -4,6 +4,14 @@ import sql from "mssql";
 import { databaseConfig } from "../../src/server/db/pools";
 
 const email = `browser-${randomUUID()}@example.test`;
+test.beforeAll(async () => {
+  const config = databaseConfig(process.env.AUTH_DATABASE_URL!);
+  if (!["localhost", "127.0.0.1"].includes(config.server)) throw new Error("Browser tests require local SQL Server");
+  const db = await new sql.ConnectionPool(config).connect();
+  try { await db.request().query("DELETE dbo.rateLimit"); }
+  finally { await db.close(); }
+});
+
 test.afterAll(async () => {
   const config = databaseConfig(process.env.AUTH_DATABASE_URL!);
   if (!["localhost", "127.0.0.1"].includes(config.server)) throw new Error("Browser tests require local SQL Server");
