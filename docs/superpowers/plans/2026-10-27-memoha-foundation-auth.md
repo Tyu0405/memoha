@@ -47,7 +47,7 @@
 **Interfaces:** Produces `migrate(databaseUrl: string): Promise<void>` từ `scripts/migrate.ts`; `npm run db:migrate`; test DB dùng SQL tại `127.0.0.1:14333` qua env, không hardcode password.
 
 - [ ] **Step 1: Cập nhật spec**: repo Git đã được controller tạo để lập worktree; tạo SRS v3.7/TDD v1.2 từ baseline, ghi bốn quyết định trong [roadmap](README.md), sửa ERD/schema/luồng reminder, timezone và tag. Review diff tài liệu trước migration.
-- [ ] **Step 2: Bootstrap test harness**: tạo app/package lock/Compose tối thiểu, cấu hình `npm run test:db`, typecheck/build và `.env.local.example` để lệnh test chạy được trên local.
+- [ ] **Step 2: Bootstrap test harness**: tạo app/package lock/Compose tối thiểu, cấu hình `npm run test:db`, typecheck/build và `.env.local.example`; chạy `docker compose -f compose.local.yml up -d db mailpit` để test đỏ có DB kết nối được.
 - [ ] **Step 3: Viết test đỏ** `migrations.test.ts`: migration lần đầu tạo đúng 5 bảng Better Auth cùng `account_status`/`app_role`; chạy lần hai không đổi schema; checksum thay đổi cùng version bị từ chối; hai runner đồng thời chỉ một runner áp dụng mỗi migration.
 - [ ] **Step 4: Chạy** `npm run test:db -- tests/db/migrations.test.ts`; **expected:** FAIL vì runner/schema chưa có.
 - [ ] **Step 5: Implement runner + V001**; dùng `sp_getapplock`, bảng `schema_migrations(version,checksum,applied_at,applied_by)`, transaction cho mỗi migration; auth DDL lấy từ output Better Auth 1.7.x đã review, đổi `user.name` sang `nvarchar(255)`, thêm `account_status`/`app_role` không nhận input từ client.
