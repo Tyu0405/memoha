@@ -35,7 +35,7 @@
 - `compose.local.yml`, `.env.local.example`, `.gitignore`: SQL Server Developer + Mailpit local; SQL chỉ bind `127.0.0.1:14333`; bí mật thật chỉ trong `.env.local`.
 - `docs/MEMOHA-SRS-V3.7.md`, `docs/MEMOHA-TDD-V1.2.md`: sao chép baseline và ghi các quyết định trong roadmap trước khi code; bản cũ giữ nguyên.
 - `migrations/V001__auth_and_migration_metadata.sql`, `scripts/migrate.ts`, `tests/db/migrations.test.ts`: schema auth đã rà soát, version/checksum/application lock.
-- `migrations/V002__identity_and_rls.sql`, `src/server/db/tenant.ts`, `src/server/db/pools.ts`, `tests/db/tenant.test.ts`: consent/settings, DB identities, RLS và transaction context.
+- `migrations/V002__identity_and_rls.sql`, `scripts/provision-local-db.ts`, `src/server/db/tenant.ts`, `src/server/db/pools.ts`, `tests/db/tenant.test.ts`: consent/settings, DB identities, RLS và transaction context.
 - `src/server/auth/auth.ts`, `src/server/auth/require-user.ts`, `src/server/auth/email.ts`, `src/app/api/auth/[...all]/route.ts`, `tests/auth/email-password.test.ts`: Better Auth và Interface actor.
 - `src/app/(auth)/login/page.tsx`, `src/app/(auth)/signup/page.tsx`, `src/app/(auth)/forgot-password/page.tsx`, `src/app/(auth)/reset-password/page.tsx`: màn auth.
 - `src/server/auth/age-attestation.ts`, `src/app/api/onboarding/age/route.ts`, `src/app/api/onboarding/consent/route.ts`, `src/app/(auth)/onboarding/page.tsx`, `tests/auth/onboarding.test.ts`, `tests/e2e/auth.spec.ts`: cổng tuổi/consent và Google.
@@ -56,14 +56,14 @@
 
 ### Task 2: DB identity và cô lập dữ liệu
 
-**Files:** Tạo `migrations/V002__identity_and_rls.sql`, `src/server/db/{pools,tenant}.ts`, `tests/db/tenant.test.ts`; cập nhật `.env.local.example`.
+**Files:** Tạo `migrations/V002__identity_and_rls.sql`, `scripts/provision-local-db.ts`, `src/server/db/pools.ts`, `src/server/db/tenant.ts`, `tests/db/tenant.test.ts`; cập nhật `.env.local.example` và `package.json` script `db:provision:local`.
 
 **Interfaces:** Produces `withUserContext<T>(userId: string, work: (tx: import('mssql').Transaction) => Promise<T>): Promise<T>`; mọi repository CRM của các plan sau chỉ nhận `tx` từ hàm này và luôn thêm predicate owner.
 
 - [ ] **Step 1: Viết test đỏ**: thiếu/sai `SESSION_CONTEXT` đọc 0 hàng; A chỉ đọc/sửa hàng A; B không đọc/sửa hàng A; A ném lỗi rồi B dùng lại pool vẫn chỉ thấy B; `app_auth` không có DML trên CRM; `app_runtime` không có DML trên 5 bảng auth.
 - [ ] **Step 2: Chạy** `npm run test:db -- tests/db/tenant.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement V002 và `withUserContext`**: consent/settings là bảng tenant để test RLS với hai auth user giả; inline RLS filter + block predicate fail-closed. Đặt và xóa `SESSION_CONTEXT(N'user_id')` **khi transaction vẫn giữ connection, trước commit/rollback**; đường lỗi không dọn được phải loại bỏ connection khỏi tái sử dụng (nếu driver không hỗ trợ an toàn, dùng connection CRM riêng không tái sử dụng cho đến khi có giải pháp được test). Không dùng pool auth cho CRM.
-- [ ] **Step 4: Chạy** `npm run db:migrate`, `npm run test:db -- tests/db/tenant.test.ts`; **expected:** PASS cả reuse/error path; lưu evidence phiên bản SQL Server local và kiểm tra G-07 riêng trước beta.
+- [ ] **Step 3: Implement V002, local login provisioning và `withUserContext`**: consent/settings là bảng tenant để test RLS với hai auth user giả; inline RLS filter + block predicate fail-closed. T-SQL migration định nghĩa roles/grants; script provisioning local dùng SA từ env để tạo login/user riêng, không hardcode password, idempotent và không dùng trong production. Đặt và xóa `SESSION_CONTEXT(N'user_id')` **khi transaction vẫn giữ connection, trước commit/rollback**; đường lỗi không dọn được phải loại bỏ connection khỏi tái sử dụng (nếu driver không hỗ trợ an toàn, dùng connection CRM riêng không tái sử dụng cho đến khi có giải pháp được test). Không dùng pool auth cho CRM.
+- [ ] **Step 4: Chạy** `npm run db:migrate`, `npm run db:provision:local`, `npm run test:db -- tests/db/tenant.test.ts`; **expected:** PASS cả reuse/error path và SQL permission denied cho quyền bị cấm; lưu evidence phiên bản SQL Server local và kiểm tra G-07 riêng trước beta.
 - [ ] **Step 5: Commit** với message `feat: isolate tenant database access`.
 
 ### Task 3: Email/password, verify, reset và Interface actor
