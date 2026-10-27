@@ -89,6 +89,9 @@ export default function Home() {
           <Link href="/relationships" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
             Người thân
           </Link>
+          <Link href="/events" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+            Dịp quan trọng
+          </Link>
           <Link href="/timeline" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
             Dòng thời gian
           </Link>
