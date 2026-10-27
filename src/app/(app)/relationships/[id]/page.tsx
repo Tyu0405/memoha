@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Relative } from "../../../../features/relationships/types.ts";
+import type { RelativeTag, TagType } from "../../../../features/relationships/tags.ts";
 
 export default function RelativeDetailPage() {
   const params = useParams();
@@ -11,31 +12,81 @@ export default function RelativeDetailPage() {
   const id = params?.id as string;
 
   const [relative, setRelative] = useState<Relative | null>(null);
+  const [tags, setTags] = useState<RelativeTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
+  // Tag creation state
+  const [tagType, setTagType] = useState<TagType>("LIKE");
+  const [tagText, setTagText] = useState("");
+  const [tagSubmitting, setTagSubmitting] = useState(false);
+
+  async function loadData() {
     if (!id) return;
-    async function load() {
-      try {
-        const res = await fetch(`/api/relatives/${id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setRelative(data);
-        } else if (res.status === 404) {
-          setError("Không tìm thấy thông tin người thân.");
-        } else {
-          setError("Lỗi tải thông tin.");
-        }
-      } catch {
-        setError("Lỗi kết nối.");
-      } finally {
-        setLoading(false);
+    try {
+      const [relRes, tagRes] = await Promise.all([
+        fetch(`/api/relatives/${id}`),
+        fetch(`/api/relatives/${id}/tags`),
+      ]);
+
+      if (relRes.ok) {
+        const relData = await relRes.json();
+        setRelative(relData);
+      } else if (relRes.status === 404) {
+        setError("Không tìm thấy thông tin người thân.");
       }
+
+      if (tagRes.ok) {
+        const tagData = await tagRes.json();
+        setTags(tagData.items || []);
+      }
+    } catch {
+      setError("Lỗi kết nối.");
+    } finally {
+      setLoading(false);
     }
-    load();
+  }
+
+  useEffect(() => {
+    loadData();
   }, [id]);
+
+  async function handleAddTag(e: FormEvent) {
+    e.preventDefault();
+    if (!tagText.trim()) return;
+    setTagSubmitting(true);
+    try {
+      const res = await fetch(`/api/relatives/${id}/tags`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: tagType, text: tagText }),
+      });
+      if (res.ok) {
+        setTagText("");
+        const created = await res.json();
+        setTags(prev => [...prev, created]);
+      } else {
+        const data = await res.json();
+        alert(data.message || "Không thể thêm thẻ.");
+      }
+    } catch {
+      alert("Lỗi kết nối khi thêm thẻ.");
+    } finally {
+      setTagSubmitting(false);
+    }
+  }
+
+  async function handleRemoveTag(tagId: string) {
+    try {
+      const res = await fetch(`/api/relatives/${id}/tags/${tagId}`, { method: "DELETE" });
+      if (res.ok) {
+        setTags(prev => prev.filter(t => t.tagId !== tagId));
+      }
+    } catch {
+      alert("Lỗi kết nối khi xóa thẻ.");
+    }
+  }
 
   async function handleDelete() {
     if (!confirm("Bạn có chắc chắn muốn xóa hồ sơ này khỏi danh sách?")) return;
@@ -63,6 +114,9 @@ export default function RelativeDetailPage() {
       </div>
     );
   }
+
+  const likeTags = tags.filter(t => t.tagType === "LIKE");
+  const tabooTags = tags.filter(t => t.tagType === "TABOO");
 
   return (
     <div style={{ maxWidth: "700px", margin: "0 auto", padding: "1.5rem" }}>
@@ -117,6 +171,119 @@ export default function RelativeDetailPage() {
             </p>
           </section>
         )}
+
+        {/* Tags Section */}
+        <section style={{ borderTop: "1px solid #eee", paddingTop: "1.25rem", marginTop: "1.25rem" }}>
+          <h2 style={{ fontSize: "1.15rem", margin: "0 0 0.75rem", color: "var(--charcoal, #2C3531)" }}>
+            Sở thích & Điều kiêng kỵ
+          </h2>
+
+          <div style={{ marginBottom: "1rem" }}>
+            <h4 style={{ fontSize: "0.85rem", textTransform: "uppercase", color: "#3A4F40", margin: "0 0 0.4rem" }}>
+              Sở thích (LIKE)
+            </h4>
+            {likeTags.length === 0 ? (
+              <p style={{ fontSize: "0.85rem", color: "#888", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có sở thích nào được ghi.</p>
+            ) : (
+              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
+                {likeTags.map(t => (
+                  <span
+                    key={t.tagId}
+                    style={{
+                      backgroundColor: "#EBF2ED",
+                      color: "#3A4F40",
+                      padding: "0.2rem 0.6rem",
+                      borderRadius: "1rem",
+                      fontSize: "0.85rem",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.3rem",
+                    }}
+                  >
+                    {t.tagText}
+                    <button
+                      onClick={() => handleRemoveTag(t.tagId)}
+                      style={{ background: "none", border: "none", cursor: "pointer", color: "#666", padding: 0 }}
+                      aria-label={`Xóa thẻ ${t.tagText}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div style={{ marginBottom: "1rem" }}>
+            <h4 style={{ fontSize: "0.85rem", textTransform: "uppercase", color: "var(--terracotta, #8A4635)", margin: "0 0 0.4rem" }}>
+              Điều kiêng kỵ (TABOO)
+            </h4>
+            {tabooTags.length === 0 ? (
+              <p style={{ fontSize: "0.85rem", color: "#888", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có điều kiêng kỵ nào.</p>
+            ) : (
+              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
+                {tabooTags.map(t => (
+                  <span
+                    key={t.tagId}
+                    style={{
+                      backgroundColor: "#FDF1EE",
+                      color: "var(--terracotta, #8A4635)",
+                      border: "1px solid #F6D8D2",
+                      padding: "0.2rem 0.6rem",
+                      borderRadius: "1rem",
+                      fontSize: "0.85rem",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.3rem",
+                    }}
+                  >
+                    ⚠ {t.tagText}
+                    <button
+                      onClick={() => handleRemoveTag(t.tagId)}
+                      style={{ background: "none", border: "none", cursor: "pointer", color: "#8A4635", padding: 0 }}
+                      aria-label={`Xóa thẻ ${t.tagText}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Add Tag Form */}
+          <form onSubmit={handleAddTag} style={{ display: "flex", gap: "0.5rem", marginTop: "1rem", flexWrap: "wrap" }}>
+            <select
+              value={tagType}
+              onChange={e => setTagType(e.target.value as TagType)}
+              style={{ padding: "0.4rem 0.6rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
+            >
+              <option value="LIKE">Sở thích</option>
+              <option value="TABOO">Kiêng kỵ</option>
+            </select>
+            <input
+              value={tagText}
+              onChange={e => setTagText(e.target.value)}
+              placeholder="Ví dụ: Trà sen, Dị ứng hải sản…"
+              maxLength={128}
+              style={{ flex: 1, minWidth: "180px", padding: "0.4rem 0.6rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
+            />
+            <button
+              type="submit"
+              disabled={tagSubmitting || !tagText.trim()}
+              style={{
+                backgroundColor: "var(--sage-deep, #3A4F40)",
+                color: "#FAF8F5",
+                padding: "0.4rem 0.8rem",
+                borderRadius: "0.375rem",
+                border: "none",
+                cursor: "pointer",
+              }}
+            >
+              {tagSubmitting ? "Lưu…" : "+ Thêm thẻ"}
+            </button>
+          </form>
+        </section>
 
         <footer style={{ marginTop: "2rem", borderTop: "1px solid #eee", paddingTop: "0.75rem", fontSize: "0.8rem", color: "#888" }}>
           Lần tương tác gần nhất: {relative.lastContactAt ? new Date(relative.lastContactAt).toLocaleDateString("vi-VN") : "Chưa có"}
