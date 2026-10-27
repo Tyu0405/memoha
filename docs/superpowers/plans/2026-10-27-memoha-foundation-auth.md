@@ -6,7 +6,7 @@
 
 **Architecture:** Next.js giữ UI và Route Handlers; Better Auth dùng pool `app_auth` riêng, còn CRM dùng `mssql` pool `app_runtime`. Module DB đặt `SESSION_CONTEXT` trên cùng transaction và dọn trước khi trả connection; `requireUser()` là Interface duy nhất để lấy actor ACTIVE cho route CRM.
 
-**Tech Stack:** Node.js 24 LTS, Next.js 16 App Router, TypeScript strict, Tailwind CSS, Better Auth 1.7.x, SQL Server 2022 Developer local, Kysely MS SQL/Tedious cho auth, `mssql` cho CRM, T-SQL migrations, Vitest, Playwright.
+**Tech Stack:** Node.js 24 LTS, Next.js 16 App Router, TypeScript strict, Tailwind CSS, Better Auth 1.7.x, SQL Server 2022 Developer local, Kysely MS SQL/Tedious cho auth, `mssql` cho CRM, T-SQL migrations, `node:test` hiện có, Playwright cho browser.
 
 **Spec:** [SRS v3.6](../../MEMOHA-SRS-V3.6.md) FR-01/NFR-01/NFR-08; [TDD v1.1](../../MEMOHA-TDD-V1.1.md) §§2–5, 9, G-07/G-08.
 
@@ -38,6 +38,7 @@
 - `migrations/V002__identity_and_rls.sql`, `scripts/provision-local-db.ts`, `src/server/db/tenant.ts`, `src/server/db/pools.ts`, `tests/db/tenant.test.ts`: consent/settings, DB identities, RLS và transaction context.
 - `src/server/auth/auth.ts`, `src/server/auth/require-user.ts`, `src/server/auth/email.ts`, `src/app/api/auth/[...all]/route.ts`, `tests/auth/email-password.test.ts`: Better Auth và Interface actor.
 - `src/app/(auth)/login/page.tsx`, `src/app/(auth)/signup/page.tsx`, `src/app/(auth)/forgot-password/page.tsx`, `src/app/(auth)/reset-password/page.tsx`: màn auth.
+- `playwright.config.ts`: chỉ thêm khi Task 3 tạo E2E browser; dùng server local và dữ liệu giả.
 - `src/server/auth/age-attestation.ts`, `src/app/api/onboarding/age/route.ts`, `src/app/api/onboarding/consent/route.ts`, `src/app/(auth)/onboarding/page.tsx`, `tests/auth/onboarding.test.ts`, `tests/e2e/auth.spec.ts`: cổng tuổi/consent và Google.
 
 ### Task 1: Local app, migration runner và auth schema
@@ -68,13 +69,13 @@
 
 ### Task 3: Email/password, verify, reset và Interface actor
 
-**Files:** Tạo auth module/route và 4 trang auth trong File map; `src/server/auth/email.ts`, `tests/auth/email-password.test.ts`, `tests/e2e/auth.spec.ts`.
+**Files:** Tạo `src/server/auth/auth.ts`, `src/server/auth/require-user.ts`, `src/server/auth/email.ts`, `src/app/api/auth/[...all]/route.ts`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/signup/page.tsx`, `src/app/(auth)/forgot-password/page.tsx`, `src/app/(auth)/reset-password/page.tsx`, `tests/auth/email-password.test.ts`, `tests/e2e/auth.spec.ts`, `playwright.config.ts`; cập nhật `package.json`, `package-lock.json`, `.env.local.example`.
 
 **Interfaces:** Produces `requireUser(headers: Headers): Promise<{ userId: string; role: 'USER' }>` và `requireCatalogAdmin(headers: Headers): Promise<{ userId: string; role: 'CATALOG_ADMIN' }>`; lỗi chưa đăng nhập là 401, chưa ACTIVE hoặc sai role là 403. Produces `sendAuthEmail(to: string, subject: string, html: string): Promise<void>` dùng SMTP local; email body không log.
 
 - [ ] **Step 1: Viết test đỏ**: 5 ký tự bị từ chối, 6 ký tự/Unicode được nhận; chưa verify không có quyền CRM; admin không qua `requireUser` và USER không qua `requireCatalogAdmin`; verify token một lần; forgot trả cùng thông điệp cho email có/không có tài khoản; reset token sau 30 phút hoặc dùng lại bị từ chối; reset vô hiệu hóa phiên cũ và gửi email báo đổi mật khẩu; rate limit nguồn + HMAC account bucket chặn vượt ngưỡng mà không lộ email; link email dùng domain cấu hình, không lấy Host header.
 - [ ] **Step 2: Chạy** `npm test -- tests/auth/email-password.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Cấu hình Better Auth 1.7.x** theo TDD (Argon2id, hashed verification identifier, session DB không cache, rate limit DB + HMAC account bucket), route `/api/auth/*`, `requireUser`, email callback qua SMTP Mailpit và UI auth; không tự tạo endpoint thay chức năng Better Auth.
+- [ ] **Step 3: Cấu hình Better Auth 1.7.x** theo TDD (Argon2id qua `argon2`, hashed verification identifier, session DB không cache, rate limit DB + HMAC account bucket), route `/api/auth/*`, `requireUser`, email callback qua SMTP Mailpit bằng `nodemailer` và UI auth; thêm Playwright test script/config. Không tự tạo endpoint thay chức năng Better Auth.
 - [ ] **Step 4: Chạy** unit/integration test trên, `npm run test:e2e -- tests/e2e/auth.spec.ts`, `npm run typecheck`, `npm run build`; **expected:** PASS; Mailpit nhận link local nhưng log ứng dụng không chứa token.
 - [ ] **Step 5: Commit** với message `feat: add password authentication and recovery`.
 
