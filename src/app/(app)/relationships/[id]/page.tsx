@@ -285,8 +285,11 @@ export default function RelativeDetailPage() {
           </form>
         </section>
 
-        <footer style={{ marginTop: "2rem", borderTop: "1px solid #eee", paddingTop: "0.75rem", fontSize: "0.8rem", color: "#888" }}>
-          Lần tương tác gần nhất: {relative.lastContactAt ? new Date(relative.lastContactAt).toLocaleDateString("vi-VN") : "Chưa có"}
+        <footer style={{ marginTop: "2rem", borderTop: "1px solid #eee", paddingTop: "0.75rem", fontSize: "0.85rem", color: "#666", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+          <span>Lần tương tác gần nhất: {relative.lastContactAt ? new Date(relative.lastContactAt).toLocaleDateString("vi-VN") : "Chưa có"}</span>
+          <Link href="/timeline" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+            Xem Dòng thời gian tương tác →
+          </Link>
         </footer>
       </article>
     </div>

@@ -15,6 +15,9 @@ test.beforeAll(async () => {
   const passwordHash = await hash("mật  6", { type: argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
 
   try {
+    // Reset rate limits for test runner
+    await db.request().query("DELETE FROM dbo.rateLimit;");
+
     // Insert verified active user directly with credential account
     await db.request().query(`
       INSERT INTO dbo.[user] (id, name, email, emailVerified, createdAt, updatedAt, account_status, app_role)
@@ -106,4 +109,10 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
   await page.getByRole("textbox", { name: "Nội dung ghi nhớ" }).fill("Vừa nhắn tin rủ đi xem phim cuối tuần");
   await page.getByRole("button", { name: "Lưu ghi chú tương tác" }).click();
   await expect(page.getByRole("status")).toContainText("Đã lưu khoảnh khắc");
+
+  // 7. Verify Timeline page shows the recorded Quick Note
+  await page.goto("/timeline");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Dòng thời gian");
+  await expect(page.getByText("Trần Thị Mai")).toBeVisible();
+  await expect(page.getByText("Vừa nhắn tin rủ đi xem phim cuối tuần")).toBeVisible();
 });
