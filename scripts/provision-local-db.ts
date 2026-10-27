@@ -41,6 +41,10 @@ export async function provisionLocalDatabase(adminUrl: string, authUrl: string, 
           END;
           IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name=@login AND sid<>SUSER_SID(@login))
             THROW 51000, 'Application user maps to a different login', 1;
+          IF EXISTS (SELECT 1 FROM sys.objects WHERE principal_id=USER_ID(@login))
+            OR EXISTS (SELECT 1 FROM sys.schemas WHERE principal_id=USER_ID(@login))
+            OR EXISTS (SELECT 1 FROM sys.database_principals WHERE owning_principal_id=USER_ID(@login))
+            THROW 51000, 'Application user owns database securables', 1;
           IF EXISTS (SELECT 1 FROM sys.database_role_members m JOIN sys.database_principals r ON r.principal_id=m.role_principal_id WHERE m.member_principal_id=USER_ID(@login) AND r.name<>@role)
             THROW 51000, 'Application user has unexpected database roles', 1;
           IF EXISTS (SELECT 1 FROM sys.database_permissions WHERE grantee_principal_id=USER_ID(@login) AND permission_name<>'CONNECT')

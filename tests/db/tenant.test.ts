@@ -76,6 +76,27 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
       try { await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /database permissions/); }
       finally { await db!.request().query(`REVOKE CONTROL FROM [${runtimeLogin}]`); }
     });
+    await t.test("provisioning rejects auth-table ownership without changing the existing owner", async () => {
+      await db!.request().query(`ALTER AUTHORIZATION ON OBJECT::dbo.verification TO [${runtimeLogin}]`);
+      try {
+        await crm.request().query("SELECT * FROM dbo.verification; DELETE FROM dbo.verification WHERE 1=0");
+        await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /owns database securables/);
+        assert.equal((await db!.request().query("SELECT USER_NAME(principal_id) owner FROM sys.objects WHERE object_id=OBJECT_ID('dbo.verification')")).recordset[0].owner, runtimeLogin);
+      } finally {
+        await db!.request().query("ALTER AUTHORIZATION ON OBJECT::dbo.verification TO SCHEMA OWNER; GRANT SELECT,INSERT,UPDATE,DELETE ON dbo.verification TO memoha_auth; DENY SELECT,INSERT,UPDATE,DELETE ON dbo.verification TO memoha_runtime");
+      }
+    });
+    for (const securable of ["SCHEMA", "ROLE"] as const) {
+      await t.test(`provisioning rejects ${securable.toLowerCase()} ownership without changing the existing owner`, async () => {
+        await db!.request().query(`CREATE ${securable} owned_fixture AUTHORIZATION [${runtimeLogin}]`);
+        try {
+          await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /owns database securables/);
+          const source = securable === "SCHEMA" ? "sys.schemas" : "sys.database_principals";
+          const owner = securable === "SCHEMA" ? "principal_id" : "owning_principal_id";
+          assert.equal((await db!.request().query(`SELECT USER_NAME(${owner}) owner FROM ${source} WHERE name='owned_fixture'`)).recordset[0].owner, runtimeLogin);
+        } finally { await db!.request().query(`DROP ${securable} owned_fixture`); }
+      });
+    }
     await t.test("application pools refuse missing, shared or SA credentials", () => {
       try {
         process.env.CRM_DATABASE_URL = authUrl.href;
