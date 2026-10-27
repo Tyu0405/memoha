@@ -1,0 +1,42 @@
+[
+  {
+    "description": "Tết Nguyên Đán 2024 (Mùng 1/1 Giáp Thìn)",
+    "solar": { "year": 2024, "month": 2, "day": 10 },
+    "lunar": { "year": 2024, "month": 1, "day": 1, "leapMonth": false }
+  },
+  {
+    "description": "Tết Nguyên Đán 2025 (Mùng 1/1 Ất Tỵ)",
+    "solar": { "year": 2025, "month": 1, "day": 29 },
+    "lunar": { "year": 2025, "month": 1, "day": 1, "leapMonth": false }
+  },
+  {
+    "description": "Rằm tháng Giêng 2024",
+    "solar": { "year": 2024, "month": 2, "day": 24 },
+    "lunar": { "year": 2024, "month": 1, "day": 15, "leapMonth": false }
+  },
+  {
+    "description": "Rằm Trung Thu 2024 (15/8 âm)",
+    "solar": { "year": 2024, "month": 9, "day": 17 },
+    "lunar": { "year": 2024, "month": 8, "day": 15, "leapMonth": false }
+  },
+  {
+    "description": "Vu Lan 2024 (15/7 âm)",
+    "solar": { "year": 2024, "month": 8, "day": 18 },
+    "lunar": { "year": 2024, "month": 7, "day": 15, "leapMonth": false }
+  },
+  {
+    "description": "Tết Đoan Ngọ 2025 (5/5 âm)",
+    "solar": { "year": 2025, "month": 5, "day": 31 },
+    "lunar": { "year": 2025, "month": 5, "day": 5, "leapMonth": false }
+  },
+  {
+    "description": "Tháng nhuận 6 năm 2025: Ngày 1/6 nhuận",
+    "solar": { "year": 2025, "month": 7, "day": 25 },
+    "lunar": { "year": 2025, "month": 6, "day": 1, "leapMonth": true }
+  },
+  {
+    "description": "Cuối tháng nhuận 6 năm 2025: 29/6 nhuận",
+    "solar": { "year": 2025, "month": 8, "day": 22 },
+    "lunar": { "year": 2025, "month": 6, "day": 29, "leapMonth": true }
+  }
+]
