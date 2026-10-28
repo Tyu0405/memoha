@@ -64,3 +64,47 @@ test("dashboard mobile LCP p75 is at most 2.5 seconds over five navigations", as
   test.info().annotations.push({ type: "LCP p75 (ms)", description: `${p75Ms}; samples=${lcpSamples.join(",")}; viewport=390x844; Chromium headless` });
   expect(p75Ms).toBeLessThanOrEqual(2500);
 });
+
+test("dashboard keeps section states honest and retries failed loads", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(account.email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.route("**/api/dashboard", route => route.fulfill({ status: 503, json: { message: "Unavailable" } }));
+  await page.route("**/api/events", route => route.fulfill({ status: 503, json: { message: "Unavailable" } }));
+  await page.goto("/");
+  const quickNote = page.getByRole("region", { name: "Ghi chú nhanh (Quick Note)" });
+  const events = page.getByRole("region", { name: "Những dịp sắp tới" });
+  await expect(quickNote.getByRole("alert")).toContainText("Chưa tải được người thân");
+  await expect(quickNote.getByText("Bạn chưa có hồ sơ người thân nào để ghi chú.")).toHaveCount(0);
+  await expect(events.getByRole("alert")).toContainText("Chưa tải được sự kiện");
+  await page.route("**/api/dashboard", route => route.fulfill({ json: { relatives: [], warmthSuggestions: [] } }));
+  await page.route("**/api/events", route => route.fulfill({ json: { events: [] } }));
+  await quickNote.getByRole("button", { name: "Thử lại" }).click();
+  await events.getByRole("button", { name: "Thử lại" }).click();
+  await expect(quickNote.getByRole("link", { name: "Thêm người thân" })).toBeVisible();
+  await expect(events.getByRole("link", { name: "Tạo sự kiện đầu tiên" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Lời nhắc ấm áp" })).toContainText("Chưa có lời nhắc mới");
+});
+
+test("dashboard previews the next occurrences in date order", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(account.email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.clock.setFixedTime(new Date("2026-10-28T05:00:00Z"));
+  const common = { userId: account.id, eventType: "OTHER", location: null, isActive: true, participants: [], createdAt: "2026-01-01", updatedAt: "2026-01-01" };
+  await page.route("**/api/events", route => route.fulfill({ json: { events: [
+    { ...common, eventId: "later", title: "Dịp năm sau", date: { recurrenceType: "ONE_TIME", solarDate: "2027-04-01" } },
+    { ...common, eventId: "past", title: "Dịp đã qua", date: { recurrenceType: "ONE_TIME", solarDate: "2026-01-01" } },
+    { ...common, eventId: "annual", title: "Sinh nhật hằng năm", date: { recurrenceType: "SOLAR_ANNUAL", solarMonth: 11, solarDay: 1 } },
+  ] } }));
+  await page.goto("/");
+  const events = page.getByRole("region", { name: "Những dịp sắp tới" });
+  await expect(events.getByRole("listitem")).toHaveCount(2);
+  await expect(events.getByRole("listitem").first()).toContainText("Sinh nhật hằng năm");
+  await expect(events.locator("time").first()).toHaveAttribute("datetime", "2026-11-01");
+  await expect(events.getByText("Dịp đã qua")).toHaveCount(0);
+});

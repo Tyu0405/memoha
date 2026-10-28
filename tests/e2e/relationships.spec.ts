@@ -116,3 +116,32 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Trần Thị Mai" })).toBeVisible();
   await expect(page.getByText("Vừa nhắn tin rủ đi xem phim cuối tuần")).toBeVisible();
 });
+
+test("failed Quick Note save keeps text and does not announce success", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("mật  6");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.request.post("/api/relatives", { data: { fullName: "Người nhận ghi chú", relationshipGroup: "Bạn thân" } });
+  await page.goto("/");
+  const note = page.getByRole("textbox", { name: "Nội dung ghi nhớ" });
+  await note.fill("Ghi nhớ chưa được lưu");
+  let failRequest!: () => void;
+  const responseReady = new Promise<void>(resolve => { failRequest = resolve; });
+  await page.route("**/api/interactions", async route => {
+    await responseReady;
+    await route.fulfill({ status: 503, json: { message: "Chưa thể lưu, hãy thử lại." } });
+  });
+  await page.getByRole("button", { name: "Lưu ghi chú tương tác" }).click();
+  await expect(page.getByRole("button", { name: "Đang lưu…" })).toBeDisabled();
+  await expect(note).toBeDisabled();
+  await expect(page.getByRole("status").filter({ hasText: "Đã lưu khoảnh khắc" })).toHaveCount(0);
+  failRequest();
+  await expect(page.getByRole("region", { name: "Ghi chú nhanh (Quick Note)" }).getByRole("alert")).toContainText("Chưa thể lưu, hãy thử lại.");
+  await expect(note).toHaveValue("Ghi nhớ chưa được lưu");
+  await expect(page.getByRole("status").filter({ hasText: "Đã lưu khoảnh khắc" })).toHaveCount(0);
+  await expect(note).toHaveAccessibleDescription("Chưa thể lưu, hãy thử lại.");
+  await expect(page.getByRole("button", { name: "Lưu ghi chú tương tác" })).toBeEnabled();
+});
