@@ -290,6 +290,9 @@ export default function RelativeDetailPage() {
           <Link href="/timeline" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
             Xem Dòng thời gian tương tác →
           </Link>
+          <Link href={`/gift-ideas?relativeId=${relative.relativeId}`} style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+            Xem ý tưởng quà →
+          </Link>
         </footer>
       </article>
     </div>

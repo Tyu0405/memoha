@@ -85,7 +85,7 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
   await page.getByLabel("Ghi chú riêng tư").fill("Bạn thời đại học");
   await page.getByRole("button", { name: "Lưu vào vườn quan hệ" }).click();
 
-  await expect(page.getByText("Trần Thị Mai")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Trần Thị Mai" })).toBeVisible();
 
   // 3. Click into detail page
   await page.getByRole("link", { name: "Chi tiết →" }).first().click();
@@ -113,6 +113,6 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
   // 7. Verify Timeline page shows the recorded Quick Note
   await page.goto("/timeline");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Dòng thời gian");
-  await expect(page.getByText("Trần Thị Mai")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Trần Thị Mai" })).toBeVisible();
   await expect(page.getByText("Vừa nhắn tin rủ đi xem phim cuối tuần")).toBeVisible();
 });

@@ -67,11 +67,11 @@
 
 **Interfaces:** Produces `recommendGifts(tx, userId: string, relativeId: string, limit: number): Promise<GiftRecommendation[]>`; mỗi item có public product fields và `reason: string`, không trả private tag list vào catalog/admin analytics.
 
-- [ ] **Step 1: Viết test đỏ**: TABOO trùng bất kỳ normalized product tag thì kết quả không chứa sản phẩm dù LIKE/nhóm hợp; tắt consent không dùng LIKE, vẫn có nhóm/dịp chung; không có kết quả hợp thì `[]` và UI empty state; relative B truy vấn bởi A trả 404/403; inactive không hiện.
-- [ ] **Step 2: Chạy** `npm run test:db -- tests/db/recommendations.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** lọc loại trừ trước, exact normalized match và fallback chung; reason từ dữ liệu công khai; giới hạn kết quả, không gọi AI/affiliate ngoài.
-- [ ] **Step 4: Chạy** test DB và e2e gift ideas; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: recommend catalog gifts with taboo filtering`.
+- [x] **Step 1: Viết test đỏ**: TABOO trùng normalized tag bị loại; consent tắt không dùng LIKE; relative khác chủ không dùng được; sản phẩm inactive ẩn; giới hạn 0 trả rỗng.
+- [x] **Step 2: Chạy** test DB trực tiếp; FAIL ban đầu do module recommendation chưa có.
+- [x] **Step 3: Implement** lọc TABOO trước fallback, exact normalized match khi consent bật, kết quả chung khi không có match; giới hạn 20; response không có tag riêng tư hoặc affiliate/original URL.
+- [x] **Step 4: Chạy** recommendation DB 2/2, E2E màn gift/redirect 1/1, full DB 84/84, typecheck/build PASS.
+- [x] **Step 5: Commit** cùng Task 4 sau khi xác minh trọn luồng để CTA không tồn tại trạng thái redirect chưa triển khai.
 
 ### Task 4: Affiliate redirect và aggregate click
 
@@ -79,11 +79,11 @@
 
 **Interfaces:** Produces `openCatalogGift(itemId: string): Promise<{ location: string } | null>`; `/go/{catalogItemId}` không nhận URL/user/relative ID từ query để tạo destination.
 
-- [ ] **Step 1: Viết test đỏ**: active item tăng click_count nguyên tử khi redirect; inactive/URL không hợp lệ trả 404; hai click song song tăng đúng 2; Location/tracking không chứa ID cá nhân/tag/email; response có `Referrer-Policy: no-referrer`; UI CTA ghi “Liên kết tiếp thị”.
-- [ ] **Step 2: Chạy** `npm run test:db -- tests/db/click.test.ts` và e2e; **expected:** FAIL.
-- [ ] **Step 3: Implement** lookup item active + validate host lại trước redirect, atomic UPDATE count; không tạo bảng click per-user; thêm rel phù hợp trên link CTA.
-- [ ] **Step 4: Chạy** test DB/e2e, typecheck/build; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: redirect affiliate links with aggregate clicks`.
+- [x] **Step 1: Viết test đỏ**: active item tăng click count theo 2 redirect song song; inactive, ID lạ và URL không còn trong allowlist không redirect; E2E kiểm Location, `Referrer-Policy`, không rò ID quan hệ và CTA minh bạch.
+- [x] **Step 2: Chạy** click DB test trước implement; FAIL vì click module chưa tồn tại.
+- [x] **Step 3: Implement** validate lại HTTPS/host allowlist, atomic update có điều kiện item vẫn active và URL không đổi; aggregate count, không lưu lượt click cá nhân.
+- [x] **Step 4: Chạy** click DB 2/2, E2E 1/1, full DB 84/84, full E2E 8/8, typecheck/build PASS.
+- [x] **Step 5: Commit** cùng Task 3 sau kiểm thử trọn flow.
 
 ## Self-review / handoff
 
