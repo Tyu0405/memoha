@@ -143,6 +143,7 @@ test("catalog admin screen fits mobile and labels its controls", async ({ page }
   await page.setViewportSize({ width: 360, height: 800 });
   await signIn(page, accounts[1]);
   await page.goto("/catalog");
+  await expect(page.locator(".catalog-page")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Danh mục quà tặng" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const unnamedLabels = await page.locator("form input:visible,form select:visible,form textarea:visible").evaluateAll(elements => elements.filter(element => {
@@ -150,6 +151,9 @@ test("catalog admin screen fits mobile and labels its controls", async ({ page }
     return !node.getAttribute("aria-label") && !node.labels?.length && !node.closest("label");
   }).length);
   expect(unnamedLabels).toBe(0);
+  await expect(page.getByLabel("Liên kết tiếp thị *")).toBeVisible();
+  await expect(page.getByLabel("Liên kết sản phẩm gốc (tùy chọn)")).toBeVisible();
+  await expect(page.locator('input[type="number"], input[name*="price" i], input[name*="budget" i], [aria-label*="giá" i], [aria-label*="ngân sách" i]')).toHaveCount(0);
 });
 
 test("auth and consent keep readable labels and keyboard targets at mobile and desktop widths", async ({ page }) => {

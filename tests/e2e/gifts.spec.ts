@@ -78,10 +78,16 @@ test("gift ideas respect private payload, save to plan, and redirect with no ref
   expect(JSON.stringify(payload)).not.toContain("affiliateUrl");
 
   await page.goto(`/gift-ideas?relativeId=${relativeId}`);
+  await expect(page.locator(".gift-ideas-page")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bình giữ nhiệt thử nghiệm" })).toBeVisible();
   expect((await page.getByRole("link", { name: "Liên kết tiếp thị" }).getAttribute("href"))?.toLowerCase()).toBe(`/go/${catalogItemId}`.toLowerCase());
+  await expect(page.locator('input[type="number"], input[name*="price" i], input[name*="budget" i], [aria-label*="giá" i], [aria-label*="ngân sách" i]')).toHaveCount(0);
   await page.getByRole("button", { name: "Lưu ý tưởng" }).click();
   await expect(page.getByRole("status")).toContainText("Đã lưu");
+
+  await page.goto("/gifts");
+  await expect(page.locator(".gifts-page")).toBeVisible();
+  await expect(page.locator('input[type="number"], input[name*="price" i], input[name*="budget" i], [aria-label*="giá" i], [aria-label*="ngân sách" i]')).toHaveCount(0);
 
   const redirect = await page.request.get(`/go/${catalogItemId}`, { maxRedirects: 0 });
   expect(redirect.status()).toBe(302);
