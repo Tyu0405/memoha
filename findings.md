@@ -67,6 +67,7 @@
 | Plan 3 Task 4: Reminder worker & email queue | Worker DB 7/7 PASS; cạnh tranh claim, lease reclaim, retry/UNKNOWN, disabled preference và SMTP thật tới Mailpit đều được kiểm chứng; full suite 75/75, typecheck/build PASS. Worker loop 60 giây và shutdown sạch. | **PASS** |
 | Plan 3 Task 5: Event/reminder UI | Playwright 1/1 PASS trên viewport 390px; tạo 29/2, bật/tắt email, trạng thái PENDING/SENT/SKIPPED, keyboard Enter, lunar leap event với 2 người và completion vào timeline. Full DB suite 75/75, typecheck/build PASS. | **PASS** |
 | Plan 4 Task 1: Gift plans/history | 2/2 DB tests PASS; required recipient, 4 statuses, no cost columns/payload, owner isolation, GIVEN reaction/date, catalog deletion preserves snapshot. Full suite 77/77, V009 local migration, typecheck/build PASS. | **PASS** |
+| Plan 4 Task 2: Admin catalog/link allowlist | Catalog DB 1/1; app_catalog can manage CatalogGifts and is denied Relatives/Tags/UserGifts; tenant identity test 16/16; URL validation 1/1; full suite 80/80; typecheck/build PASS. | **PASS** |
 
 ### Xác minh gửi email local
 

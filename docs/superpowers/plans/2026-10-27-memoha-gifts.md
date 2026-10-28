@@ -55,11 +55,11 @@
 
 **Interfaces:** Consumes `requireCatalogAdmin(headers)` (plan 1). Produces `validateAffiliateUrl(raw: string, allowedHosts: readonly string[]): URL`; `publishCatalogGift(adminId: string, input: CatalogGiftInput): Promise<CatalogGift>`; route admin dùng pool `app_catalog`.
 
-- [ ] **Step 1: Viết test đỏ**: `expect(validateAffiliateUrl('https://shop.example/p', ['shop.example']).host).toBe('shop.example')`; HTTP/javascript/protocol-relative/host giả bị từ chối; thiếu affiliate URL không xuất bản; original URL rỗng được; USER bị 403 và admin DB identity không SELECT được Relatives/Tags.
-- [ ] **Step 2: Chạy** `npm test -- tests/unit/catalog-url.test.ts` và `npm run test:db -- tests/db/catalog.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** URL parse + exact/subdomain allowlist theo host đã duyệt, admin CRUD active flag, product tags/groups; không có nút tự sinh affiliate link hay bot giá/tồn kho.
-- [ ] **Step 4: Chạy** test trên, typecheck/build; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: manage manual affiliate catalog`.
+- [x] **Step 1: Viết test đỏ**: HTTPS allowlist và host giả; affiliate bắt buộc, original optional; role app_catalog không đọc dữ liệu hồ sơ cá nhân.
+- [x] **Step 2: Chạy** URL test (đỏ do thiếu validator) và DB test (đỏ do thiếu catalog module); sau implement chạy pass.
+- [x] **Step 3: Implement** URL parse + exact/subdomain allowlist, app_catalog DB identity tối thiểu, nhập sản phẩm + tag/group và bật/ẩn sản phẩm; không có tự sinh affiliate link hay bot giá/tồn kho.
+- [x] **Step 4: Chạy** URL 1/1, catalog DB 1/1, tenant boundary 16/16, full suite 80/80, typecheck/build; PASS.
+- [x] **Step 5: Commit** với message `feat: manage manual affiliate catalog`.
 
 ### Task 3: Gợi ý với consent và TABOO
 
