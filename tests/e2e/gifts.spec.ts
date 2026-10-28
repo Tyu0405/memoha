@@ -44,7 +44,7 @@ test.afterAll(async () => {
   await catalog.request().input("id", catalogItemId).query("DELETE dbo.CatalogGifts WHERE catalog_item_id=@id");
   await catalog.close();
   await withUserContext(userId, async tx => {
-    await tx.request().input("userId", userId).query("DELETE dbo.UserGifts WHERE user_id=@userId; DELETE dbo.Relatives WHERE user_id=@userId; DELETE dbo.UserSettings WHERE user_id=@userId");
+    await tx.request().input("userId", userId).query("DELETE dbo.UserGifts WHERE user_id=@userId; DELETE dbo.ConsentRecords WHERE user_id=@userId; DELETE dbo.Relatives WHERE user_id=@userId; DELETE dbo.UserSettings WHERE user_id=@userId");
   });
   const auth = await new sql.ConnectionPool(databaseConfig(process.env.AUTH_DATABASE_URL!)).connect();
   try { await auth.request().input("id", userId).query("DELETE dbo.[user] WHERE id=@id"); }
@@ -59,6 +59,16 @@ test("gift ideas respect private payload, save to plan, and redirect with no ref
   await page.getByLabel("Mật khẩu", { exact: true }).fill("gift test 6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+
+  await page.goto("/settings");
+  const personalization = page.getByRole("checkbox", { name: "Cá nhân hóa gợi ý quà" });
+  const affiliateEmail = page.getByRole("checkbox", { name: "Email về gợi ý quà" });
+  await expect(personalization).not.toBeChecked();
+  await personalization.click();
+  await expect(page.getByRole("status")).toContainText("Đã bật");
+  await expect(affiliateEmail).not.toBeChecked();
+  await personalization.click();
+  await expect(page.getByRole("status")).toContainText("Đã rút");
 
   const response = await page.request.get(`/api/relatives/${relativeId}/gift-recommendations`);
   expect(response.status()).toBe(200);

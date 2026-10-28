@@ -44,6 +44,7 @@
 - **Lệnh test có tham số lọc:** `npm run test:db -- tests/db/reminder-worker.test.ts` nối đường dẫn vào script có glob `tests/**/*.test.ts`, nên Node chạy toàn bộ suite. Dùng trực tiếp `node --env-file-if-exists=.env.local --import tsx --test <file>` để chạy riêng.
 - **Môi trường local hiện tại:** Docker Compose đang chạy SQL Server 2022 Developer tại `127.0.0.1:14333` và Mailpit SMTP/UI tại `127.0.0.1:1025`/`127.0.0.1:8025`; V009 đã migrate, `app_catalog` đã provision. Không commit `.env.local`.
 - **Gợi ý quà & affiliate redirect (Plan 4):** Recommendation API chỉ trả trường catalog công khai, không chứa tag cá nhân, affiliate URL hay original URL; TABOO được loại trước cả fallback. Redirect chỉ nhận catalog UUID, xác thực HTTPS/allowlist tại lúc mở, update click count atomic với điều kiện item active và URL không đổi; `Referrer-Policy: no-referrer` giảm rò nguồn truy cập. Click count là số tổng, không lưu danh tính.
+- **Privacy choices (Plan 5 Task 1):** Nhắc dịch vụ, cá nhân hóa affiliate và email affiliate có cột/cờ độc lập; mỗi đổi lựa chọn thêm ConsentRecords với policy version/status, không lưu evidence dư thừa. API lấy user ID từ session; `setServiceReminders` được dùng lại để thay đổi nhắc lịch đồng thời đồng bộ/hủy queue.
 
 ## Phát hiện & Lưu ý (Notes/Issues)
 
@@ -70,6 +71,7 @@
 | Plan 4 Task 1: Gift plans/history | 2/2 DB tests PASS; required recipient, 4 statuses, no cost columns/payload, owner isolation, GIVEN reaction/date, catalog deletion preserves snapshot. Full suite 77/77, V009 local migration, typecheck/build PASS. | **PASS** |
 | Plan 4 Task 2: Admin catalog/link allowlist | Catalog DB 1/1; app_catalog can manage CatalogGifts and is denied Relatives/Tags/UserGifts; tenant identity test 16/16; URL validation 1/1; full suite 80/80; typecheck/build PASS. | **PASS** |
 | Plan 4 Task 3–4: Recommendation & redirect | Recommendation/click DB 4/4; concurrent redirects increment exactly twice; URL đổi sang host không allowlist bị từ chối; gift E2E 1/1 kiểm payload, save, redirect, no-referrer và aggregate count. Full DB 84/84; full E2E 8/8; typecheck/build PASS. | **PASS** |
+| Plan 5 Task 1: Privacy choices | Privacy DB 2/2; defaults off, independent update/withdrawal, consent history/version, follow-up recommendation after withdrawal and tenant isolation PASS. Gift E2E checks settings UI toggle independence; full DB 86/86, typecheck/build PASS. | **PASS** |
 
 ### Xác minh gửi email local
 

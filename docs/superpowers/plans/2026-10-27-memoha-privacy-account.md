@@ -42,11 +42,11 @@
 
 **Interfaces:** Produces `setPrivacyChoice(tx, userId: string, choice: 'affiliate_personalization' | 'affiliate_email' | 'service_reminders', enabled: boolean, policyVersion: string): Promise<UserSettings>`; người dùng chỉ đổi choice của mình, ghi consent version/status/time vào lịch sử.
 
-- [ ] **Step 1: Viết test đỏ**: `expect(defaultSettings.affiliatePersonalizationEnabled).toBe(false)` và affiliateEmail/serviceReminders cũng false; bật/rút một choice không đổi hai choice khác; gợi ý mới sau rút không đọc LIKE; A không sửa setting B; consent history giữ policy version, không log evidence.
-- [ ] **Step 2: Chạy** `npm run test:db -- tests/db/privacy-settings.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** update setting và ConsentRecords cùng transaction, route server lấy user ID từ `requireUser`, UI mô tả từng mục đích; service reminders dùng `setServiceReminders` plan 3 thay vì viết hai logic.
-- [ ] **Step 4: Chạy** test DB, test recommendations/reminders liên quan, typecheck; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: manage independent privacy choices`.
+- [x] **Step 1: Viết test đỏ**: defaults off, choices độc lập, consent history/version, withdrawal, recommendations sau rút và owner isolation.
+- [x] **Step 2: Chạy** DB test trước implement; FAIL do privacy module chưa có.
+- [x] **Step 3: Implement** transaction cập nhật `UserSettings` + `ConsentRecords`, reuse `setServiceReminders`, API lấy actor từ session; UI `/settings` giải thích ba mục đích riêng và mặc định tắt.
+- [x] **Step 4: Chạy** privacy DB 2/2, full DB 86/86, gift settings E2E 1/1, typecheck/build PASS.
+- [x] **Step 5: Commit** với message `feat: manage independent privacy choices`.
 
 ### Task 2: Quick Blur
 

@@ -98,6 +98,9 @@ export default function Home() {
           <Link href="/gifts" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
             Góc quà tặng
           </Link>
+          <Link href="/settings" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+            Cài đặt
+          </Link>
         </nav>
       </header>
 
