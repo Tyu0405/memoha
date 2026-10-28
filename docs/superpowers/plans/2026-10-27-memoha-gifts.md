@@ -43,11 +43,11 @@
 
 **Interfaces:** Consumes `requireUser`, `withUserContext`, `getRelative` (plans 1–2). Produces `saveGift(tx, userId: string, input: GiftInput): Promise<UserGift>`; `transitionGift(tx, userId: string, giftId: string, status: GiftStatus, givenAt?: string, reactionNote?: string): Promise<UserGift>`.
 
-- [ ] **Step 1: Viết test đỏ**: không `relativeId` bị từ chối; 4 trạng thái được lưu; GIVEN có `given_at`/reaction tùy chọn và hiển thị trong history; payload `budget`/`cost` bị từ chối; A không đọc/sửa quà B; xóa catalog item không xóa snapshot tên quà.
-- [ ] **Step 2: Chạy** `npm run test:db -- tests/db/gifts.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** UserGifts/composite FK/RLS và routes; `gift_name_snapshot` giữ giá trị tại lúc lưu; UI kế hoạch/trạng thái/lịch sử không có trường giá.
-- [ ] **Step 4: Chạy** migration/test DB/typecheck; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: track private gift plans and history`.
+- [x] **Step 1: Viết test đỏ**: không `relativeId` bị từ chối; 4 trạng thái được lưu; GIVEN có `given_at`/reaction tùy chọn và hiển thị trong history; payload `budget`/`cost` bị từ chối; A không đọc/sửa quà B; xóa catalog item không xóa snapshot tên quà.
+- [x] **Step 2: Chạy** test DB trực tiếp cho file: FAIL ban đầu do repository chưa tồn tại.
+- [x] **Step 3: Implement** UserGifts/composite FK/RLS và routes; `gift_name_snapshot` giữ giá trị tại lúc lưu; UI kế hoạch/trạng thái/lịch sử không có trường giá.
+- [x] **Step 4: Chạy** `npm test` 77/77, migration V009 local, typecheck và build; PASS.
+- [x] **Step 5: Commit** với message `feat: track private gift plans and history`.
 
 ### Task 2: Catalog admin nhập affiliate URL thủ công
 

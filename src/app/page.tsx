@@ -95,6 +95,9 @@ export default function Home() {
           <Link href="/timeline" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
             Dòng thời gian
           </Link>
+          <Link href="/gifts" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+            Góc quà tặng
+          </Link>
         </nav>
       </header>
 
