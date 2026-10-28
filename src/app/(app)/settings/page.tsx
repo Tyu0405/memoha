@@ -55,27 +55,77 @@ export default function PrivacySettingsPage() {
     finally { setDeleting(false); }
   }
 
-  return <main aria-label="Cài đặt riêng tư" style={{ maxWidth: 760, margin: "0 auto", padding: "clamp(1rem,4vw,2.5rem)", color: "#2d312e" }}>
-    <header style={{ marginBottom: "1.5rem" }}><Link href="/" style={{ color: "#58735e" }}>← Khu vườn</Link><p style={{ margin: "1rem 0 0", color: "#58735e" }}>Bạn chọn điều gì phù hợp với mình</p><h1 style={{ margin: ".2rem 0", fontSize: "clamp(1.6rem,4vw,2.1rem)" }}>Quyền riêng tư & thông báo</h1><p style={{ color: "#5F6863" }}>Mỗi lựa chọn độc lập, mặc định tắt và có thể đổi bất cứ lúc nào.</p></header>
-    {loading ? <p role="status">Đang tải lựa chọn…</p> : choices.map(choice => <label key={choice.key} style={{ display: "flex", alignItems: "flex-start", gap: ".9rem", marginBottom: ".8rem", padding: "1rem", borderRadius: 18, background: "white", boxShadow: "0 10px 30px -5px rgba(45,49,46,.05)" }}><input type="checkbox" checked={Boolean(settings?.[choice.field])} disabled={!settings || saving !== ""} onChange={event => toggle(choice.key, event.target.checked)} aria-label={choice.title} style={{ width: 20, height: 20, accentColor: "#58735e", marginTop: 2 }} /><span><strong>{choice.title}</strong><span style={{ display: "block", marginTop: ".25rem", color: "#5F6863", lineHeight: 1.5 }}>{choice.description}</span></span></label>)}
-    {error && <p role="alert" style={{ color: "#a55252" }}>{error}</p>}{message && <p role="status" style={{ color: "#58735e" }}>{message}</p>}
-    <section aria-labelledby="export-heading" style={{ marginTop: "1.5rem", padding: "1.1rem", borderRadius: 18, background: "#e8efe9" }}>
-      <h2 id="export-heading" style={{ margin: 0 }}>Tải dữ liệu của bạn</h2>
-      <p style={{ color: "#5F6863" }}>Bản JSON gồm hồ sơ công khai và dữ liệu trong Memoha; CSV tải từng bảng riêng.</p>
-      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: ".65rem" }}>
-        <a href="/api/account/export?format=json" style={{ borderRadius: 999, padding: ".6rem .9rem", background: "#58735e", color: "white", textDecoration: "none" }}>Tải JSON</a>
-        <label htmlFor="export-table">Bảng CSV</label>
-        <select id="export-table" value={exportTable} onChange={event => setExportTable(event.target.value as (typeof exportTables)[number])} style={{ padding: ".55rem", borderRadius: 10, border: "1px solid #cad8cd", background: "#fdfbf7", color: "#2d312e", font: "inherit" }}>
-          {exportTables.map(table => <option key={table} value={table}>{table}</option>)}
-        </select>
-        <a href={`/api/account/export?format=csv&table=${exportTable}`} style={{ color: "#405b46" }}>Tải CSV ↗</a>
+  return <main aria-label="Cài đặt riêng tư" className="settings-page">
+    <header className="settings-header">
+      <Link href="/">Về khu vườn</Link>
+      <div>
+        <p className="settings-eyebrow">Bạn chọn điều gì phù hợp với mình</p>
+        <h1>Quyền riêng tư & thông báo</h1>
+        <p>Mỗi lựa chọn độc lập, mặc định tắt và có thể đổi bất cứ lúc nào.</p>
+      </div>
+    </header>
+
+    <section aria-label="Lựa chọn riêng tư" className="settings-choices-section">
+      {loading ? <p role="status" className="settings-loading">Đang tải lựa chọn…</p> : (
+        <div className="settings-choices-list">
+          {choices.map(choice => (
+            <label key={choice.key} className="settings-choice-card">
+              <input
+                type="checkbox"
+                checked={Boolean(settings?.[choice.field])}
+                disabled={!settings || saving !== ""}
+                onChange={event => toggle(choice.key, event.target.checked)}
+                aria-label={choice.title}
+              />
+              <div>
+                <strong>{choice.title}</strong>
+                <p>{choice.description}</p>
+              </div>
+            </label>
+          ))}
+        </div>
+      )}
+      {error && <p role="alert" className="settings-feedback alert">{error}</p>}
+      {message && <p role="status" className="settings-feedback status">{message}</p>}
+    </section>
+
+    <section aria-labelledby="export-heading" className="settings-export-section">
+      <h2 id="export-heading">Tải dữ liệu của bạn</h2>
+      <p>Bản JSON gồm hồ sơ công khai và dữ liệu trong Memoha; CSV tải từng bảng riêng.</p>
+      <div className="settings-export-actions">
+        <a href="/api/account/export?format=json" className="settings-btn-primary">Tải JSON</a>
+        <div className="settings-csv-group">
+          <label htmlFor="export-table">Bảng CSV</label>
+          <select
+            id="export-table"
+            value={exportTable}
+            onChange={event => setExportTable(event.target.value as (typeof exportTables)[number])}
+          >
+            {exportTables.map(table => <option key={table} value={table}>{table}</option>)}
+          </select>
+          <a href={`/api/account/export?format=csv&table=${exportTable}`} className="settings-btn-link">Tải CSV ↗</a>
+        </div>
       </div>
     </section>
-    <section aria-labelledby="delete-heading" style={{ marginTop: "1rem", padding: "1.1rem", borderRadius: 18, background: "#fff4f0", border: "1px solid #f2d8d0" }}>
-      <h2 id="delete-heading" style={{ margin: 0 }}>Xóa tài khoản</h2>
-      <p style={{ color: "#5F6863", lineHeight: 1.5 }}>Yêu cầu sẽ chặn quyền truy cập ngay. Nếu quá trình xóa chưa hoàn tất, bạn có thể đăng nhập lại để thử tiếp. Bản sao lưu được xử lý theo thời hạn lưu giữ sẽ công bố; chúng không bị xóa tức thì.</p>
-      {deletionStatus === "PENDING" && <p role="status">Quyền truy cập đã bị chặn; dữ liệu đang chờ xóa. Hãy thử lại sau.</p>}
-      {deletionStatus === "DELETED" ? <p role="status">Tài khoản và dữ liệu đang hoạt động đã được xóa.</p> : <button type="button" onClick={deleteMyAccount} disabled={deleting} style={{ border: 0, borderRadius: 999, padding: ".65rem 1rem", background: "#a55252", color: "white", font: "inherit", cursor: deleting ? "wait" : "pointer" }}>{deleting ? "Đang xử lý…" : deletionStatus === "PENDING" ? "Thử xóa lại" : "Yêu cầu xóa tài khoản"}</button>}
+
+    <section aria-labelledby="delete-heading" className="settings-delete-section">
+      <h2 id="delete-heading">Xóa tài khoản</h2>
+      <p className="settings-delete-warning">
+        Yêu cầu sẽ chặn quyền truy cập ngay. Nếu quá trình xóa chưa hoàn tất, bạn có thể đăng nhập lại để thử tiếp. Bản sao lưu được xử lý theo thời hạn lưu giữ sẽ công bố; chúng không bị xóa tức thì.
+      </p>
+      {deletionStatus === "PENDING" && <p role="status" className="settings-feedback status">Quyền truy cập đã bị chặn; dữ liệu đang chờ xóa. Hãy thử lại sau.</p>}
+      {deletionStatus === "DELETED" ? (
+        <p role="status" className="settings-feedback status">Tài khoản và dữ liệu đang hoạt động đã được xóa.</p>
+      ) : (
+        <button
+          type="button"
+          onClick={deleteMyAccount}
+          disabled={deleting}
+          className="settings-delete-btn"
+        >
+          {deleting ? "Đang xử lý…" : deletionStatus === "PENDING" ? "Thử xóa lại" : "Yêu cầu xóa tài khoản"}
+        </button>
+      )}
     </section>
   </main>;
 }

@@ -62,6 +62,36 @@ test("settings export downloads owner-only no-store JSON and a selected UTF-8 CS
   expect(await csv.text()).toContain("Tên riêng, có dấu");
 });
 
+test("settings presents independent default-off choices, export and isolated deletion sections", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("export test 6");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+
+  await page.goto("/settings");
+  await expect(page.locator(".settings-page")).toBeVisible();
+  const reminders = page.getByRole("checkbox", { name: "Nhắc lịch qua email" });
+  const personalization = page.getByRole("checkbox", { name: "Cá nhân hóa gợi ý quà" });
+  const affiliateEmail = page.getByRole("checkbox", { name: "Email về gợi ý quà" });
+
+  await expect(reminders).not.toBeChecked();
+  await expect(personalization).not.toBeChecked();
+  await expect(affiliateEmail).not.toBeChecked();
+
+  await reminders.click();
+  await expect(page.getByRole("status")).toContainText("Đã bật");
+  await expect(reminders).toBeChecked();
+  await expect(personalization).not.toBeChecked();
+
+  await reminders.click();
+  await expect(page.getByRole("status")).toContainText("Đã rút");
+  await expect(reminders).not.toBeChecked();
+
+  await expect(page.locator(".settings-delete-section")).toBeVisible();
+  await expect(page.locator(".settings-delete-section")).toContainText("Yêu cầu sẽ chặn quyền truy cập ngay");
+});
+
 test("settings only confirms deletion after the API reports DELETED", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);

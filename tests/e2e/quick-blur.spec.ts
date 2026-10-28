@@ -51,6 +51,8 @@ test("quick blur works by keyboard across pages and remains enabled after reload
   await page.goto("/");
 
   const blurButton = page.getByRole("button", { name: "Bật che thông tin riêng tư" });
+  await expect(page.locator(".app-header .memoha-quick-blur-button")).toBeVisible();
+  await expect(page.locator("#memoha-quick-blur-description")).toContainText("Chế độ này chỉ làm mờ giao diện");
   await blurButton.focus();
   await page.keyboard.press("Enter");
   const hiddenButton = page.getByRole("button", { name: "Tắt che thông tin riêng tư" });

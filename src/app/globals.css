@@ -293,3 +293,47 @@ p[role="status"].gift-feedback { background: var(--sage-light); color: var(--sag
 .catalog-items li button { border-color: #7b837e; color: var(--charcoal); }
 .catalog-items li a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sage); font-weight: 600; }
 
+/* App Header Controls (Quick Blur placement) */
+.app-header-controls { display: flex; align-items: center; gap: .75rem; }
+.app-header .memoha-quick-blur-button { min-height: 44px; padding: .45rem .85rem; border: 1px solid #7b837e; border-radius: var(--radius-small); background: var(--surface); color: var(--charcoal); font-weight: 600; cursor: pointer; font-size: .85rem; }
+.app-header .memoha-quick-blur-button[aria-pressed="true"] { background: var(--peach-light); border-color: var(--terracotta); color: var(--terracotta); }
+
+/* Settings Page (Task 7) */
+.settings-page { max-width: 48rem; margin-inline: auto; padding-block: 1rem; overflow-wrap: anywhere; }
+.settings-header { display: flex; flex-direction: column; gap: .75rem; margin-bottom: 2rem; }
+.settings-header a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sage); font-weight: 600; text-decoration: none; }
+.settings-header a:hover { text-decoration: underline; }
+.settings-eyebrow { margin: 0; color: var(--sage); font-weight: 600; font-size: .9rem; text-transform: uppercase; letter-spacing: .05em; }
+.settings-header h1 { margin: .25rem 0; font-size: clamp(1.7rem, 4vw, 2.25rem); letter-spacing: -.035em; color: var(--charcoal); }
+.settings-header p { margin: 0; color: var(--ink-muted); max-width: 48ch; }
+
+.settings-choices-section { margin-bottom: 2rem; }
+.settings-choices-list { display: flex; flex-direction: column; gap: .85rem; }
+.settings-choice-card { display: flex; align-items: flex-start; gap: 1rem; padding: 1.25rem; border-radius: var(--radius-medium); background: var(--surface); border: 1px solid #d8ded8; box-shadow: 0 4px 12px rgba(44, 53, 49, .03); cursor: pointer; }
+.settings-choice-card input[type="checkbox"] { width: 22px; height: 22px; margin-top: .15rem; flex-shrink: 0; accent-color: var(--sage); }
+.settings-choice-card strong { display: block; font-size: 1.05rem; color: var(--charcoal); }
+.settings-choice-card p { margin: .25rem 0 0; color: var(--ink-muted); font-size: .9rem; line-height: 1.5; }
+
+.settings-feedback { padding: .85rem 1rem; border-radius: var(--radius-small); margin-top: 1rem; font-size: .95rem; }
+.settings-feedback.alert { background: var(--peach-light); color: var(--terracotta); border-left: 3px solid var(--terracotta); }
+.settings-feedback.status { background: var(--sage-light); color: var(--sage); border-left: 3px solid var(--sage); }
+
+.settings-export-section { padding: clamp(1.25rem, 3vw, 1.75rem); border-radius: var(--radius-medium); background: var(--surface-secondary); margin-bottom: 2rem; }
+.settings-export-section h2 { margin: 0 0 .5rem; font-size: 1.25rem; color: var(--charcoal); }
+.settings-export-section p { margin: 0 0 1.25rem; color: var(--ink-muted); }
+.settings-export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.settings-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .65rem 1.25rem; border-radius: var(--radius-small); background: var(--sage); color: white; font-weight: 600; text-decoration: none; }
+.settings-btn-primary:hover { opacity: .9; }
+.settings-csv-group { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.settings-csv-group label { font-weight: 600; font-size: .9rem; color: var(--charcoal); }
+.settings-csv-group select { min-height: 44px; padding: .55rem .85rem; border: 1px solid #7b837e; border-radius: var(--radius-small); background: var(--surface); color: var(--charcoal); font: inherit; }
+.settings-btn-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--sage); font-weight: 600; text-decoration: none; }
+.settings-btn-link:hover { text-decoration: underline; }
+
+.settings-delete-section { padding: clamp(1.25rem, 3vw, 1.75rem); border-radius: var(--radius-medium); background: var(--peach-light); border: 1px solid #f2d8d0; }
+.settings-delete-section h2 { margin: 0 0 .5rem; font-size: 1.25rem; color: var(--terracotta); }
+.settings-delete-warning { margin: 0 0 1.25rem; color: var(--ink-muted); font-size: .9rem; line-height: 1.5; }
+.settings-delete-btn { min-height: 44px; padding: .65rem 1.25rem; border: 0; border-radius: var(--radius-small); background: var(--terracotta); color: white; font-weight: 600; cursor: pointer; font: inherit; }
+.settings-delete-btn:disabled { opacity: .6; cursor: default; }
+
+
