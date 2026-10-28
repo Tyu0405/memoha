@@ -180,3 +180,34 @@ test("auth and consent keep readable labels and keyboard targets at mobile and d
     }
   }
 });
+
+test("relationship profile has keyboard actions and fits narrow screens", async ({ page }) => {
+  await signIn(page, accounts[0]);
+  const response = await page.request.post("/api/relatives", { data: { fullName: "Người thân kiểm tra bàn phím", nickname: "Tên thân mật", relationshipGroup: "Gia đình", privateNote: "Ghi chú riêng tư để kiểm tra" } });
+  expect(response.ok()).toBe(true);
+  const relative = await response.json();
+  try {
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/relationships/${relative.relativeId}`);
+      await expect(page.getByRole("heading", { level: 2, name: "Ghi chú riêng tư" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(page.getByLabel("Loại thẻ")).toBeVisible();
+      await expect(page.getByLabel("Nội dung thẻ")).toBeVisible();
+      const remove = page.getByRole("button", { name: "Xóa hồ sơ" });
+      await remove.focus();
+      await expect(remove).toBeFocused();
+      expect(await remove.evaluate(element => getComputedStyle(element).outlineStyle)).toBe("solid");
+      expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press("Tab");
+      await expect(page.getByLabel("Loại thẻ")).toBeFocused();
+      await page.screenshot({ path: `test-results/task-4-profile-${width}.png`, fullPage: true });
+      await page.goto("/relationships");
+      await expect(page.getByRole("link", { name: "Người thân kiểm tra bàn phím" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: `test-results/task-4-list-${width}.png`, fullPage: true });
+    }
+  } finally {
+    await page.request.delete(`/api/relatives/${relative.relativeId}`);
+  }
+});

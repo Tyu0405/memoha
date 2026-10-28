@@ -105,12 +105,12 @@ export default function RelativeDetailPage() {
     }
   }
 
-  if (loading) return <div style={{ padding: "2rem" }}>Đang tải thông tin…</div>;
+  if (loading) return <div role="status">Đang tải thông tin…</div>;
   if (error || !relative) {
     return (
-      <div style={{ padding: "2rem", color: "var(--terracotta, #8A4635)" }}>
+      <div>
         <p>{error || "Không tìm thấy người thân."}</p>
-        <Link href="/relationships" style={{ color: "var(--sage-deep, #3A4F40)" }}>← Quay lại danh sách</Link>
+        <Link href="/relationships">← Quay lại danh sách</Link>
       </div>
     );
   }
@@ -119,52 +119,43 @@ export default function RelativeDetailPage() {
   const tabooTags = tags.filter(t => t.tagType === "TABOO");
 
   return (
-    <div style={{ maxWidth: "700px", margin: "0 auto", padding: "1.5rem" }}>
-      <nav style={{ marginBottom: "1rem" }}>
-        <Link href="/relationships" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none" }}>
+    <main className="garden-home relationship-page relationship-profile">
+      <nav>
+        <Link href="/relationships">
           ← Danh sách người thân
         </Link>
       </nav>
 
-      <article style={{ backgroundColor: "#fff", border: "1px solid #EBF2ED", borderRadius: "0.75rem", padding: "1.5rem" }}>
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.25rem" }}>
+      <article className="relationship-article">
+        <header className="garden-section-heading relationship-header">
           <div>
-            <h1 style={{ margin: "0 0 0.25rem", fontSize: "1.75rem", color: "var(--charcoal, #2C3531)" }}>
+            <h1>
               <span className="memoha-sensitive">{relative.fullName}</span>
-              {relative.nickname && <span className="memoha-sensitive" style={{ fontSize: "1.1rem", fontWeight: 400, color: "#666", marginLeft: "0.5rem" }}>({relative.nickname})</span>}
+              {relative.nickname && <span className="memoha-sensitive relationship-nickname">({relative.nickname})</span>}
             </h1>
-            <span style={{ fontSize: "0.85rem", backgroundColor: "#EBF2ED", color: "#3A4F40", padding: "0.2rem 0.6rem", borderRadius: "0.25rem" }}>
+            <span className="relationship-group">
               {relative.relationshipGroup}
             </span>
           </div>
-          <button
+          <button className="garden-secondary relationship-delete"
             onClick={handleDelete}
             disabled={deleting}
-            style={{
-              backgroundColor: "transparent",
-              color: "var(--terracotta, #8A4635)",
-              border: "1px solid var(--terracotta, #8A4635)",
-              padding: "0.4rem 0.8rem",
-              borderRadius: "0.375rem",
-              cursor: "pointer",
-              fontSize: "0.85rem",
-            }}
           >
             {deleting ? "Đang xóa…" : "Xóa hồ sơ"}
           </button>
         </header>
 
         {relative.privateNote && (
-          <section style={{ marginBottom: "1.25rem" }}>
-            <h3 style={{ fontSize: "0.95rem", color: "#666", margin: "0 0 0.25rem" }}>Ghi chú riêng tư</h3>
-            <p className="memoha-sensitive" style={{ margin: 0, whiteSpace: "pre-wrap", color: "var(--charcoal, #2C3531)" }}>{relative.privateNote}</p>
+          <section>
+            <h2>Ghi chú riêng tư</h2>
+            <p className="memoha-sensitive relationship-private-note">{relative.privateNote}</p>
           </section>
         )}
 
         {relative.birthdayCalendar && (
-          <section style={{ marginBottom: "1.25rem" }}>
-            <h3 style={{ fontSize: "0.95rem", color: "#666", margin: "0 0 0.25rem" }}>Ngày sinh</h3>
-            <p style={{ margin: 0, color: "var(--charcoal, #2C3531)" }}>
+          <section>
+            <h2>Ngày sinh</h2>
+            <p>
               {relative.birthdayCalendar === "SOLAR"
                 ? `Ngày ${relative.solarDay} tháng ${relative.solarMonth} (Dương lịch)`
                 : `Ngày ${relative.lunarDay} tháng ${relative.lunarMonth}${relative.lunarIsLeapMonth ? " (nhuận)" : ""} (Âm lịch)`}
@@ -173,37 +164,26 @@ export default function RelativeDetailPage() {
         )}
 
         {/* Tags Section */}
-        <section style={{ borderTop: "1px solid #eee", paddingTop: "1.25rem", marginTop: "1.25rem" }}>
-          <h2 style={{ fontSize: "1.15rem", margin: "0 0 0.75rem", color: "var(--charcoal, #2C3531)" }}>
+        <section>
+          <h2>
             Sở thích & Điều kiêng kỵ
           </h2>
 
-          <div style={{ marginBottom: "1rem" }}>
-            <h4 style={{ fontSize: "0.85rem", textTransform: "uppercase", color: "#3A4F40", margin: "0 0 0.4rem" }}>
-              Sở thích (LIKE)
-            </h4>
-            {likeTags.length === 0 ? (
-              <p style={{ fontSize: "0.85rem", color: "#6B726E", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có sở thích nào được ghi.</p>
+          <section className="relationship-tags relationship-taboo" aria-labelledby="taboo-heading">
+            <h3 id="taboo-heading">
+              Điều kiêng kỵ (TABOO)
+            </h3>
+            {tabooTags.length === 0 ? (
+              <p>Chưa có điều kiêng kỵ nào.</p>
             ) : (
-              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
-                {likeTags.map(t => (
-                  <span className="memoha-sensitive"
+              <div>
+                {tabooTags.map(t => (
+                  <span className="memoha-sensitive relationship-tag"
                     key={t.tagId}
-                    style={{
-                      backgroundColor: "#EBF2ED",
-                      color: "#3A4F40",
-                      padding: "0.2rem 0.6rem",
-                      borderRadius: "1rem",
-                      fontSize: "0.85rem",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.3rem",
-                    }}
                   >
                     {t.tagText}
                     <button
                       onClick={() => handleRemoveTag(t.tagId)}
-                      style={{ background: "none", border: "none", cursor: "pointer", color: "#666", padding: 0 }}
                       aria-label={`Xóa thẻ ${t.tagText}`}
                     >
                       ×
@@ -212,35 +192,23 @@ export default function RelativeDetailPage() {
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          <div style={{ marginBottom: "1rem" }}>
-            <h4 style={{ fontSize: "0.85rem", textTransform: "uppercase", color: "var(--terracotta, #8A4635)", margin: "0 0 0.4rem" }}>
-              Điều kiêng kỵ (TABOO)
-            </h4>
-            {tabooTags.length === 0 ? (
-              <p style={{ fontSize: "0.85rem", color: "#6B726E", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có điều kiêng kỵ nào.</p>
+          <section className="relationship-tags relationship-likes" aria-labelledby="like-heading">
+            <h3 id="like-heading">
+              Sở thích (LIKE)
+            </h3>
+            {likeTags.length === 0 ? (
+              <p>Chưa có sở thích nào được ghi.</p>
             ) : (
-              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
-                {tabooTags.map(t => (
-                  <span className="memoha-sensitive"
+              <div>
+                {likeTags.map(t => (
+                  <span className="memoha-sensitive relationship-tag"
                     key={t.tagId}
-                    style={{
-                      backgroundColor: "#FDF1EE",
-                      color: "var(--terracotta, #8A4635)",
-                      border: "1px solid #F6D8D2",
-                      padding: "0.2rem 0.6rem",
-                      borderRadius: "1rem",
-                      fontSize: "0.85rem",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.3rem",
-                    }}
                   >
-                    ⚠ {t.tagText}
+                    {t.tagText}
                     <button
                       onClick={() => handleRemoveTag(t.tagId)}
-                      style={{ background: "none", border: "none", cursor: "pointer", color: "#8A4635", padding: 0 }}
                       aria-label={`Xóa thẻ ${t.tagText}`}
                     >
                       ×
@@ -249,52 +217,43 @@ export default function RelativeDetailPage() {
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
           {/* Add Tag Form */}
-          <form onSubmit={handleAddTag} style={{ display: "flex", gap: "0.5rem", marginTop: "1rem", flexWrap: "wrap" }}>
-            <select
+          <form onSubmit={handleAddTag} className="relationship-form relationship-tag-form" aria-busy={tagSubmitting}>
+            <label>Loại thẻ<select
               value={tagType}
               onChange={e => setTagType(e.target.value as TagType)}
-              style={{ padding: "0.4rem 0.6rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
             >
               <option value="LIKE">Sở thích</option>
               <option value="TABOO">Kiêng kỵ</option>
-            </select>
-            <input
+            </select></label>
+            <label>Nội dung thẻ<input
               value={tagText}
               onChange={e => setTagText(e.target.value)}
               placeholder="Ví dụ: Trà sen, Dị ứng hải sản…"
               maxLength={128}
-              style={{ flex: 1, minWidth: "180px", padding: "0.4rem 0.6rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
-            />
-            <button
+            /></label>
+            <button className="garden-primary"
               type="submit"
               disabled={tagSubmitting || !tagText.trim()}
-              style={{
-                backgroundColor: "var(--sage-deep, #3A4F40)",
-                color: "#FAF8F5",
-                padding: "0.4rem 0.8rem",
-                borderRadius: "0.375rem",
-                border: "none",
-                cursor: "pointer",
-              }}
             >
               {tagSubmitting ? "Lưu…" : "+ Thêm thẻ"}
             </button>
           </form>
         </section>
 
-        <footer style={{ marginTop: "2rem", borderTop: "1px solid #eee", paddingTop: "0.75rem", fontSize: "0.85rem", color: "#666", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+        <p className="garden-muted">Chỉ ghi lại thông tin cần thiết để quan tâm nhau; tránh lưu dữ liệu nhạy cảm không cần thiết.</p>
+        <footer className="relationship-actions">
           <span>Lần tương tác gần nhất: {relative.lastContactAt ? new Date(relative.lastContactAt).toLocaleDateString("vi-VN") : "Chưa có"}</span>
-          <Link href="/timeline" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+          <Link href="/timeline">
             Xem Dòng thời gian tương tác →
           </Link>
-          <Link href={`/gift-ideas?relativeId=${relative.relativeId}`} style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+          <Link href={`/gift-ideas?relativeId=${relative.relativeId}`}>
             Xem ý tưởng quà →
           </Link>
         </footer>
       </article>
-    </div>
+    </main>
   );
 }

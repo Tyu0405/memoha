@@ -168,3 +168,35 @@ html[data-quick-blur="true"] .memoha-sensitive { filter: blur(7px); user-select:
   .garden-note-footer .garden-primary { width: 100%; }
   .garden-note-footer > span { font-size: .8rem; }
 }
+.relationship-header { padding-block: 1rem; }
+.relationship-header h1 { margin: 0 0 .5rem; font-size: clamp(1.7rem, 4vw, 2.25rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.relationship-header p { margin: 0; color: var(--ink-muted); }
+.relationship-page .relationship-nickname { display: inline-block; margin-left: .5rem; font-size: .95rem; font-weight: 400; color: var(--ink-muted); }
+.relationship-form label { display: grid; gap: .5rem; min-width: 0; font-size: .9rem; font-weight: 600; }
+.relationship-form input, .relationship-form select, .relationship-form textarea { width: 100%; min-height: 48px; padding: .7rem .85rem; border: 1px solid #7b837e; border-radius: var(--radius-small); color: var(--charcoal); background: var(--surface); font-weight: 400; }
+.relationship-form textarea { resize: vertical; }
+.relationship-form h2 { margin-bottom: 1rem; }
+.relationship-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1.5rem; }
+.relationship-filters button { min-height: 44px; padding: .5rem 1rem; border: 1px solid #7b837e; border-radius: var(--radius-small); background: transparent; color: var(--sage); cursor: pointer; }
+.relationship-filters button[aria-pressed="true"] { background: var(--sage); color: white; }
+.relationship-group { display: inline-block; margin-top: .35rem; padding: .15rem .6rem; border-radius: var(--radius-small); background: var(--sage-light); color: var(--sage); font-size: .85rem; }
+.relationship-list a { display: inline-flex; align-items: center; flex-wrap: wrap; min-height: 44px; }
+.relationship-article { padding: clamp(1rem, 3vw, 2rem); background: var(--surface); border: 1px solid #d8ded8; border-radius: var(--radius-medium); margin-top: 1rem; overflow-wrap: anywhere; }
+.relationship-article > section { margin-top: 1.5rem; }
+.relationship-article h2 { margin-bottom: .75rem; }
+.relationship-private-note { white-space: pre-wrap; }
+.relationship-tags { padding: 1rem; margin-block: .75rem; border-radius: var(--radius-small); }
+.relationship-tags h3 { margin: 0 0 .5rem; font-size: .95rem; }
+.relationship-tags p { margin: 0; font-size: .9rem; }
+.relationship-taboo { background: var(--peach-light); color: var(--terracotta); border-left: 3px solid var(--terracotta); }
+.relationship-likes { background: var(--sage-light); color: var(--sage); }
+.relationship-tags > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.relationship-tag { display: inline-flex; align-items: center; gap: .35rem; padding-left: .75rem; border: 1px solid currentColor; border-radius: var(--radius-small); max-width: 100%; }
+.relationship-tag button { flex-shrink: 0; min-height: 44px; min-width: 44px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.relationship-tag-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1.5rem; }
+.relationship-tag-form label { flex: 1 1 12rem; }
+.relationship-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding-top: 1rem; margin-top: 1.5rem; border-top: 1px solid #d8ded8; font-size: .9rem; }
+.relationship-actions span { width: 100%; color: var(--ink-muted); }
+.relationship-actions a, .relationship-profile > nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.relationship-page .relationship-delete { color: var(--terracotta); border-color: var(--terracotta); }
+.relationship-page button:disabled { cursor: default; background: var(--surface-secondary); color: var(--ink-muted); border-color: #7b837e; }

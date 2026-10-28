@@ -73,45 +73,36 @@ export default function RelationshipsPage() {
   }
 
   return (
-    <main aria-label="Những mối thân thương" style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+    <main className="garden-home relationship-page" aria-label="Những mối thân thương">
+      <header className="garden-section-heading relationship-header">
         <div>
-          <h1 style={{ fontSize: "1.75rem", color: "var(--charcoal, #2C3531)", margin: 0 }}>Những mối thân thương</h1>
-          <p style={{ color: "#666", margin: "0.25rem 0 0" }}>Chăm sóc từng mối quan hệ như một góc vườn nhỏ.</p>
+          <h1>Những mối thân thương</h1>
+          <p>Chăm sóc từng mối quan hệ như một góc vườn nhỏ.</p>
         </div>
-        <button
+        <button className="garden-primary" aria-expanded={showAddForm} aria-controls="relative-create"
           onClick={() => setShowAddForm(!showAddForm)}
-          style={{
-            backgroundColor: "var(--sage-deep, #3A4F40)",
-            color: "#FAF8F5",
-            padding: "0.6rem 1.2rem",
-            borderRadius: "0.5rem",
-            border: "none",
-            cursor: "pointer",
-            fontWeight: 500,
-          }}
         >
           {showAddForm ? "Đóng lại" : "+ Thêm người thân"}
         </button>
       </header>
 
-      {error && <p role="alert" style={{ color: "var(--terracotta, #8A4635)", marginBottom: "1rem" }}>{error}</p>}
+      {error && <p role="alert" className="garden-error">{error}</p>}
 
       {showAddForm && (
-        <section style={{ backgroundColor: "#FAF8F5", border: "1px solid #EBF2ED", borderRadius: "0.75rem", padding: "1.25rem", marginBottom: "1.5rem" }}>
-          <h2 style={{ fontSize: "1.2rem", marginTop: 0 }}>Tạo hồ sơ người thân</h2>
-          <form onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+        <section id="relative-create" className="garden-note relationship-form">
+          <h2>Tạo hồ sơ người thân</h2>
+          <form onSubmit={handleCreate} aria-busy={submitting}>
             <label>
-              Tên gọi chính <span style={{ color: "red" }}>*</span>
-              <input name="fullName" required maxLength={255} style={{ width: "100%", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }} />
+              Tên gọi chính *
+              <input name="fullName" required maxLength={255} />
             </label>
             <label>
               Biệt danh thân mật
-              <input name="nickname" maxLength={255} style={{ width: "100%", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }} />
+              <input name="nickname" maxLength={255} />
             </label>
             <label>
-              Nhóm quan hệ <span style={{ color: "red" }}>*</span>
-              <select name="relationshipGroup" required defaultValue="Bạn bè" style={{ width: "100%", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}>
+              Nhóm quan hệ *
+              <select name="relationshipGroup" required defaultValue="Bạn bè">
                 {VALID_RELATIONSHIP_GROUPS.map(g => (
                   <option key={g} value={g}>{g}</option>
                 ))}
@@ -119,19 +110,11 @@ export default function RelationshipsPage() {
             </label>
             <label>
               Ghi chú riêng tư
-              <textarea name="privateNote" rows={2} style={{ width: "100%", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }} />
+              <textarea name="privateNote" rows={2} />
             </label>
-            <button
+            <button className="garden-primary"
               type="submit"
               disabled={submitting}
-              style={{
-                backgroundColor: "var(--sage-deep, #3A4F40)",
-                color: "#FAF8F5",
-                padding: "0.6rem",
-                borderRadius: "0.375rem",
-                border: "none",
-                cursor: "pointer",
-              }}
             >
               {submitting ? "Đang lưu…" : "Lưu vào vườn quan hệ"}
             </button>
@@ -139,33 +122,21 @@ export default function RelationshipsPage() {
         </section>
       )}
 
+      <p className="garden-muted">Chỉ ghi lại thông tin cần thiết để quan tâm nhau; tránh lưu dữ liệu nhạy cảm không cần thiết.</p>
+
       {/* Filter by Group */}
-      <nav aria-label="Bộ lọc nhóm" style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
+      <nav aria-label="Bộ lọc nhóm" className="relationship-filters">
         <button
+          aria-pressed={selectedGroup === ""}
           onClick={() => setSelectedGroup("")}
-          style={{
-            padding: "0.4rem 0.8rem",
-            borderRadius: "1rem",
-            border: "1px solid #3A4F40",
-            backgroundColor: selectedGroup === "" ? "#3A4F40" : "transparent",
-            color: selectedGroup === "" ? "#FAF8F5" : "#3A4F40",
-            cursor: "pointer",
-          }}
         >
           Tất cả
         </button>
         {VALID_RELATIONSHIP_GROUPS.map(g => (
           <button
             key={g}
+            aria-pressed={selectedGroup === g}
             onClick={() => setSelectedGroup(g)}
-            style={{
-              padding: "0.4rem 0.8rem",
-              borderRadius: "1rem",
-              border: "1px solid #3A4F40",
-              backgroundColor: selectedGroup === g ? "#3A4F40" : "transparent",
-              color: selectedGroup === g ? "#FAF8F5" : "#3A4F40",
-              cursor: "pointer",
-            }}
           >
             {g}
           </button>
@@ -174,55 +145,37 @@ export default function RelationshipsPage() {
 
       {/* List */}
       {loading ? (
-        <p>Đang tải danh sách…</p>
+        <p role="status">Đang tải danh sách…</p>
       ) : relatives.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "2.5rem 1rem", backgroundColor: "#FAF8F5", borderRadius: "0.75rem", border: "1px dashed #ccc" }}>
-          <p style={{ color: "#666" }}>Góc vườn này chưa có người thân nào.</p>
-          <button
+        <div>
+          <p>Góc vườn này chưa có người thân nào.</p>
+          <button className="garden-secondary"
             onClick={() => setShowAddForm(true)}
-            style={{
-              color: "var(--sage-deep, #3A4F40)",
-              background: "none",
-              border: "none",
-              textDecoration: "underline",
-              cursor: "pointer",
-            }}
           >
             Thêm người thân đầu tiên
           </button>
         </div>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.75rem" }}>
+        <ul className="garden-list relationship-list">
           {relatives.map(r => (
-            <li
+            <li className="garden-reminder"
               key={r.relativeId}
-              style={{
-                backgroundColor: "#fff",
-                border: "1px solid #EBF2ED",
-                borderRadius: "0.5rem",
-                padding: "1rem",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
             >
               <div>
                 <Link
                   href={`/relationships/${r.relativeId}`}
-                  style={{ fontSize: "1.1rem", fontWeight: 600, color: "var(--charcoal, #2C3531)", textDecoration: "none" }}
                 >
                   <span className="memoha-sensitive">{r.fullName}</span>
-                  {r.nickname && <span className="memoha-sensitive" style={{ fontWeight: 400, color: "#666", marginLeft: "0.5rem" }}>({r.nickname})</span>}
+                  {r.nickname && <span className="memoha-sensitive relationship-nickname">({r.nickname})</span>}
                 </Link>
-                <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
-                  <span style={{ fontSize: "0.8rem", backgroundColor: "#EBF2ED", color: "#3A4F40", padding: "0.15rem 0.5rem", borderRadius: "0.25rem" }}>
+                <div>
+                  <span className="relationship-group">
                     {r.relationshipGroup}
                   </span>
                 </div>
               </div>
               <Link
                 href={`/relationships/${r.relativeId}`}
-                style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontSize: "0.9rem" }}
               >
                 Chi tiết →
               </Link>

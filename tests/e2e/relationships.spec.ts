@@ -87,6 +87,13 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
 
   await expect(page.getByRole("link", { name: "Trần Thị Mai" })).toBeVisible();
 
+  const filters = page.getByRole("navigation", { name: "Bộ lọc nhóm" });
+  await filters.getByRole("button", { name: "Gia đình", exact: true }).click();
+  await expect(filters.getByRole("button", { name: "Gia đình", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: "Trần Thị Mai" })).toHaveCount(0);
+  await filters.getByRole("button", { name: "Bạn thân", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Trần Thị Mai" })).toBeVisible();
+
   // 3. Click into detail page
   await page.getByRole("link", { name: "Chi tiết →" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Trần Thị Mai");
@@ -102,6 +109,18 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
   await page.getByPlaceholder("Ví dụ: Trà sen, Dị ứng hải sản…").fill("Dị ứng đậu phộng");
   await page.getByRole("button", { name: "+ Thêm thẻ" }).click();
   await expect(page.getByText("Dị ứng đậu phộng")).toBeVisible();
+
+  await expect(page.getByRole("heading", { level: 2, name: "Ghi chú riêng tư" })).toBeVisible();
+  const taboo = page.getByRole("region", { name: "Điều kiêng kỵ (TABOO)", exact: true });
+  const likes = page.getByRole("region", { name: "Sở thích (LIKE)", exact: true });
+  await expect(taboo).toContainText("Dị ứng đậu phộng");
+  await expect(likes).toContainText("Trà hoa cúc");
+  expect((await taboo.boundingBox())!.y).toBeLessThan((await likes.boundingBox())!.y);
+  expect(await taboo.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(await likes.evaluate(element => getComputedStyle(element).backgroundColor));
+  await page.getByRole("button", { name: "Xóa thẻ Trà hoa cúc" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(likes.getByText("Trà hoa cúc")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Xem ý tưởng quà →" })).toHaveAttribute("href", /\/gift-ideas\?relativeId=.+/);
 
   // 6. Dashboard Quick Note
   await page.goto("/");

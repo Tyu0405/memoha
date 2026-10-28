@@ -58,6 +58,7 @@ test("quick blur works by keyboard across pages and remains enabled after reload
   expect(await page.locator("#quick-relative").evaluate(element => getComputedStyle(element).filter)).toContain("blur");
 
   await page.goto(`/relationships/${relativeId}`);
+  await expect(page.getByRole("heading", { level: 2, name: "Ghi chú riêng tư" })).toBeVisible();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   expect(await page.getByRole("heading", { name }).locator(".memoha-sensitive").first().evaluate(element => getComputedStyle(element).filter)).toContain("blur");
   await page.goto("/timeline");
