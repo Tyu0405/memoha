@@ -152,6 +152,7 @@ test("network failure announces recovery and releases the pending form", async (
   await page.getByLabel("Mật khẩu", { exact: true }).press("Enter");
   await expect(page.getByRole("button", { name: "Đang xử lý…" })).toBeDisabled();
   await expect(page.locator("form")).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("status")).toContainText("Đang xử lý");
   release();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Không thể kết nối");
   await expect(page.getByRole("button", { name: "Đăng nhập", exact: true })).toBeEnabled();
@@ -172,4 +173,46 @@ test("under 16 or missing consent cannot onboard; consenting completes onboardin
   await expect(page.getByRole("button", { name: "Bắt đầu sử dụng Memoha" })).toBeDisabled();
   await page.getByLabel("Tôi đồng ý với Điều khoản dịch vụ").check();
   await expect(page.getByRole("button", { name: "Bắt đầu sử dụng Memoha" })).toBeEnabled();
+});
+
+test("consent announces pending and server failure without claiming completion", async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/onboarding/consent", async route => { await held; await route.abort(); });
+  await page.goto("/onboarding");
+  await expect(page.getByLabel("Tôi đồng ý với Điều khoản dịch vụ")).not.toBeChecked();
+  await page.getByLabel("Tôi đồng ý với Điều khoản dịch vụ").check();
+  await page.getByRole("button", { name: "Bắt đầu sử dụng Memoha" }).click();
+  await expect(page.getByRole("status")).toContainText("Đang hoàn tất");
+  await expect(page.locator("form")).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: "Đang hoàn tất…" })).toBeDisabled();
+  release();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Không thể kết nối");
+  await expect(page.getByRole("button", { name: "Bắt đầu sử dụng Memoha" })).toBeEnabled();
+  await expect(page).toHaveURL(/\/onboarding$/);
+});
+
+
+test("signup and password recovery announce pending and let users retry network failures", async ({ page }) => {
+  for (const state of [
+    { path: "/signup", endpoint: "sign-up/email", action: "Đăng ký" },
+    { path: "/forgot-password", endpoint: "request-password-reset", action: "Gửi link đặt lại" },
+    { path: "/reset-password?token=example", endpoint: "reset-password", action: "Đổi mật khẩu" },
+  ]) {
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const endpoint = `**/api/auth/${state.endpoint}`;
+    await page.route(endpoint, async route => { await held; await route.abort(); });
+    await page.goto(state.path);
+    for (const input of await page.locator('input:not([type="checkbox"])').all()) {
+      await input.fill(await input.getAttribute("name") === "password" ? "123456" : "retry@example.test");
+    }
+    await page.getByRole("button", { name: state.action, exact: true }).click();
+    await expect(page.getByRole("status")).toContainText("Đang xử lý");
+    await expect(page.getByRole("button", { name: "Đang xử lý…" })).toBeDisabled();
+    release();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Không thể kết nối");
+    await expect(page.getByRole("button", { name: state.action, exact: true })).toBeEnabled();
+    await page.unroute(endpoint);
+  }
 });

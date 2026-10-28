@@ -151,3 +151,32 @@ test("catalog admin screen fits mobile and labels its controls", async ({ page }
   }).length);
   expect(unnamedLabels).toBe(0);
 });
+
+test("auth and consent keep readable labels and keyboard targets at mobile and desktop widths", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const path of ["/login", "/signup", "/forgot-password", "/reset-password?token=example", "/onboarding"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+      for (const input of await page.locator("form input").all()) {
+        expect(await input.evaluate(element => [...(element as HTMLInputElement).labels!].some(label => !!label.innerText.trim()))).toBe(true);
+      }
+      for (const help of await page.locator(".auth-help").all()) {
+        expect(await help.evaluate(element => parseFloat(getComputedStyle(element).fontSize)), `${path} help text`).toBeGreaterThanOrEqual(14);
+      }
+      for (const checkbox of await page.locator('input[type="checkbox"]').all()) {
+        const bounds = await checkbox.boundingBox();
+        expect(bounds!.width, `${path} compact checkbox beside its label`).toBeLessThanOrEqual(24);
+        const label = checkbox.locator("..");
+        expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await page.getByRole("link").first().focus();
+      await page.keyboard.press("Tab");
+      expect(await page.locator(":focus").evaluate(element => getComputedStyle(element).outlineStyle)).toBe("solid");
+      expect(await page.locator("main").evaluate(element => getComputedStyle(element).animationName)).toBe("none");
+      await page.screenshot({ path: `test-results/task-2-${path.split("?")[0].slice(1)}-${width}.png`, fullPage: true });
+    }
+  }
+});

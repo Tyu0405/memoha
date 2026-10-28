@@ -116,6 +116,7 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
             <button className="auth-submit" disabled={pending || (mode === "reset" && !!message)}>{pending ? "Đang xử lý…" : modes[mode].action}</button>
           </form>
         )}
+        {pending && <span className="memoha-sr-only" role="status">Đang xử lý…</span>}
         {message && <p role="status">{message}</p>}
         {error && <p role="alert">{error}</p>}
         {invalidReset && <Link href="/forgot-password" className="auth-recovery">Yêu cầu link mới</Link>}

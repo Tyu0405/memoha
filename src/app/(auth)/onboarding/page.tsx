@@ -74,17 +74,18 @@ export default function OnboardingPage() {
             <span>Tôi đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư của Memoha (áp dụng cho người dùng từ 16 tuổi trở lên).</span>
           </label>
 
-          <div style={{ marginTop: "1rem", fontSize: "0.875rem", color: "var(--charcoal-muted, #555)" }}>
+          <div className="auth-consent-note">
             <p><strong>Lựa chọn tùy chọn (mặc định tắt):</strong></p>
             <p>Nhắc lịch qua email và gợi ý quà tặng có thể được bật bất cứ lúc nào trong mục Cài đặt.</p>
           </div>
 
-          <button className="auth-submit" style={{ marginTop: "1.5rem" }} disabled={pending || !termsAccepted}>
+          <button className="auth-submit" disabled={pending || !termsAccepted}>
             {pending ? "Đang hoàn tất…" : "Bắt đầu sử dụng Memoha"}
           </button>
         </form>
 
-        {error && <p role="alert" style={{ marginTop: "1rem" }}>{error}</p>}
+        {pending && <span className="memoha-sr-only" role="status">Đang hoàn tất…</span>}
+        {error && <p role="alert">{error}</p>}
       </section>
     </main>
   );
