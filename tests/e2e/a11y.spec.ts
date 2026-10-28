@@ -211,3 +211,25 @@ test("relationship profile has keyboard actions and fits narrow screens", async 
     await page.request.delete(`/api/relatives/${relative.relativeId}`);
   }
 });
+
+
+test("event form and memory string keep labels and mobile keyboard targets", async ({ page }) => {
+  await signIn(page, accounts[0]);
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const path of ["/events", "/events/new", "/timeline"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (path === "/events/new") {
+        await expect(page.getByRole("img", { name: "Dịp quan trọng" })).toBeVisible();
+        await expect(page.locator("#event-type option")).toHaveText(["Sinh nhật", "Kỷ niệm", "Cuộc hẹn", "Lễ Tết / Dịp truyền thống", "Khác"]);
+        await page.getByLabel("Hình thức lặp").selectOption("LUNAR_ANNUAL");
+        await page.getByLabel("Đây là tháng nhuận âm lịch").focus();
+        expect(await page.locator(":focus").evaluate(element => getComputedStyle(element).outlineStyle)).toBe("solid");
+        expect((await page.getByLabel("Đây là tháng nhuận âm lịch").locator("..").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await page.screenshot({ path: `test-results/task-5-${path.replaceAll("/", "-")}-${width}.png`, fullPage: true });
+    }
+  }
+});

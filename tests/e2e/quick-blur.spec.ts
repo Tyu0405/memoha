@@ -61,6 +61,15 @@ test("quick blur works by keyboard across pages and remains enabled after reload
   await expect(page.getByRole("heading", { level: 2, name: "Ghi chú riêng tư" })).toBeVisible();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   expect(await page.getByRole("heading", { name }).locator(".memoha-sensitive").first().evaluate(element => getComputedStyle(element).filter)).toContain("blur");
+  expect(await page.getByText("Chỉ riêng mình biết", { exact: true }).evaluate(element => getComputedStyle(element).filter)).toContain("blur");
+  expect(await page.getByText("Bí mật", { exact: false }).last().evaluate(element => getComputedStyle(element).filter)).toContain("blur");
+  await page.goto("/relationships");
+  expect(await page.getByText(name, { exact: true }).evaluate(element => getComputedStyle(element).filter)).toContain("blur");
+  expect((await page.request.post(`/api/relatives/${relativeId}/tags`, { data: { type: "TABOO", text: "Điều riêng cần tránh" } })).ok()).toBe(true);
+  await page.goto("/events/new");
+  await page.getByRole("button", { name: new RegExp(name) }).click();
+  expect(await page.getByRole("button", { name: new RegExp(name) }).locator(".memoha-sensitive").evaluate(element => getComputedStyle(element).filter)).toContain("blur");
+  expect(await page.getByRole("region", { name: /Lưu ý điều kiêng kỵ/ }).getByText("Điều riêng cần tránh", { exact: true }).evaluate(element => getComputedStyle(element).filter)).toContain("blur");
   await page.goto("/timeline");
   expect(await page.getByText(note).evaluate(element => getComputedStyle(element).filter)).toContain("blur");
   await page.reload();

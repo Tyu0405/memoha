@@ -200,3 +200,51 @@ html[data-quick-blur="true"] .memoha-sensitive { filter: blur(7px); user-select:
 .relationship-actions a, .relationship-profile > nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .relationship-page .relationship-delete { color: var(--terracotta); border-color: var(--terracotta); }
 .relationship-page button:disabled { cursor: default; background: var(--surface-secondary); color: var(--ink-muted); border-color: #7b837e; }
+
+.occasion-page { max-width: 56rem; margin-inline: auto; padding-block: 1rem; overflow-wrap: anywhere; }
+.occasion-page > header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2rem; }
+.occasion-page h1 { margin: 0 0 .5rem; font-size: clamp(1.7rem, 4vw, 2.25rem); letter-spacing: -.035em; }
+.occasion-page h3 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.occasion-page p { color: var(--ink-muted); }
+.occasion-page header p { margin: 0; max-width: 44ch; }
+.occasion-page a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.occasion-page header nav, .occasion-page header > div:last-child:not(:first-child) { display: flex; gap: 1rem; flex-wrap: wrap; }
+.occasion-page button, .occasion-page a[href="/events/new"] { min-height: 44px; padding: .65rem 1rem; border: 1px solid #7b837e; border-radius: var(--radius-small); background: var(--surface); color: var(--sage); font-weight: 600; cursor: pointer; }
+.occasion-page a[href="/events/new"], .occasion-form button[type="submit"], .event-reminders button { background: var(--sage); color: white; border-color: var(--sage); text-decoration: none; }
+.occasion-page button:disabled { cursor: default; background: var(--surface-secondary); color: var(--ink-muted); }
+.occasion-page [role="alert"] { color: var(--terracotta); padding: 1rem; background: var(--peach-light); border-radius: var(--radius-small); }
+.event-reminders { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; background: var(--peach-light); padding: 1.25rem; border-radius: var(--radius-medium); margin-bottom: 2rem; }
+.event-reminders p { margin: .35rem 0 0; font-size: .9rem; max-width: 46ch; }
+.event-reminders [role="status"] { display: block; margin-top: .5rem; }
+.occasion-list { list-style: none; padding: 0; margin: 0; }
+.occasion-list > li { border-top: 1px solid #d8ded8; padding-block: 1.5rem; }
+.occasion-list > li > div:first-child { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
+.occasion-list > li > div:first-child > div:last-child:not(:first-child) { display: grid; gap: .25rem; color: var(--sage); }
+.occasion-list > li > div:first-child > div:first-child > span { display: block; color: var(--ink-muted); font-size: .9rem; }
+.occasion-list > li > div:first-child > div:first-child > span.occasion-kind { display: inline-block; padding: .15rem .55rem; margin-bottom: .5rem; background: var(--sage-light); color: var(--sage); border-radius: var(--radius-small); }
+.occasion-list > li > div:not(:first-child) { margin-top: .75rem; }
+.occasion-list a { margin-right: .75rem; }
+.reminder-count { display: inline-block; margin-right: 1rem; }
+.event-form-page { max-width: 42rem; }
+.event-form-page > nav { margin-bottom: 1rem; }
+.event-form-page h1 { margin-bottom: 2rem; }
+.occasion-form { display: grid; gap: 1.5rem; padding: clamp(1rem, 3vw, 2rem); background: var(--surface-secondary); border-radius: var(--radius-medium); }
+.occasion-form label { display: flex; align-items: center; gap: .5rem; margin-block: .5rem; min-height: 44px; font-weight: 600; font-size: .9rem; }
+.occasion-form input:not([type="checkbox"]), .occasion-form select, .timeline-page select { width: 100%; min-height: 48px; padding: .7rem .85rem; border: 1px solid #7b837e; border-radius: var(--radius-small); color: var(--charcoal); background: var(--surface); }
+.occasion-form input[type="number"] { max-width: 8rem; }
+.occasion-form input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--sage); }
+.occasion-form button[aria-pressed] { margin: .25rem .35rem .25rem 0; }
+.occasion-form button[aria-pressed="true"] { background: var(--sage); color: white; }
+.occasion-form button[type="submit"] { justify-self: start; }
+.occasion-form .recurrence-help { font-size: .875rem; margin: .5rem 0; }
+.occasion-form .relationship-taboo h2 { font-size: .95rem; }
+.occasion-form .relationship-taboo ul { padding-left: 1.25rem; }
+.timeline-page section[aria-label="Bộ lọc"] { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 2rem; }
+.timeline-page select { width: auto; max-width: 100%; }
+.memory-string { list-style: none; padding: 0 0 0 1.5rem; margin: 0 0 0 .5rem; border-left: 2px solid #d9d1e4; }
+.memory-string > li { position: relative; padding: 0 0 2.5rem; }
+.memory-string > li::before { content: ""; position: absolute; top: .5rem; left: -1.95rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--lavender-light); border: 1px solid #83758f; }
+.memory-string > li > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.memory-string time { color: var(--ink-muted); font-size: .85rem; }
+.memory-string .memory-kind { display: inline-block; margin-left: .5rem; padding: .2rem .6rem; border-radius: var(--radius-small); background: var(--lavender-light); color: var(--charcoal); font-size: .8rem; }
+.memory-string p { white-space: pre-wrap; color: var(--charcoal); margin: .5rem 0 0; }

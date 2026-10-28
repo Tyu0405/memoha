@@ -132,22 +132,22 @@ export default function NewEventPage() {
   });
 
   return (
-    <main aria-label="Tạo sự kiện mới" style={{ maxWidth: "650px", margin: "0 auto", padding: "1.5rem" }}>
-      <nav style={{ marginBottom: "1.5rem" }}>
-        <Link href="/events" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
+    <main className="occasion-page event-form-page" aria-label="Tạo sự kiện mới">
+      <nav>
+        <Link href="/events">
           ← Danh sách sự kiện
         </Link>
       </nav>
 
-      <h1 style={{ fontSize: "1.75rem", color: "var(--charcoal, #2C3531)", marginBottom: "1.5rem" }}>
+      <h1>
         Thêm dịp quan trọng mới
       </h1>
 
-      {error && <p role="alert" style={{ color: "var(--terracotta, #8A4635)", marginBottom: "1rem" }}>{error}</p>}
+      {error && <p role="alert">{error}</p>}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+      <form className="occasion-form" onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="event-title" style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500, fontSize: "0.9rem" }}>
+          <label htmlFor="event-title">
             Tên sự kiện *
           </label>
           <input
@@ -156,38 +156,35 @@ export default function NewEventPage() {
             onChange={e => setTitle(e.target.value)}
             required
             placeholder="Ví dụ: Sinh nhật Mẹ, Kỷ niệm ngày cưới…"
-            style={{ width: "100%", padding: "0.6rem", borderRadius: "0.375rem", border: "1px solid #ccc", boxSizing: "border-box" }}
           />
         </div>
 
-        <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: "200px" }}>
-            <label htmlFor="event-type" style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500, fontSize: "0.9rem" }}>
+        <div>
+          <div>
+            <label htmlFor="event-type"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" role="img" aria-label="Dịp quan trọng"><rect x="4" y="5" width="16" height="16" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d="M8 3v4m8-4v4M4 11h16m-11 5h6" stroke="currentColor" strokeWidth="1.5"/></svg>
               Loại sự kiện
             </label>
             <select
               id="event-type"
               value={eventType}
               onChange={e => setEventType(e.target.value)}
-              style={{ width: "100%", padding: "0.55rem", borderRadius: "0.375rem", border: "1px solid #ccc", backgroundColor: "#fff" }}
             >
-              <option value="BIRTHDAY">🎂 Sinh nhật</option>
-              <option value="ANNIVERSARY">💍 Kỷ niệm</option>
-              <option value="MEETING">🤝 Cuộc hẹn</option>
-              <option value="HOLIDAY">🌸 Lễ Tết / Dịp truyền thống</option>
-              <option value="OTHER">📝 Khác</option>
+              <option value="BIRTHDAY">Sinh nhật</option>
+              <option value="ANNIVERSARY">Kỷ niệm</option>
+              <option value="MEETING">Cuộc hẹn</option>
+              <option value="HOLIDAY">Lễ Tết / Dịp truyền thống</option>
+              <option value="OTHER">Khác</option>
             </select>
           </div>
 
-          <div style={{ flex: 1, minWidth: "200px" }}>
-            <label htmlFor="recurrence-type" style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500, fontSize: "0.9rem" }}>
+          <div>
+            <label htmlFor="recurrence-type">
               Hình thức lặp
             </label>
             <select
               id="recurrence-type"
               value={recurrenceType}
               onChange={e => setRecurrenceType(e.target.value as RecurrenceType)}
-              style={{ width: "100%", padding: "0.55rem", borderRadius: "0.375rem", border: "1px solid #ccc", backgroundColor: "#fff" }}
             >
               <option value="SOLAR_ANNUAL">Hằng năm (Dương lịch)</option>
               <option value="LUNAR_ANNUAL">Hằng năm (Âm lịch Việt Nam)</option>
@@ -197,10 +194,10 @@ export default function NewEventPage() {
         </div>
 
         {/* Date fields depending on recurrence */}
-        <div style={{ backgroundColor: "#FAF8F5", padding: "1rem", borderRadius: "0.5rem", border: "1px solid #EBF2ED" }}>
+        <div>
           {recurrenceType === "ONE_TIME" && (
             <div>
-              <label htmlFor="solar-date" style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500, fontSize: "0.9rem" }}>
+              <label htmlFor="solar-date">
                 Ngày diễn ra (Dương lịch) *
               </label>
               <input
@@ -209,15 +206,14 @@ export default function NewEventPage() {
                 value={solarDate}
                 onChange={e => setSolarDate(e.target.value)}
                 required
-                style={{ padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
               />
             </div>
           )}
 
           {recurrenceType === "SOLAR_ANNUAL" && (
-            <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <div>
               <div>
-                <label htmlFor="solar-day" style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.85rem" }}>Ngày</label>
+                <label htmlFor="solar-day">Ngày</label>
                 <input
                   id="solar-day"
                   type="number"
@@ -225,11 +221,10 @@ export default function NewEventPage() {
                   max={31}
                   value={solarDay}
                   onChange={e => setSolarDay(Number(e.target.value))}
-                  style={{ width: "80px", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
                 />
               </div>
               <div>
-                <label htmlFor="solar-month" style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.85rem" }}>Tháng</label>
+                <label htmlFor="solar-month">Tháng</label>
                 <input
                   id="solar-month"
                   type="number"
@@ -237,20 +232,19 @@ export default function NewEventPage() {
                   max={12}
                   value={solarMonth}
                   onChange={e => setSolarMonth(Number(e.target.value))}
-                  style={{ width: "80px", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
                 />
               </div>
-              <span style={{ fontSize: "0.85rem", color: "#666", alignSelf: "flex-end", marginBottom: "0.5rem" }}>
+              <p className="recurrence-help">
                 (Ví dụ: Ngày 29 tháng 2 sẽ tự động chuyển sang 28/2 trong năm không nhuận)
-              </span>
+              </p>
             </div>
           )}
 
           {recurrenceType === "LUNAR_ANNUAL" && (
             <div>
-              <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "0.75rem" }}>
+              <div>
                 <div>
-                  <label htmlFor="lunar-day" style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.85rem" }}>Ngày âm</label>
+                  <label htmlFor="lunar-day">Ngày âm</label>
                   <input
                     id="lunar-day"
                     type="number"
@@ -258,11 +252,10 @@ export default function NewEventPage() {
                     max={30}
                     value={lunarDay}
                     onChange={e => setLunarDay(Number(e.target.value))}
-                    style={{ width: "80px", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
                   />
                 </div>
                 <div>
-                  <label htmlFor="lunar-month" style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.85rem" }}>Tháng âm</label>
+                  <label htmlFor="lunar-month">Tháng âm</label>
                   <input
                     id="lunar-month"
                     type="number"
@@ -270,11 +263,10 @@ export default function NewEventPage() {
                     max={12}
                     value={lunarMonth}
                     onChange={e => setLunarMonth(Number(e.target.value))}
-                    style={{ width: "80px", padding: "0.5rem", borderRadius: "0.375rem", border: "1px solid #ccc" }}
                   />
                 </div>
               </div>
-              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.85rem", color: "#444" }}>
+              <label>
                 <input
                   type="checkbox"
                   checked={lunarIsLeapMonth}
@@ -282,36 +274,29 @@ export default function NewEventPage() {
                 />
                 Đây là tháng nhuận âm lịch
               </label>
+              <p className="recurrence-help">Tháng chỉ có 29 ngày: ngày 30 chuyển sang ngày 29.</p>
+              <p className="recurrence-help">Năm không có tháng nhuận tương ứng: dùng tháng thường cùng số.</p>
             </div>
           )}
         </div>
 
         {/* Participants selection */}
         <div>
-          <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "0.9rem" }}>
+          <label>
             Người thân liên quan (tùy chọn)
           </label>
           {relatives.length === 0 ? (
-            <p style={{ fontSize: "0.85rem", color: "#6B726E" }}>Chưa có người thân nào trong danh bạ.</p>
+            <p>Chưa có người thân nào trong danh bạ.</p>
           ) : (
-            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <div>
               {relatives.map(r => {
                 const checked = selectedRelativeIds.includes(r.relativeId);
                 return (
                   <button
                     key={r.relativeId}
                     type="button"
+                    aria-pressed={checked}
                     onClick={() => toggleRelative(r.relativeId)}
-                    style={{
-                      backgroundColor: checked ? "var(--sage-deep, #3A4F40)" : "#fff",
-                      color: checked ? "#FAF8F5" : "var(--charcoal, #2C3531)",
-                      border: "1px solid",
-                      borderColor: checked ? "var(--sage-deep, #3A4F40)" : "#ccc",
-                      padding: "0.4rem 0.8rem",
-                      borderRadius: "1rem",
-                      fontSize: "0.85rem",
-                      cursor: "pointer",
-                    }}
                   >
                     <span className="memoha-sensitive">{r.fullName}</span> ({r.relationshipGroup})
                   </button>
@@ -323,11 +308,11 @@ export default function NewEventPage() {
 
         {/* Taboo notice for selected participants */}
         {selectedTaboos.length > 0 && (
-          <section aria-labelledby="taboo-warning" style={{ backgroundColor: "#FDF1EE", border: "1px solid #F6D8D2", borderRadius: "0.5rem", padding: "0.75rem 1rem" }}>
-            <h4 id="taboo-warning" style={{ margin: "0 0 0.35rem", fontSize: "0.85rem", color: "var(--terracotta, #8A4635)" }}>
-              ⚠ Lưu ý điều kiêng kỵ của người tham gia (chỉ hiển thị cho bạn):
-            </h4>
-            <ul style={{ margin: 0, paddingLeft: "1.25rem", fontSize: "0.85rem", color: "var(--terracotta, #8A4635)" }}>
+          <section className="relationship-tags relationship-taboo" aria-labelledby="taboo-warning">
+            <h2 id="taboo-warning">
+              Lưu ý điều kiêng kỵ của người tham gia (chỉ hiển thị cho bạn):
+            </h2>
+            <ul>
               {selectedTaboos.map((t, idx) => (
                 <li key={idx}>
                   <strong className="memoha-sensitive">{t.relativeName}:</strong> <span className="memoha-sensitive">{t.tagText}</span>
@@ -338,7 +323,7 @@ export default function NewEventPage() {
         )}
 
         <div>
-          <label htmlFor="event-location" style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500, fontSize: "0.9rem" }}>
+          <label htmlFor="event-location">
             Địa điểm / Ghi chú địa điểm (tùy chọn)
           </label>
           <input
@@ -346,23 +331,12 @@ export default function NewEventPage() {
             value={location}
             onChange={e => setLocation(e.target.value)}
             placeholder="Ví dụ: Nhà Bố Mẹ, Quán Sen Tây Hồ…"
-            style={{ width: "100%", padding: "0.6rem", borderRadius: "0.375rem", border: "1px solid #ccc", boxSizing: "border-box" }}
           />
         </div>
 
         <button
           type="submit"
           disabled={submitting || !title.trim()}
-          style={{
-            backgroundColor: "var(--sage-deep, #3A4F40)",
-            color: "#FAF8F5",
-            padding: "0.75rem 1.5rem",
-            borderRadius: "0.375rem",
-            border: "none",
-            fontWeight: 500,
-            cursor: "pointer",
-            alignSelf: "flex-start",
-          }}
         >
           {submitting ? "Đang lưu…" : "Lưu dịp quan trọng"}
         </button>

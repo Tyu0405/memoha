@@ -50,6 +50,7 @@ test("create a solar event, enable email reminders, and read statuses on mobile"
   await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
 
   await page.goto("/events/new");
+  await expect(page.getByText(/Ngày 29 tháng 2 sẽ tự động chuyển sang 28\/2/)).toBeVisible();
   await page.getByLabel("Tên sự kiện *").fill("Sinh nhật kiểm thử E2E");
   await page.getByLabel("Ngày").fill("29");
   await page.getByLabel("Tháng").fill("2");
@@ -58,6 +59,18 @@ test("create a solar event, enable email reminders, and read statuses on mobile"
   await expect(page.getByText("29/2 chuyển sang 28/2")).toBeVisible();
   await expect(page.getByText("Nhắc qua email đang tắt")).toBeVisible();
 
+  await page.route("**/api/timeline?**", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.items.push({ id: "future-note", relativeId: "future-person", relativeName: "Ghi chú tương lai", type: "CALL", source: "INTERACTION", occurredAtUtc: "2099-01-01T00:00:00Z", note: "Chưa phải ký ức" });
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/timeline");
+  await expect(page.getByRole("heading", { name: "Chưa có tương tác nào được ghi nhận" })).toBeVisible();
+  await expect(page.getByText("Chưa phải ký ức")).toHaveCount(0);
+  await expect(page.getByText("Sinh nhật kiểm thử E2E")).toHaveCount(0);
+  await page.unroute("**/api/timeline?**");
+  await page.goto("/events");
   await page.getByRole("button", { name: "Bật nhắc qua email" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Đã bật nhắc qua email")).toBeVisible();
@@ -76,6 +89,11 @@ test("create a solar event, enable email reminders, and read statuses on mobile"
   } finally { await worker.close(); }
   await page.reload();
   await expect(page.getByText("1 email đã gửi")).toBeVisible();
+  await page.route("**/api/events/*/complete", route => route.fulfill({ status: 500, json: { message: "test failure" } }));
+  await page.getByRole("button", { name: "Đánh dấu đã diễn ra" }).click();
+  await expect(page.getByRole("main", { name: "Sự kiện và Dịp quan trọng" }).getByRole("alert")).toHaveText("Chưa lưu được sự kiện. Bạn thử lại nhé.");
+  await expect(page.getByRole("button", { name: "Đã lưu vào dòng thời gian" })).toHaveCount(0);
+  await page.unroute("**/api/events/*/complete");
   await page.getByRole("button", { name: "Đánh dấu đã diễn ra" }).click();
   await expect(page.getByRole("button", { name: "Đã lưu vào dòng thời gian" })).toBeVisible();
   const timelineResponse = await page.request.get("/api/timeline?limit=15");
@@ -97,11 +115,14 @@ test("create a solar event, enable email reminders, and read statuses on mobile"
   await page.goto("/events/new");
   await page.getByLabel("Tên sự kiện *").fill("Lễ hội âm lịch kiểm thử");
   await page.getByLabel("Hình thức lặp").selectOption("LUNAR_ANNUAL");
+  await expect(page.getByText("Tháng chỉ có 29 ngày: ngày 30 chuyển sang ngày 29.")).toBeVisible();
+  await expect(page.getByText("Năm không có tháng nhuận tương ứng: dùng tháng thường cùng số.")).toBeVisible();
   await page.getByLabel("Ngày âm").fill("15");
   await page.getByLabel("Tháng âm").fill("6");
   await page.getByLabel("Đây là tháng nhuận âm lịch").check();
   for (const person of people) {
     await page.getByRole("button", { name: `${person.fullName} (Bạn bè)` }).click();
+    await expect(page.getByRole("button", { name: `${person.fullName} (Bạn bè)` })).toHaveAttribute("aria-pressed", "true");
   }
   await page.getByRole("button", { name: "Lưu dịp quan trọng" }).click();
   await expect(page.getByText("Lễ hội âm lịch kiểm thử")).toBeVisible();
