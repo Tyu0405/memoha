@@ -128,7 +128,7 @@ export default function Home() {
                 }}
               >
                 <div>
-                  <strong>{r.fullName}</strong>
+                  <strong className="memoha-sensitive">{r.fullName}</strong>
                   <span style={{ fontSize: "0.85rem", color: "#888", marginLeft: "0.5rem" }}>
                     ({r.lastContactAt ? `Lần cuối: ${new Date(r.lastContactAt).toLocaleDateString("vi-VN")}` : "Chưa có tương tác nào"})
                   </span>
@@ -196,6 +196,7 @@ export default function Home() {
                   Người thân
                 </label>
                 <select
+                  className="memoha-sensitive"
                   id="quick-relative"
                   value={selectedRelativeId}
                   onChange={e => setSelectedRelativeId(e.target.value)}

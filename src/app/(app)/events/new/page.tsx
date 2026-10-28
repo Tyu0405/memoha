@@ -313,7 +313,7 @@ export default function NewEventPage() {
                       cursor: "pointer",
                     }}
                   >
-                    {r.fullName} ({r.relationshipGroup})
+                    <span className="memoha-sensitive">{r.fullName}</span> ({r.relationshipGroup})
                   </button>
                 );
               })}
@@ -330,7 +330,7 @@ export default function NewEventPage() {
             <ul style={{ margin: 0, paddingLeft: "1.25rem", fontSize: "0.85rem", color: "var(--terracotta, #8A4635)" }}>
               {selectedTaboos.map((t, idx) => (
                 <li key={idx}>
-                  <strong>{t.relativeName}:</strong> {t.tagText}
+                  <strong className="memoha-sensitive">{t.relativeName}:</strong> <span className="memoha-sensitive">{t.tagText}</span>
                 </li>
               ))}
             </ul>

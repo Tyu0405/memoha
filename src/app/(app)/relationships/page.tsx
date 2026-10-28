@@ -211,8 +211,8 @@ export default function RelationshipsPage() {
                   href={`/relationships/${r.relativeId}`}
                   style={{ fontSize: "1.1rem", fontWeight: 600, color: "var(--charcoal, #2C3531)", textDecoration: "none" }}
                 >
-                  {r.fullName}
-                  {r.nickname && <span style={{ fontWeight: 400, color: "#666", marginLeft: "0.5rem" }}>({r.nickname})</span>}
+                  <span className="memoha-sensitive">{r.fullName}</span>
+                  {r.nickname && <span className="memoha-sensitive" style={{ fontWeight: 400, color: "#666", marginLeft: "0.5rem" }}>({r.nickname})</span>}
                 </Link>
                 <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
                   <span style={{ fontSize: "0.8rem", backgroundColor: "#EBF2ED", color: "#3A4F40", padding: "0.15rem 0.5rem", borderRadius: "0.25rem" }}>

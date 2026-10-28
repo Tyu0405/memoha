@@ -211,7 +211,7 @@ export default function EventsPage() {
                         href={`/relationships/${p.relativeId}`}
                         style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", marginRight: "0.5rem", fontWeight: 500 }}
                       >
-                        {p.fullName}{p.nickname ? ` (${p.nickname})` : ""}
+                        <span className="memoha-sensitive">{p.fullName}{p.nickname ? ` (${p.nickname})` : ""}</span>
                       </Link>
                     ))}
                   </div>

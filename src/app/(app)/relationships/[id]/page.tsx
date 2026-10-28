@@ -130,8 +130,8 @@ export default function RelativeDetailPage() {
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.25rem" }}>
           <div>
             <h1 style={{ margin: "0 0 0.25rem", fontSize: "1.75rem", color: "var(--charcoal, #2C3531)" }}>
-              {relative.fullName}
-              {relative.nickname && <span style={{ fontSize: "1.1rem", fontWeight: 400, color: "#666", marginLeft: "0.5rem" }}>({relative.nickname})</span>}
+              <span className="memoha-sensitive">{relative.fullName}</span>
+              {relative.nickname && <span className="memoha-sensitive" style={{ fontSize: "1.1rem", fontWeight: 400, color: "#666", marginLeft: "0.5rem" }}>({relative.nickname})</span>}
             </h1>
             <span style={{ fontSize: "0.85rem", backgroundColor: "#EBF2ED", color: "#3A4F40", padding: "0.2rem 0.6rem", borderRadius: "0.25rem" }}>
               {relative.relationshipGroup}
@@ -157,7 +157,7 @@ export default function RelativeDetailPage() {
         {relative.privateNote && (
           <section style={{ marginBottom: "1.25rem" }}>
             <h3 style={{ fontSize: "0.95rem", color: "#666", margin: "0 0 0.25rem" }}>Ghi chú riêng tư</h3>
-            <p style={{ margin: 0, whiteSpace: "pre-wrap", color: "var(--charcoal, #2C3531)" }}>{relative.privateNote}</p>
+            <p className="memoha-sensitive" style={{ margin: 0, whiteSpace: "pre-wrap", color: "var(--charcoal, #2C3531)" }}>{relative.privateNote}</p>
           </section>
         )}
 
@@ -187,7 +187,7 @@ export default function RelativeDetailPage() {
             ) : (
               <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
                 {likeTags.map(t => (
-                  <span
+                  <span className="memoha-sensitive"
                     key={t.tagId}
                     style={{
                       backgroundColor: "#EBF2ED",
@@ -223,7 +223,7 @@ export default function RelativeDetailPage() {
             ) : (
               <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
                 {tabooTags.map(t => (
-                  <span
+                  <span className="memoha-sensitive"
                     key={t.tagId}
                     style={{
                       backgroundColor: "#FDF1EE",

@@ -54,11 +54,11 @@
 
 **Interfaces:** Produces `QuickBlurProvider` với `isBlurred` và `toggleBlur()`; thuộc tính `data-private` đánh dấu text cần che, trạng thái lưu trong `sessionStorage` cho tab hiện tại.
 
-- [ ] **Step 1: Viết e2e đỏ**: bật che ở Dashboard làm mờ tên/note; đi sang hồ sơ/timeline vẫn che; tắt thì hiển thị lại; sau reload cùng tab vẫn che; dialog giải thích rõ không khóa phiên; Tab/Enter kích hoạt được.
-- [ ] **Step 2: Chạy** `npm run test:e2e -- tests/e2e/quick-blur.spec.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** CSS blur/overlay nhất quán trên `data-private`, nút header ở mobile/desktop và giải thích ngắn; không ghi trạng thái blur vào server hay coi nó là kiểm soát truy cập.
-- [ ] **Step 4: Chạy** e2e, typecheck/build; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: add quick blur across private screens`.
+- [x] **Step 1: Viết e2e đỏ**: keyboard toggle, nội dung dashboard/hồ sơ/timeline, chuyển trang, reload session và giải thích chế độ.
+- [x] **Step 2: Chạy** E2E trước implement; FAIL vì nút chưa có.
+- [x] **Step 3: Implement** nút global trên màn app, `sessionStorage` theo tab, CSS blur `memoha-sensitive`, early script để giữ che từ trước hydration; gắn marker lên tên/biệt danh/note/tag/gift/event-person fields. Không đổi quyền server.
+- [x] **Step 4: Chạy** Quick Blur E2E và full E2E 9/9, typecheck/build PASS.
+- [x] **Step 5: Commit** với message `feat: add quick blur across private screens`.
 
 ### Task 3: Export dữ liệu
 

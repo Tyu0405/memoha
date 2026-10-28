@@ -108,6 +108,7 @@ export default function TimelinePage() {
           Lọc theo người thân:
         </label>
         <select
+          className="memoha-sensitive"
           id="filter-relative"
           value={selectedRelativeId}
           onChange={e => setSelectedRelativeId(e.target.value)}
