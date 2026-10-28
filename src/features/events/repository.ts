@@ -168,18 +168,44 @@ export async function listEvents(
   const res = await tx.request()
     .input("userId", userId)
     .query(`
-      SELECT event_id
-      FROM dbo.SchedulesEvents
-      WHERE user_id = @userId AND is_active = 1
-      ORDER BY created_at DESC
+      SELECT
+        e.event_id, e.user_id, e.title, e.event_type, e.recurrence_type,
+        CONVERT(varchar(10), e.event_date_solar, 23) AS event_date_solar,
+        e.solar_month, e.solar_day, e.lunar_month, e.lunar_day, e.lunar_is_leap_month,
+        e.location, e.is_active, e.created_at, e.updated_at,
+        p.relative_id, r.full_name, r.nickname
+      FROM dbo.SchedulesEvents e
+      LEFT JOIN dbo.EventParticipants p ON p.user_id=e.user_id AND p.event_id=e.event_id
+      LEFT JOIN dbo.Relatives r ON r.user_id=p.user_id AND r.relative_id=p.relative_id
+      WHERE e.user_id = @userId AND e.is_active = 1
+      ORDER BY e.created_at DESC, e.event_id, r.full_name
     `);
 
-  const events: EventModel[] = [];
+  const events = new Map<string, EventModel>();
   for (const row of res.recordset) {
-    const e = await getEvent(tx, userId, row.event_id);
-    if (e) events.push(e);
+    let event = events.get(row.event_id);
+    if (!event) {
+      let date: EventDate;
+      if (row.recurrence_type === "ONE_TIME") date = { recurrenceType: "ONE_TIME", solarDate: row.event_date_solar };
+      else if (row.recurrence_type === "SOLAR_ANNUAL") date = { recurrenceType: "SOLAR_ANNUAL", solarMonth: row.solar_month, solarDay: row.solar_day };
+      else date = { recurrenceType: "LUNAR_ANNUAL", lunarMonth: row.lunar_month, lunarDay: row.lunar_day, lunarIsLeapMonth: Boolean(row.lunar_is_leap_month) };
+      event = {
+        eventId: row.event_id,
+        userId: row.user_id,
+        title: row.title,
+        eventType: row.event_type,
+        date,
+        location: row.location,
+        isActive: Boolean(row.is_active),
+        participants: [],
+        createdAt: new Date(row.created_at),
+        updatedAt: new Date(row.updated_at),
+      };
+      events.set(row.event_id, event);
+    }
+    if (row.relative_id) event.participants.push({ relativeId: row.relative_id, fullName: row.full_name, nickname: row.nickname });
   }
-  return events;
+  return [...events.values()];
 }
 
 export async function completeOccurrence(

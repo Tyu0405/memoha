@@ -196,7 +196,7 @@ export default function TimelinePage() {
                   </div>
                   <time
                     dateTime={new Date(item.occurredAtUtc).toISOString()}
-                    style={{ fontSize: "0.85rem", color: "#888" }}
+                    style={{ fontSize: "0.85rem", color: "#6B726E" }}
                   >
                     {new Date(item.occurredAtUtc).toLocaleString("vi-VN", {
                       day: "2-digit",

@@ -32,7 +32,7 @@ export function buildReminderEmail(job: ReminderJob, baseUrl: string): PreparedE
         </a>
       </p>
       <hr style="border: none; border-top: 1px solid #EBF2ED; margin: 30px 0 15px;" />
-      <p style="font-size: 12px; color: #888;">
+      <p style="font-size: 12px; color: #6B726E;">
         Bạn nhận được email này vì đã bật tính năng thông báo dịp quan trọng trong tài khoản Memoha.
         Bạn có thể quản lý hoặc tắt thông báo bất cứ lúc nào tại <a href="${settingsUrl}" style="color: #3A4F40;">Cài đặt sự kiện</a>.
       </p>

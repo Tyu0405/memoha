@@ -292,7 +292,7 @@ export default function NewEventPage() {
             Người thân liên quan (tùy chọn)
           </label>
           {relatives.length === 0 ? (
-            <p style={{ fontSize: "0.85rem", color: "#888" }}>Chưa có người thân nào trong danh bạ.</p>
+            <p style={{ fontSize: "0.85rem", color: "#6B726E" }}>Chưa có người thân nào trong danh bạ.</p>
           ) : (
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
               {relatives.map(r => {

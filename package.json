@@ -16,6 +16,9 @@
     "test:db": "node --env-file-if-exists=.env.local --import tsx --test tests/**/*.test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
     "db:provision:local": "node --env-file-if-exists=.env.local --import tsx scripts/provision-local-db.ts",
+    "perf:seed": "node --env-file-if-exists=.env.local --import tsx tests/perf/seed.ts",
+    "perf:load": "node tests/perf/api-load.mjs",
+    "perf:cleanup": "node --env-file-if-exists=.env.local --import tsx tests/perf/cleanup.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

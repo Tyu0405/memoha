@@ -73,7 +73,7 @@ export default function RelationshipsPage() {
   }
 
   return (
-    <div style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem" }}>
+    <main aria-label="Những mối thân thương" style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
         <div>
           <h1 style={{ fontSize: "1.75rem", color: "var(--charcoal, #2C3531)", margin: 0 }}>Những mối thân thương</h1>
@@ -230,6 +230,6 @@ export default function RelationshipsPage() {
           ))}
         </ul>
       )}
-    </div>
+    </main>
   );
 }

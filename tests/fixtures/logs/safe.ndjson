@@ -1,0 +1,2 @@
+{"level":"error","message":"Reminder worker cycle failed","code":"DB_UNAVAILABLE"}
+{"level":"info","message":"HTTP request completed","status":200,"durationMs":42}

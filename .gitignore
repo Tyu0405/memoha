@@ -8,3 +8,5 @@ node_modules/
 test-results/
 playwright-report/
 .deploy-state/
+.perf-sessions.json
+.perf-caddy/

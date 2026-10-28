@@ -1,0 +1,126 @@
+import { expect, test, type Page } from "@playwright/test";
+import { hash, argon2id } from "argon2";
+import { randomUUID } from "node:crypto";
+import sql from "mssql";
+import { databaseConfig } from "../../src/server/db/pools";
+import { withUserContext } from "../../src/server/db/tenant";
+
+const password = "access test 6";
+const accounts = [
+  { id: randomUUID(), email: `a11y-user-${randomUUID()}@example.test`, role: "USER" },
+  { id: randomUUID(), email: `a11y-admin-${randomUUID()}@example.test`, role: "CATALOG_ADMIN" },
+];
+
+test.beforeAll(async () => {
+  const config = databaseConfig(process.env.AUTH_DATABASE_URL!);
+  if (!["localhost", "127.0.0.1"].includes(config.server)) throw new Error("A11y E2E requires local SQL Server");
+  const db = await new sql.ConnectionPool(config).connect();
+  try {
+    await db.request().query("DELETE dbo.rateLimit");
+    for (const account of accounts) {
+      const passwordHash = await hash(password, { type: argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+      await db.request().input("id", account.id).input("email", account.email).input("password", passwordHash).input("role", account.role).query(`
+        INSERT dbo.[user] (id,name,email,emailVerified,createdAt,updatedAt,account_status,app_role)
+        VALUES (@id,N'Người dùng khả dụng',@email,1,SYSUTCDATETIME(),SYSUTCDATETIME(),'ACTIVE',@role);
+        INSERT dbo.account (id,userId,accountId,providerId,password,createdAt,updatedAt)
+        VALUES (NEWID(),@id,@id,'credential',@password,SYSUTCDATETIME(),SYSUTCDATETIME());
+      `);
+      if (account.role === "USER") await withUserContext(account.id, tx =>
+        tx.request().input("userId", account.id).query("INSERT dbo.UserSettings (user_id) VALUES (@userId)"));
+    }
+  } finally { await db.close(); }
+});
+
+test.afterAll(async () => {
+  const config = databaseConfig(process.env.AUTH_DATABASE_URL!);
+  const db = await new sql.ConnectionPool(config).connect();
+  try {
+    for (const account of accounts) {
+      if (account.role === "USER") await withUserContext(account.id, tx =>
+        tx.request().input("userId", account.id).query("DELETE dbo.UserSettings WHERE user_id=@userId"));
+      await db.request().input("userId", account.id).query(`
+        DELETE dbo.[session] WHERE userId=@userId;
+        DELETE dbo.account WHERE userId=@userId;
+        DELETE dbo.[user] WHERE id=@userId;
+      `);
+    }
+  } finally { await db.close(); }
+});
+
+async function signIn(page: Page, account: typeof accounts[number]) {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(account.email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+}
+
+test("core screens fit mobile, expose labeled controls and visible keyboard focus", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page, accounts[0]);
+  for (const path of ["/", "/relationships", "/events", "/events/new", "/timeline", "/gifts", "/gift-ideas", "/settings"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1").first(), `${path} page title`).toBeVisible();
+    const overflow = await page.evaluate(() => ({
+      ok: document.documentElement.scrollWidth <= window.innerWidth,
+      elements: [...document.querySelectorAll("body *")].map(element => {
+        const rect = element.getBoundingClientRect();
+        return { tag: element.tagName, text: element.textContent?.trim().slice(0, 40), right: Math.round(rect.right), width: Math.round(rect.width) };
+      }).filter(element => element.right > window.innerWidth + 1).slice(0, 6),
+    }));
+    expect(overflow.ok, `${path} horizontal overflow: ${JSON.stringify(overflow.elements)}`).toBe(true);
+    const unnamed = await page.locator("button:visible,a:visible,input:visible,select:visible,textarea:visible").evaluateAll(elements => elements.filter(element => {
+      const node = element as HTMLInputElement;
+      const aria = node.getAttribute("aria-label") || node.getAttribute("aria-labelledby");
+      const label = node.labels?.length || node.closest("label");
+      const content = node.innerText?.trim() || node.getAttribute("alt") || node.getAttribute("value") || "";
+      return !aria && !label && !content && node.getAttribute("aria-hidden") !== "true";
+    }).map(element => `${element.tagName.toLowerCase()}${(element as HTMLElement).id ? `#${(element as HTMLElement).id}` : ""}`));
+    expect(unnamed, `${path} has controls without accessible names`).toEqual([]);
+    const contrast = await page.evaluate(() => {
+      const luminance = (color: string) => {
+        const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) || [0, 0, 0];
+        const channels = values.map(value => { const channel = value / 255; return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+      };
+      return [...document.querySelectorAll("body *")].flatMap(element => {
+        if (element.children.length || !element.textContent?.trim() || element.closest("svg,[aria-hidden=true]")) return [];
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height) return [];
+        const style = getComputedStyle(element);
+        let parent: Element | null = element;
+        let background = "rgb(250, 248, 245)";
+        while (parent) {
+          const color = getComputedStyle(parent).backgroundColor;
+          if (color !== "rgba(0, 0, 0, 0)") { background = color; break; }
+          parent = parent.parentElement;
+        }
+        const ratio = (Math.max(luminance(style.color), luminance(background)) + 0.05) / (Math.min(luminance(style.color), luminance(background)) + 0.05);
+        const large = parseFloat(style.fontSize) >= 24 || parseFloat(style.fontSize) >= 18.66 && Number(style.fontWeight) >= 700;
+        return ratio < (large ? 3 : 4.5) ? [{ text: element.textContent.trim().slice(0, 35), color: style.color, background, ratio: Number(ratio.toFixed(2)) }] : [];
+      }).slice(0, 8);
+    });
+    expect(contrast, `${path} has text below WCAG AA contrast: ${JSON.stringify(contrast)}`).toEqual([]);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) return false;
+      const style = getComputedStyle(active);
+      return style.outlineStyle !== "none" || style.boxShadow !== "none";
+    }), `${path} should show visible focus`).toBe(true);
+  }
+});
+
+test("catalog admin screen fits mobile and labels its controls", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signIn(page, accounts[1]);
+  await page.goto("/catalog");
+  await expect(page.getByRole("heading", { level: 1, name: "Danh mục quà tặng" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const unnamedLabels = await page.locator("form input:visible,form select:visible,form textarea:visible").evaluateAll(elements => elements.filter(element => {
+    const node = element as HTMLInputElement;
+    return !node.getAttribute("aria-label") && !node.labels?.length && !node.closest("label");
+  }).length);
+  expect(unnamedLabels).toBe(0);
+});

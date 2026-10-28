@@ -47,7 +47,7 @@ export default function CatalogAdminPage() {
   }
 
   return <main aria-label="Quản lý danh mục quà" style={{ maxWidth: 1040, margin: "0 auto", padding: "clamp(1rem,4vw,2.5rem)", color: "#2d312e" }}>
-    <p style={{ color: "#58735e", margin: 0 }}>Quản trị nội dung</p><h1 style={{ margin: ".25rem 0" }}>Danh mục quà tặng</h1><p style={{ color: "#717873" }}>Nhập liên kết tiếp thị đã tạo sẵn. Không có trường giá hay tự tạo affiliate link.</p>
+    <p style={{ color: "#58735e", margin: 0 }}>Quản trị nội dung</p><h1 style={{ margin: ".25rem 0" }}>Danh mục quà tặng</h1><p style={{ color: "#5F6863" }}>Nhập liên kết tiếp thị đã tạo sẵn. Không có trường giá hay tự tạo affiliate link.</p>
     {error && <p role="alert" style={{ color: "#a55252" }}>{error}</p>}{notice && <p role="status" style={{ color: "#58735e" }}>{notice}</p>}
     <form onSubmit={publish} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: ".9rem", padding: "1.2rem", borderRadius: 20, background: "#e8efe9", boxShadow: "0 10px 30px -5px rgba(45,49,46,.05)" }}>
       <label>Tên sản phẩm<input required maxLength={255} value={title} onChange={e => setTitle(e.target.value)} style={inputStyle} /></label>
@@ -62,7 +62,7 @@ export default function CatalogAdminPage() {
       <button type="submit" style={{ alignSelf: "end", border: 0, borderRadius: 999, padding: ".75rem 1rem", color: "white", background: "#58735e", cursor: "pointer", font: "inherit" }}>Thêm sản phẩm</button>
     </form>
     <section aria-label="Sản phẩm đã nhập" style={{ marginTop: "1.5rem" }}><h2 style={{ fontSize: "1.15rem" }}>Đã nhập thủ công</h2><ul style={{ listStyle: "none", padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: ".8rem" }}>
-      {items.map(item => <li key={item.catalogItemId} style={{ borderRadius: 18, padding: "1rem", background: "white", boxShadow: "0 10px 30px -5px rgba(45,49,46,.05)" }}><strong>{item.title}</strong><p style={{ margin: ".3rem 0", color: "#717873" }}>{item.platform} · {item.clickCount} lượt xem · {item.isActive ? "Đang hiển thị" : "Đã ẩn"}</p><a href={item.affiliateUrl} target="_blank" rel="noreferrer" style={{ color: "#58735e", overflowWrap: "anywhere" }}>Liên kết tiếp thị ↗</a>{item.originalUrl && <p style={{ overflowWrap: "anywhere", fontSize: ".85rem" }}>Gốc: {item.originalUrl}</p>}<button type="button" onClick={() => toggle(item)} style={{ marginTop: ".7rem", border: "1px solid #cad8cd", borderRadius: 999, padding: ".45rem .8rem", background: "#fdfbf7", color: "#405b46", cursor: "pointer" }}>{item.isActive ? "Ẩn sản phẩm" : "Hiện sản phẩm"}</button></li>)}
+      {items.map(item => <li key={item.catalogItemId} style={{ borderRadius: 18, padding: "1rem", background: "white", boxShadow: "0 10px 30px -5px rgba(45,49,46,.05)" }}><strong>{item.title}</strong><p style={{ margin: ".3rem 0", color: "#5F6863" }}>{item.platform} · {item.clickCount} lượt xem · {item.isActive ? "Đang hiển thị" : "Đã ẩn"}</p><a href={item.affiliateUrl} target="_blank" rel="noreferrer" style={{ color: "#58735e", overflowWrap: "anywhere" }}>Liên kết tiếp thị ↗</a>{item.originalUrl && <p style={{ overflowWrap: "anywhere", fontSize: ".85rem" }}>Gốc: {item.originalUrl}</p>}<button type="button" onClick={() => toggle(item)} style={{ marginTop: ".7rem", border: "1px solid #cad8cd", borderRadius: 999, padding: ".45rem .8rem", background: "#fdfbf7", color: "#405b46", cursor: "pointer" }}>{item.isActive ? "Ẩn sản phẩm" : "Hiện sản phẩm"}</button></li>)}
     </ul></section>
   </main>;
 }

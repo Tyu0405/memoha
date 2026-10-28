@@ -183,7 +183,7 @@ export default function RelativeDetailPage() {
               Sở thích (LIKE)
             </h4>
             {likeTags.length === 0 ? (
-              <p style={{ fontSize: "0.85rem", color: "#888", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có sở thích nào được ghi.</p>
+              <p style={{ fontSize: "0.85rem", color: "#6B726E", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có sở thích nào được ghi.</p>
             ) : (
               <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
                 {likeTags.map(t => (
@@ -219,7 +219,7 @@ export default function RelativeDetailPage() {
               Điều kiêng kỵ (TABOO)
             </h4>
             {tabooTags.length === 0 ? (
-              <p style={{ fontSize: "0.85rem", color: "#888", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có điều kiêng kỵ nào.</p>
+              <p style={{ fontSize: "0.85rem", color: "#6B726E", fontStyle: "italic", margin: "0 0 0.5rem" }}>Chưa có điều kiêng kỵ nào.</p>
             ) : (
               <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
                 {tabooTags.map(t => (

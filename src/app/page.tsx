@@ -78,14 +78,14 @@ export default function Home() {
 
   return (
     <main aria-label="Memoha" style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
+      <header style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
         <div>
           <h1 style={{ fontSize: "1.85rem", color: "var(--charcoal, #2C3531)", margin: "0 0 0.25rem" }}>
             Khu vườn Memoha
           </h1>
           <p style={{ margin: 0, color: "#666" }}>Dành một chút nhớ, giữ một mối thân.</p>
         </div>
-        <nav style={{ display: "flex", gap: "1rem" }}>
+        <nav style={{ display: "flex", flexWrap: "wrap", gap: ".5rem .9rem", width: "100%" }}>
           <Link href="/relationships" style={{ color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontWeight: 500 }}>
             Người thân
           </Link>
@@ -129,7 +129,7 @@ export default function Home() {
               >
                 <div>
                   <strong className="memoha-sensitive">{r.fullName}</strong>
-                  <span style={{ fontSize: "0.85rem", color: "#888", marginLeft: "0.5rem" }}>
+                  <span style={{ fontSize: "0.85rem", color: "#6B726E", marginLeft: "0.5rem" }}>
                     ({r.lastContactAt ? `Lần cuối: ${new Date(r.lastContactAt).toLocaleDateString("vi-VN")}` : "Chưa có tương tác nào"})
                   </span>
                 </div>
@@ -155,7 +155,7 @@ export default function Home() {
                     onClick={() => setDismissedIds(new Set([...dismissedIds, r.relativeId]))}
                     style={{
                       backgroundColor: "transparent",
-                      color: "#888",
+                      color: "#6B726E",
                       border: "none",
                       padding: "0.35rem 0.5rem",
                       fontSize: "0.85rem",

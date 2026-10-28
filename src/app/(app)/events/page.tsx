@@ -187,7 +187,7 @@ export default function EventsPage() {
                   </div>
                   {next && (
                     <div style={{ textAlign: "right" }}>
-                      <span style={{ fontSize: "0.85rem", color: "#888", display: "block" }}>Lần tới:</span>
+                      <span style={{ fontSize: "0.85rem", color: "#6B726E", display: "block" }}>Lần tới:</span>
                       <strong style={{ color: "var(--sage-deep, #3A4F40)", fontSize: "1.05rem" }}>
                         {new Date(next.date).toLocaleDateString("vi-VN")}
                       </strong>
