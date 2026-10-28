@@ -81,6 +81,7 @@
 | Plan 5 Task 3: Data export | Export DB 3/3 covers owner boundary, JSON sections/profile, reminders, secret exclusion, Unicode and CSV formula protection; export E2E 1/1 checks no-store JSON/selected CSV; full DB 89/89 and E2E 10/10, typecheck/build PASS. | **PASS** |
 | Plan 5 Task 4: Delete profile/account | Delete DB 2/2 covers linked event note, private children, shared event retention, cross-user denial, app_runtime direct-DML denial, failed purge → PENDING and authenticated retry → DELETED. Full DB 91/91; full E2E 11/11; typecheck/build PASS; V010 migrated locally. | **PASS** |
 | Plan 6 Task 1: Production container/Compose | Compose security test/checker verifies proxy 80/443 only, private SQL/app, secret file references and amd64; health endpoint safe JSON; `docker build .`, SQL image build, config and typecheck PASS; full DB 94/94. Local override config uses Developer and loopback SQL only. | **PASS local checks** |
+| Plan 6 Task 2: Release/migration | Release test verifies migration failure leaves current image unchanged and failed health smoke restores prior digest without down migration. Production `scripts/migrate.ts` accepts only `app_migrator`. Compose uses one image digest for migrate/web/worker. Tests 2/2, full DB 97/97, typecheck/build and Compose checker PASS. Real registry-backed rollout not run. | **PASS local checks** |
 
 ### Xác minh gửi email local
 
@@ -91,6 +92,9 @@
 - V008 thu quyền DML trực tiếp `memoha_runtime` trên `ReminderDeliveries`; procedure `dbo.ManageReminderDeliveries` kiểm user_id với `SESSION_CONTEXT` cho GET/SYNC/CANCEL; test chứng minh runtime/worker không được phép trái vai trò.
 - E2E sự kiện phát hiện `/api/relatives` trả `{ items }` trong khi form tạo event/timeline đọc `data.relatives`; hai caller đã chuyển sang `data.items`.
 - Timeline event completion không gắn tới relative giả bằng UUID zero nữa; tên dịp được hiển thị như nội dung sự kiện, trong khi tương tác cá nhân vẫn là liên kết hồ sơ.
+- SMTP local được xác minh lại trong lượt này: SQL Server Developer và Mailpit đang healthy; `tests/db/reminder-worker.test.ts` **7/7 PASS**, gồm gửi SMTP thật, thư được Mailpit nhận, reminder row cập nhật `SENT`. Không xác minh SMTP production, DNS/SPF/DKIM hoặc deliverability hộp thư công khai.
+- Release script chỉ sao lưu trước migration nếu operator đặt `SCHEMA_CHANGE=true`; lúc đó script fail-closed khi chưa có `deploy/backup.sh` (được tạo ở Task 3). Bắt buộc chạy backup thành công trước khi release migration đổi schema.
+- `app_migrator` cần được bootstrap ngoài runner với quyền DDL cần thiết trước khi production migration đầu tiên; runner đã chặn nhầm login nhưng chưa provision principal production.
 
 ## Git hiện tại
 

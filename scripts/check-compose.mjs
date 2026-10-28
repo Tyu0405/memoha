@@ -7,6 +7,10 @@ export function validateCompose(config) {
   for (const name of ["db", "web", "worker", "migrate"]) {
     if (!Object.hasOwn(services[name]?.networks || {}, "private")) errors.push(`${name} must join the private network`);
   }
+  const appImages = ["migrate", "web", "worker"].map(name => services[name]?.image);
+  if (appImages.some(image => typeof image !== "string" || !/@sha256:[a-f0-9]{64}$/.test(image)) || new Set(appImages).size !== 1) {
+    errors.push("migrate, web and worker must use the same immutable image digest");
+  }
   for (const [name, service] of Object.entries(services)) {
     if (service.platform !== "linux/amd64") errors.push(`${name} must target linux/amd64`);
     for (const [key, value] of Object.entries(service.environment || {})) {

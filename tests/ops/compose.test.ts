@@ -19,6 +19,9 @@ test("production publishes only TLS proxy ports and keeps SQL and app services p
   const unsafe = structuredClone(compose);
   unsafe.services.db.ports = [{ published: "1433" }];
   assert.ok(validateCompose(unsafe).some((error: string) => /database port/i.test(error)));
+  const mixedImages = structuredClone(compose);
+  mixedImages.services.worker.image = "registry.example.com/memoha@sha256:" + "a".repeat(64);
+  assert.ok(validateCompose(mixedImages).some((error: string) => /same immutable image digest/i.test(error)));
 });
 
 test("production credentials come from secret files, not plain service environment", () => {

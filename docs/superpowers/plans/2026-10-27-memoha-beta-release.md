@@ -56,10 +56,10 @@
 
 **Interfaces:** Produces `deploy/release.sh <image-digest>`; dùng image digest chứ không dùng `latest`; migration lock/checksum đã có.
 
-- [ ] **Step 1: Viết test đỏ**: migration lỗi thì không đổi image web/worker; migration thành công rồi smoke fail thì giữ image trước và báo failure; script không tự chạy down migration destructive; chỉ `app_migrator` có DDL.
-- [ ] **Step 2: Chạy** `npm test -- tests/ops/release.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** release theo thứ tự backup khi schema đổi quan trọng → migration một lần → web/worker image mới → health/smoke → giữ digest cũ để rollback app; không sửa DB bằng rollback mù.
-- [ ] **Step 4: Chạy** test và một lần local smoke trên Compose production-like; **expected:** PASS, lỗi giả lập dừng trước khi đưa app mới phục vụ.
+- [x] **Step 1: Viết test đỏ**: migration lỗi thì không đổi image web/worker; migration thành công rồi smoke fail thì giữ image trước và báo failure; script không tự chạy down migration destructive; chỉ `app_migrator` có DDL.
+- [x] **Step 2: Chạy** `npm test -- tests/ops/release.test.ts`; **expected:** FAIL.
+- [x] **Step 3: Implement** release theo thứ tự backup khi schema đổi quan trọng → migration một lần → web/worker image mới → health/smoke → giữ digest cũ để rollback app; không sửa DB bằng rollback mù.
+- [x] **Step 4: Chạy** release tests với Docker/curl giả lập và production/local Compose config; **expected:** PASS, migration/smoke failure paths đều được kiểm chứng. Smoke trên Compose thật cần registry digest hợp lệ và chưa chạy.
 - [ ] **Step 5: Commit** với message `feat: gate releases on migrations and smoke checks`.
 
 ### Task 3: Backup và restore drill

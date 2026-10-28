@@ -25,7 +25,7 @@ services:
 
   migrate:
     platform: linux/amd64
-    build: .
+    image: ${MEMOHA_IMAGE:?Set MEMOHA_IMAGE}
     command: ["node", "--import", "tsx", "scripts/migrate.ts"]
     environment:
       MIGRATION_DATABASE_URL_FILE: /run/secrets/migration_database_url
@@ -37,7 +37,7 @@ services:
 
   web:
     platform: linux/amd64
-    build: .
+    image: ${MEMOHA_IMAGE:?Set MEMOHA_IMAGE}
     command: ["node", "server.js"]
     environment:
       NODE_ENV: production
@@ -75,7 +75,7 @@ services:
 
   worker:
     platform: linux/amd64
-    build: .
+    image: ${MEMOHA_IMAGE:?Set MEMOHA_IMAGE}
     command: ["node", "--import", "tsx", "src/worker/main.ts"]
     environment:
       NODE_ENV: production

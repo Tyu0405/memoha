@@ -1,4 +1,10 @@
 services:
+  migrate:
+    image: memoha:plan6-task1-check
+  web:
+    image: memoha:plan6-task1-check
+  worker:
+    image: memoha:plan6-task1-check
   db:
     environment:
       MSSQL_PID: Developer

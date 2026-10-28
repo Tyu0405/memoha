@@ -8,6 +8,9 @@ export async function migrate(databaseUrl: string): Promise<void> {
   if (url.protocol !== "mssql:" || !url.username || !url.pathname.slice(1)) {
     throw new Error("Expected an mssql URL with a login and database");
   }
+  if (process.env.NODE_ENV === "production" && decodeURIComponent(url.username).toLowerCase() !== "app_migrator") {
+    throw new Error("Production migrations require the dedicated app_migrator login");
+  }
   const directory = new URL("../migrations/", import.meta.url);
   const migrations: { version: string; source: string; checksum: string }[] = [];
   for (const file of (await readdir(directory)).filter((name) => name.endsWith(".sql")).sort()) {
