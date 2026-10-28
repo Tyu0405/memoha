@@ -52,8 +52,35 @@ async function signIn(page: Page, account: typeof accounts[number]) {
   await page.getByLabel("Email", { exact: true }).fill(account.email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
+  if (account.role === "CATALOG_ADMIN") {
+    await expect(page).toHaveURL(/\/catalog$/);
+    return;
+  }
+
   await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
 }
+
+test("app shell navigation labels, active route and mobile hit targets", async ({ page }) => {
+  await signIn(page, accounts[0]);
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/relationships");
+    const navigation = page.getByRole("navigation", { name: "Điều hướng chính" });
+    if (width <= 760) await page.getByRole("button", { name: "Mở điều hướng" }).click();
+    for (const label of ["Trang chủ", "Mối quan hệ", "Sự kiện", "Dòng thời gian", "Quà tặng", "Gợi ý quà", "Cài đặt"]) {
+      const link = navigation.getByRole("link", { name: label, exact: true });
+      await expect(link).toBeVisible();
+      if (width === 390) {
+        const bounds = await link.boundingBox();
+        expect(bounds!.height).toBeGreaterThanOrEqual(44);
+        expect(bounds!.width).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await expect(navigation.getByRole("link", { name: "Mối quan hệ", exact: true })).toHaveAttribute("aria-current", "page");
+    await navigation.getByRole("link", { name: "Sự kiện", exact: true }).click();
+    await expect(page).toHaveURL(/\/events$/);
+  }
+});
 
 test("core screens fit mobile, expose labeled controls and visible keyboard focus", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });

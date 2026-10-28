@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import type { Relative } from "../features/relationships/types.ts";
+import type { Relative } from "../../features/relationships/types.ts";
 
 export default function Home() {
   const [relatives, setRelatives] = useState<Relative[]>([]);

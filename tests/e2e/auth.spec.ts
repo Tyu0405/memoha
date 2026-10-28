@@ -1,14 +1,30 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { hash, argon2id } from "argon2";
 import sql from "mssql";
 import { databaseConfig } from "../../src/server/db/pools";
 
 const email = `browser-${randomUUID()}@example.test`;
+const gatePassword = "route gate 6";
+const gateAccounts = [
+  { id: randomUUID(), role: "USER", status: "PENDING_CONSENT" },
+  { id: randomUUID(), role: "USER", status: "ACTIVE" },
+  { id: randomUUID(), role: "CATALOG_ADMIN", status: "ACTIVE" },
+];
 test.beforeAll(async () => {
   const config = databaseConfig(process.env.AUTH_DATABASE_URL!);
   if (!["localhost", "127.0.0.1"].includes(config.server)) throw new Error("Browser tests require local SQL Server");
   const db = await new sql.ConnectionPool(config).connect();
-  try { await db.request().query("DELETE dbo.rateLimit"); }
+  try {
+    await db.request().query("DELETE dbo.rateLimit");
+    const password = await hash(gatePassword, { type: argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    for (const account of gateAccounts) await db.request().input("id", account.id).input("email", `${account.id}@example.test`).input("role", account.role).input("status", account.status).input("password", password).query(`
+      INSERT dbo.[user] (id,name,email,emailVerified,createdAt,updatedAt,account_status,app_role)
+      VALUES (@id,N'Route gate',@email,1,SYSUTCDATETIME(),SYSUTCDATETIME(),@status,@role);
+      INSERT dbo.account (id,userId,accountId,providerId,password,createdAt,updatedAt)
+      VALUES (NEWID(),@id,@id,'credential',@password,SYSUTCDATETIME(),SYSUTCDATETIME());
+    `);
+  }
   finally { await db.close(); }
 });
 
@@ -16,9 +32,46 @@ test.afterAll(async () => {
   const config = databaseConfig(process.env.AUTH_DATABASE_URL!);
   if (!["localhost", "127.0.0.1"].includes(config.server)) throw new Error("Browser tests require local SQL Server");
   const db = await new sql.ConnectionPool(config).connect();
-  try { await db.request().input("email", email).query("DELETE dbo.[user] WHERE email=@email"); }
+  try {
+    for (const account of gateAccounts) await db.request().input("id", account.id).query("DELETE dbo.[session] WHERE userId=@id; DELETE dbo.account WHERE userId=@id; DELETE dbo.[user] WHERE id=@id");
+    await db.request().input("email", email).query("DELETE dbo.[user] WHERE email=@email");
+  }
   finally { await db.close(); }
 });
+test("private routes redirect anonymous and pending-consent accounts", async ({ page }) => {
+  for (const path of ["/", "/relationships", "/catalog"]) {
+    await page.goto(path);
+    await expect.soft(page).toHaveURL(/\/login$/);
+  }
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(`${gateAccounts[0].id}@example.test`);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(gatePassword);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  for (const path of ["/", "/relationships", "/catalog"]) {
+    await page.goto(path);
+    await expect.soft(page).toHaveURL(/\/onboarding$/);
+  }
+});
+
+test("catalog requires catalog-admin", async ({ page, context }) => {
+  for (const account of gateAccounts.slice(1)) {
+    await context.clearCookies();
+    await page.goto("/login");
+    await page.getByLabel("Email", { exact: true }).fill(`${account.id}@example.test`);
+    await page.getByLabel("Mật khẩu", { exact: true }).fill(gatePassword);
+    await page.getByRole("button", { name: "Đăng nhập" }).click();
+    await expect(page).toHaveURL(account.role === "USER" ? /\/$/ : /\/(catalog)?$/);
+    await page.goto("/catalog");
+    await expect.soft(page).toHaveURL(account.role === "USER" ? /\/$/ : /\/catalog$/);
+    if (account.role === "CATALOG_ADMIN") {
+      await expect(page.getByRole("heading", { name: "Danh mục quà tặng", exact: true })).toBeVisible();
+      await page.goto("/");
+      await expect.soft(page).toHaveURL(/\/catalog$/);
+    }
+  }
+});
+
 test("signup, verify, login, forgot and reset through the browser", async ({ page, request }) => {
   test.setTimeout(60000);
   const linkFromMail = async (subject: string) => {
