@@ -96,7 +96,7 @@
 - [x] **Step 2: Chạy** gate checker; **expected:** FAIL có danh sách gate còn mở.
 - [x] **Step 3: Thu thập bằng chứng** có thể lấy local và ghi rõ phần thiếu: G-01/02 chờ legal/privacy/retention approval; G-03 local Developer, chưa host EC2 Express; G-04 Mailpit local, chưa sender/inbox thật; G-05 fixture/test, chờ rà soát độc lập; G-06 local allowlist, chờ affiliate thật; G-07 CU27 local, host/pool evidence thiếu; G-08 direct API/email local, Google thật/grants production thiếu. Mọi gate giữ OPEN tới evidence thật.
 - [x] **Step 4: Chạy** gate checker, full test/build/smoke; **expected:** checker chặn public signup vì gates còn OPEN; full local test/build/health PASS, signup production default false.
-- [ ] **Step 5: Commit** báo cáo/runbook với message `docs: record beta release evidence`.
+- [x] **Step 5: Commit** báo cáo/runbook với message `docs: record beta release evidence`.
 
 ## Self-review / handoff
 

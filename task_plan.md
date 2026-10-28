@@ -22,11 +22,11 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
   - [x] **Task 5: Giao diện lịch, timeline và email preference:** Màn sự kiện có preference email, trạng thái PENDING/SENT/SKIPPED, hoàn tất event vào timeline; E2E mobile bao gồm ngày 29/2, lịch âm nhuận, hai người liên quan và thao tác bàn phím. Full DB suite 75/75, E2E 1/1, typecheck/build PASS. **Plan 3 hoàn tất ở commit `6c1d5a5` + commit Task 5 kế tiếp.**
 - [x] **Plan 4 hoàn thành:** V009 quà riêng tư và catalog thủ công; `app_catalog` identity; gợi ý chỉ dùng LIKE khi consent bật và loại TABOO trước fallback; redirect affiliate chỉ từ catalog active, URL validate lại và đếm tổng atomic. Click/recommend DB 4/4; gift E2E 1/1; full DB 84/84; full E2E 8/8; typecheck/build PASS. CTA “Liên kết tiếp thị”, `rel=sponsored nofollow noreferrer`, redirect `Referrer-Policy: no-referrer`.
 - [x] **Plan 5 hoàn thành:** Consent/settings, Quick Blur, export JSON/CSV theo owner, xóa hồ sơ/tài khoản. Migration V010; full DB 91/91, E2E 11/11, typecheck/build PASS. Xóa giữ trạng thái DELETION_PENDING khi purge lỗi và retry được.
-- [/] **Plan 6 đang triển khai:** Task 1 production image/Compose/health; Task 2 `cfba230`; Task 3 backup/restore `c068e37`; Task 4 a11y/performance đã xác minh local và chờ commit; Task 5 gate/runbook/draft policy đang hoàn tất.
+- [x] **Plan 6 hoàn thành phần triển khai và xác minh local:** Task 1 production image/Compose/health; Task 2 `cfba230`; Task 3 backup/restore `c068e37`; Task 4 a11y/performance `e5e37c4`; Task 5 beta gate/runbook/draft policy hoàn tất. Public beta vẫn bị chặn tới khi có bằng chứng PASS cho G-01…G-08.
   - [x] **Task 2: Release/migration an toàn:** app services dùng chung immutable image digest; `deploy/release.sh` pull → backup bắt buộc khi `SCHEMA_CHANGE=true` → migrate một lần → rollout → health smoke; smoke lỗi thì khôi phục image cũ, không down migration. Production migration từ chối login khác `app_migrator`. Ops tests 2/2, full DB suite 97/97, typecheck/build/config PASS.
   - [x] **Task 3: Backup/restore:** `deploy/backup.sh` + systemd timer, S3 SSE-KMS/checksum/14-day lifecycle/SNS failure metadata, restore vào DB tạm; 2/2 ops tests PASS. SQL Server local backup/restore thực tế PASS, kiểm tra 19 bảng/10 migration rows; chưa chạy AWS S3/KMS/SNS thật.
-  - [x] **Task 4: A11y/performance evidence:** E2E a11y 3/3; DB/unit full suite 102/102; Playwright full E2E 14/14; perf/gate/log tests 8/8. Với 20 session và 100 mẫu/API, p95 dashboard 586 ms, relatives 490 ms, events 551 ms, timeline 484 ms; LCP p75 32 ms (5 mẫu, Chromium headless 390×844). Sửa N+1 sự kiện (5 truy vấn cho 2 event → một JOIN) và màu text yếu. Chỉ local evidence; chưa có tải/thiết bị/mạng production.
-  - [/] **Task 5: Beta gates G-01…G-08:** Draft privacy/terms, incident runbook, gate checker; production public signup default false và direct Better Auth signup bị 403. `npm run beta:check` chặn đủ G-01…G-08; giữ OPEN cho pháp lý, AWS/host, sender, affiliate, Google và review SQL ngoài local.
+  - [x] **Task 4: A11y/performance evidence:** E2E a11y 3/3; DB/unit full suite 102/102; Playwright full E2E 14/14; perf/gate/log/cleanup-guard tests 9/9. Với 20 session và 100 mẫu/API, p95 dashboard 586 ms, relatives 490 ms, events 551 ms, timeline 484 ms; LCP p75 32 ms (5 mẫu, Chromium headless 390×844). Sửa N+1 sự kiện (5 truy vấn cho 2 event → một JOIN) và màu text yếu. Chỉ local evidence; chưa có tải/thiết bị/mạng production. Commit `7669fdf`.
+  - [x] **Task 5: Beta gates G-01…G-08:** Draft privacy/terms, incident runbook, gate checker; production public signup default false và direct Better Auth signup bị 403. `npm run beta:check` chặn đủ G-01…G-08; giữ OPEN cho pháp lý, AWS/host, sender, affiliate, Google và review SQL ngoài local.
 
 ## Các file liên quan
 
@@ -44,6 +44,6 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
 
 ## Bước tiếp theo (Next Steps)
 
-1. Commit Task 4 rồi Task 5 sau khi rà soát diff; giữ public signup đóng.
+1. Commit Task 5 sau khi rà soát diff; giữ public signup đóng.
 2. Trước public beta, hoàn tất tư vấn G-01/G-02 và AWS S3/KMS/SNS/IAM/EBS restore drill.
 3. Thu thập production evidence G-03…G-08 (SQL/SMTP/inbox, lịch, affiliate, RLS/CU, Google OAuth) rồi chạy `npm run beta:check` lại.

@@ -19,6 +19,8 @@
     "perf:seed": "node --env-file-if-exists=.env.local --import tsx tests/perf/seed.ts",
     "perf:load": "node tests/perf/api-load.mjs",
     "perf:cleanup": "node --env-file-if-exists=.env.local --import tsx tests/perf/cleanup.ts",
+    "perf:logs": "node tests/perf/log-scan.mjs",
+    "beta:check": "node tests/perf/beta-gates.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

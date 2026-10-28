@@ -8,6 +8,7 @@ import * as Tarn from "tarn";
 import { databaseConfig } from "../db/pools.ts";
 import { sendAuthEmail } from "./email.ts";
 import { verifyAgeAttestation } from "./age-attestation.ts";
+import { isPublicSignupEnabled } from "./public-signup.ts";
 
 let database: Kysely<Record<string, never>> | undefined;
 export function getAuthDatabase() {
@@ -114,6 +115,7 @@ function configureAuth() {
     },
     hooks: { before: createAuthMiddleware(async ctx => {
       if (ctx.path === "/sign-up/email") {
+        if (!isPublicSignupEnabled()) throw new APIError("FORBIDDEN", { message: "Đăng ký công khai hiện chưa được mở." });
         const headerAttestation = ctx.headers?.get("x-age-attestation") || (ctx.request as Request | undefined)?.headers?.get("x-age-attestation");
         const cookieHeader = ctx.headers?.get("cookie") || (ctx.request as Request | undefined)?.headers?.get("cookie") || "";
         const cookieAttestation = cookieHeader.split(";").map(c => c.trim()).find(c => c.startsWith("memoha_age_attestation="))?.split("=")[1];

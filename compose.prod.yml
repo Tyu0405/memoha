@@ -41,6 +41,7 @@ services:
     command: ["node", "server.js"]
     environment:
       NODE_ENV: production
+      PUBLIC_SIGNUP_ENABLED: ${PUBLIC_SIGNUP_ENABLED:-false}
       BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN}
       BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
       AUTH_DATABASE_URL_FILE: /run/secrets/auth_database_url

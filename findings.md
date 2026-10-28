@@ -98,6 +98,29 @@
 - `app_migrator` cần được bootstrap ngoài runner với quyền DDL cần thiết trước khi production migration đầu tiên; runner đã chặn nhầm login nhưng chưa provision principal production.
 - Backup staging cần đặt trên volume EBS được mã hóa; sample production env đặt tại `/srv/memoha/data/backup-staging`. S3 bucket cần Block Public Access, versioning, SSE-KMS và áp `deploy/s3-lifecycle.json`; systemd timer chạy hàng ngày 02:00 UTC, nhưng chỉ có AWS restore drill mới chứng minh RPO/RTO production.
 
+## Plan 6 Task 4–5 (2026-10-28)
+
+### Quyết định / phát hiện mới
+
+- Perf runner tạo đúng **20 session concurrent**, mỗi session gọi lần lượt 4 API; 20×4 request đồng thời (80) là load sai so với tiêu chí plan. Thời gian tính sau khi đọc hết response body, p95 lấy nearest-rank.
+- `listEvents()` trước đây chạy 1 query lấy ID rồi 2 query/event; thay bằng một `LEFT JOIN` và group kết quả. Unit regression test từng thấy 5 query cho 2 event; sau sửa là 1 query.
+- Cải thiện tương phản text: các chữ xám `#888`/`#717873` bị fail WCAG AA trên nền vanilla/pill; thay bằng màu tối hơn (`#6B726E`, `#5F6863`). Scanner kiểm tra text leaf đang hiển thị trên màn user; chưa phải audit WCAG độc lập.
+- Production signup được đặt mặc định `PUBLIC_SIGNUP_ENABLED=false`; middleware Better Auth chặn direct `/sign-up/email` với 403 tới khi người vận hành mở cờ. Cần chạy `npm run beta:check` trước khi bật cờ.
+- Privacy/terms chỉ là draft nội bộ; retention, subprocessors, nơi xử lý, contact và điều khoản cần cố vấn/chủ sản phẩm chốt. Không coi là nội dung đã duyệt.
+- Seed/cleanup chỉ chấp nhận AUTH/CRM DB trên localhost; seed tạo tài khoản giả và 50 relatives/500 notes/200 events mỗi tài khoản, cleanup xác minh còn 0 user `memoha-perf-*`. Không seed/delete `ReminderDeliveries` trực tiếp vì runtime bị DENY; perf seed không tạo reminder.
+- `perf:cleanup` xác thực đủ 20 ID duy nhất và đối chiếu với 20 email `memoha-perf-<UUID>@example.test` từ Auth DB trước khi xóa CRM/Auth; thiếu hoặc lệch bất kỳ account nào thì dừng toàn bộ cleanup.
+
+### Test Results Plan 6
+
+| Phần | Kết quả | Trạng thái |
+|---|---|---|
+| Plan 6 Task 4: a11y/performance/log | DB+unit full suite **102/102**; Playwright full **14/14**; perf/gate/log/cleanup-guard unit **9/9**; typecheck/build/Compose checker PASS. | **PASS local** |
+| API p95, 20 session × 5 vòng | 100 mẫu mỗi endpoint; dashboard 586 ms, relatives 490 ms, events 551 ms, timeline 484 ms; threshold 800 ms; 0 lỗi. | **PASS local** |
+| Dashboard LCP mobile | 5 mẫu 84/24/32/28/32 ms; p75 32 ms; Chromium headless, 390×844, production standalone local TLS. Không giả lập mạng/CPU. | **PASS local; cần đo thiết bị/mạng beta** |
+| Contrast/log | E2E user screen contrast scanner PASS sau sửa màu; fixture safe không match, fixture unsafe nhận đủ note/TABOO/token/affiliate query. | **PASS scope-limited** |
+| Plan 6 Task 5: beta gates | 8 gate đều OPEN; checker exit 1 và liệt kê G-01…G-08. Direct production signup API khi cờ false trả 403. | **Đúng hành vi; public beta BLOCKED** |
+| Email production/AWS/legal | SMTP local→Mailpit PASS; SMTP production, AWS restore, legal approval, affiliate host/account, Google OAuth và SQL host evidence chưa có. | **OPEN** |
+
 ## Git hiện tại
 
 - Repository / Workspace: `d:\pcm-web`, branch `feature/memoha-events-reminders`.

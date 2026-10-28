@@ -10,6 +10,7 @@ const { validateCompose } = await import("../../scripts/check-compose.mjs");
 test("production publishes only TLS proxy ports and keeps SQL and app services private", () => {
   assert.deepEqual(compose.services.proxy.ports.map((port: { published: string }) => port.published).sort(), ["443", "80"]);
   assert.equal(compose.services.db.ports, undefined);
+  assert.equal(compose.services.web.environment.PUBLIC_SIGNUP_ENABLED, "false");
   for (const name of ["web", "worker", "db"]) {
     assert.ok(compose.services[name].networks.private !== undefined, `${name} must join private network`);
     assert.equal(compose.services[name].platform, "linux/amd64");
