@@ -65,6 +65,7 @@
 | Plan 3 Task 2: Events, participants & completion | 3/3 events DB tests PASS; RLS predicate PASS. | **PASS** |
 | Plan 3 Task 3: Reminder planner & sync | Planner DB test 7/7 PASS với SQL Server 2022; 08:00 VN = 01:00 UTC; runtime gọi stored procedure có kiểm SESSION_CONTEXT, không đọc trực tiếp queue. | **PASS** |
 | Plan 3 Task 4: Reminder worker & email queue | Worker DB 7/7 PASS; cạnh tranh claim, lease reclaim, retry/UNKNOWN, disabled preference và SMTP thật tới Mailpit đều được kiểm chứng; full suite 75/75, typecheck/build PASS. Worker loop 60 giây và shutdown sạch. | **PASS** |
+| Plan 3 Task 5: Event/reminder UI | Playwright 1/1 PASS trên viewport 390px; tạo 29/2, bật/tắt email, trạng thái PENDING/SENT/SKIPPED, keyboard Enter, lunar leap event với 2 người và completion vào timeline. Full DB suite 75/75, typecheck/build PASS. | **PASS** |
 
 ### Xác minh gửi email local
 
@@ -73,6 +74,8 @@
 - Đã chạy `npm run worker` trên một reminder thử nghiệm thực tế; xác nhận subject tới Mailpit và row `SENT`; user/event thử nghiệm đã xóa sau xác minh.
 - Bằng chứng này xác nhận đường SMTP→Mailpit local, chưa chứng minh sender production, DNS/SPF/DKIM hay deliverability tới inbox công khai (G-04 vẫn OPEN).
 - V008 thu quyền DML trực tiếp `memoha_runtime` trên `ReminderDeliveries`; procedure `dbo.ManageReminderDeliveries` kiểm user_id với `SESSION_CONTEXT` cho GET/SYNC/CANCEL; test chứng minh runtime/worker không được phép trái vai trò.
+- E2E sự kiện phát hiện `/api/relatives` trả `{ items }` trong khi form tạo event/timeline đọc `data.relatives`; hai caller đã chuyển sang `data.items`.
+- Timeline event completion không gắn tới relative giả bằng UUID zero nữa; tên dịp được hiển thị như nội dung sự kiện, trong khi tương tác cá nhân vẫn là liên kết hồ sơ.
 
 ## Git hiện tại
 

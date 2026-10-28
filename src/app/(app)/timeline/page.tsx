@@ -21,7 +21,7 @@ export default function TimelinePage() {
         const res = await fetch("/api/relatives");
         if (res.ok) {
           const data = await res.json();
-          setRelatives(data.relatives || []);
+          setRelatives(data.items || []);
         }
       } catch {
         // Handled silently
@@ -166,18 +166,19 @@ export default function TimelinePage() {
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem", flexWrap: "wrap", gap: "0.5rem" }}>
                   <div>
-                    <Link
-                      href={`/relationships/${item.relativeId}`}
-                      className="memoha-sensitive"
-                      style={{
-                        fontWeight: 600,
-                        color: "var(--sage-deep, #3A4F40)",
-                        textDecoration: "none",
-                        fontSize: "1.05rem",
-                      }}
-                    >
-                      {item.relativeName}
-                    </Link>
+                    {item.source === "EVENT" ? (
+                      <span className="memoha-sensitive" style={{ fontWeight: 600, color: "var(--sage-deep, #3A4F40)", fontSize: "1.05rem" }}>
+                        {item.relativeName}
+                      </span>
+                    ) : (
+                      <Link
+                        href={`/relationships/${item.relativeId}`}
+                        className="memoha-sensitive"
+                        style={{ fontWeight: 600, color: "var(--sage-deep, #3A4F40)", textDecoration: "none", fontSize: "1.05rem" }}
+                      >
+                        {item.relativeName}
+                      </Link>
+                    )}
                     <span
                       style={{
                         marginLeft: "0.5rem",

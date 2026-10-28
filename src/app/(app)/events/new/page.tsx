@@ -37,7 +37,7 @@ export default function NewEventPage() {
         const res = await fetch("/api/relatives");
         if (res.ok) {
           const data = await res.json();
-          setRelatives(data.relatives || []);
+          setRelatives(data.items || []);
         }
       } catch {
         // Silently handled

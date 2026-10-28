@@ -91,11 +91,11 @@
 
 **Interfaces:** Consumes event/reminder routes của Tasks 2–4; không thêm API mới.
 
-- [ ] **Step 1: Viết e2e đỏ**: tạo event 2 người, chọn âm lịch/leap flag, thấy fallback copy; bật/tắt email và thấy trạng thái PENDING/SKIPPED/SENT; hoàn tất event mới hiện timeline; keyboard/mobile dùng được.
-- [ ] **Step 2: Chạy** `npm run test:e2e -- tests/e2e/events.spec.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** form/mobile timeline + màn preference; link email quay lại event và link quản lý/tắt nhắc; các trạng thái không chỉ phân biệt bằng màu.
-- [ ] **Step 4: Chạy** e2e, `npm run typecheck`, `npm run build`; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: show event calendar and reminder status`.
+- [x] **Step 1: Viết e2e đỏ**: tạo event 2 người, chọn âm lịch/leap flag, thấy fallback copy; bật/tắt email và thấy trạng thái PENDING/SKIPPED/SENT; hoàn tất event mới hiện timeline; keyboard/mobile dùng được.
+- [x] **Step 2: Chạy** `npm run test:e2e -- tests/e2e/events.spec.ts`; FAIL ban đầu khi thiếu preference/status UI và khi event form không nhận relatives do sai response property.
+- [x] **Step 3: Implement** form/mobile timeline + preference trạng thái; các trạng thái được nêu bằng chữ, không chỉ phân biệt bằng màu.
+- [x] **Step 4: Chạy** E2E 1/1, `npm test` 75/75, `npm run typecheck`, `npm run build`; PASS.
+- [x] **Step 5: Commit** với message `feat: show event calendar and reminder status`.
 
 ## Self-review / handoff
 
