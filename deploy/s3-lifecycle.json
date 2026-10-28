@@ -1,0 +1,12 @@
+{
+  "Rules": [
+    {
+      "ID": "memoha-backup-retention-14d",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "memoha/full/" },
+      "Expiration": { "Days": 14 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 14 },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 }
+    }
+  ]
+}

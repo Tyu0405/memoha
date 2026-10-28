@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Memoha SQL backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+Unit=memoha-backup.service
+
+[Install]
+WantedBy=timers.target

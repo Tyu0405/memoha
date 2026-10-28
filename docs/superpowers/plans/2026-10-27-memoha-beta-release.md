@@ -68,11 +68,11 @@
 
 **Interfaces:** Produces `deploy/backup.sh` và `deploy/restore-drill.sh <backup-object-key>`; output là timestamp, checksum, restore duration, row-count sanity, kết quả PASS/FAIL không chứa dữ liệu người dùng.
 
-- [ ] **Step 1: Viết test đỏ**: backup thiếu/không checksum/không giải mã hoặc restore schema thiếu bảng thì FAIL; restore vào DB mới không ghi đè DB đang chạy; job lỗi gửi cảnh báo metadata.
-- [ ] **Step 2: Chạy** `npm test -- tests/ops/backup.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** backup full daily, encryption và upload S3 private/Block Public Access/TLS, retention được cấu hình theo chính sách đã duyệt; script restore DB tạm và kiểm checksum/schema/row-count. Local drill dùng file backup giả lập trước, AWS drill thật trước beta.
-- [ ] **Step 4: Chạy** test và restore drill local; **expected:** PASS; ghi thời gian để so RTO/RPO, chưa ghi gate AWS PASS nếu chưa drill S3 thật.
-- [ ] **Step 5: Commit** với message `feat: add verifiable backup and restore`.
+- [x] **Step 1: Viết test đỏ**: backup lỗi không upload, checksum sai không restore, restore vào DB tạm và lỗi gửi metadata tới SNS.
+- [x] **Step 2: Chạy** `npm test -- tests/ops/backup.test.ts`; **expected:** FAIL trước khi có scripts.
+- [x] **Step 3: Implement** backup full qua SQL Server, SHA-256 + S3 SSE-KMS, lifecycle 14 ngày, SNS failure metadata; restore vào DB tạm, xác thực checksum/schema/migration rows rồi xóa DB tạm. Có systemd daily timer.
+- [x] **Step 4: Chạy** ops tests và local SQL Server backup/restore thật; **expected:** PASS. Local restore kiểm tra 19 bảng/10 migration rows; AWS S3/KMS/SNS drill vẫn OPEN.
+- [x] **Step 5: Commit** với message `feat: add verifiable backup and restore`.
 
 ### Task 4: Nghiệm thu giao diện, hiệu năng và log
 

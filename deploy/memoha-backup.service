@@ -1,0 +1,10 @@
+[Unit]
+Description=Memoha SQL backup to encrypted S3
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/memoha
+Environment=RELEASE_ENV_FILE=/opt/memoha/.env.production
+ExecStart=/opt/memoha/deploy/backup.sh

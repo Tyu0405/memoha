@@ -22,9 +22,9 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
   - [x] **Task 5: Giao diện lịch, timeline và email preference:** Màn sự kiện có preference email, trạng thái PENDING/SENT/SKIPPED, hoàn tất event vào timeline; E2E mobile bao gồm ngày 29/2, lịch âm nhuận, hai người liên quan và thao tác bàn phím. Full DB suite 75/75, E2E 1/1, typecheck/build PASS. **Plan 3 hoàn tất ở commit `6c1d5a5` + commit Task 5 kế tiếp.**
 - [x] **Plan 4 hoàn thành:** V009 quà riêng tư và catalog thủ công; `app_catalog` identity; gợi ý chỉ dùng LIKE khi consent bật và loại TABOO trước fallback; redirect affiliate chỉ từ catalog active, URL validate lại và đếm tổng atomic. Click/recommend DB 4/4; gift E2E 1/1; full DB 84/84; full E2E 8/8; typecheck/build PASS. CTA “Liên kết tiếp thị”, `rel=sponsored nofollow noreferrer`, redirect `Referrer-Policy: no-referrer`.
 - [x] **Plan 5 hoàn thành:** Consent/settings, Quick Blur, export JSON/CSV theo owner, xóa hồ sơ/tài khoản. Migration V010; full DB 91/91, E2E 11/11, typecheck/build PASS. Xóa giữ trạng thái DELETION_PENDING khi purge lỗi và retry được.
-- [/] **Plan 6 đang triển khai:** Task 1 production image/Compose/health hoàn tất; Task 2 release/migration safety hoàn tất trong working tree, chờ commit. Task 3–5 còn lại.
+- [/] **Plan 6 đang triển khai:** Task 1 production image/Compose/health hoàn tất; Task 2 đã commit `cfba230`; Task 3 backup/restore đã code và kiểm chứng local, chờ commit. Task 4–5 còn lại.
   - [x] **Task 2: Release/migration an toàn:** app services dùng chung immutable image digest; `deploy/release.sh` pull → backup bắt buộc khi `SCHEMA_CHANGE=true` → migrate một lần → rollout → health smoke; smoke lỗi thì khôi phục image cũ, không down migration. Production migration từ chối login khác `app_migrator`. Ops tests 2/2, full DB suite 97/97, typecheck/build/config PASS.
-  - [ ] **Task 3: Backup/restore drill**.
+  - [x] **Task 3: Backup/restore:** `deploy/backup.sh` + systemd timer, S3 SSE-KMS/checksum/14-day lifecycle/SNS failure metadata, restore vào DB tạm; 2/2 ops tests PASS. SQL Server local backup/restore thực tế PASS, kiểm tra 19 bảng/10 migration rows; chưa chạy AWS S3/KMS/SNS thật.
   - [ ] **Task 4: A11y/performance evidence**.
   - [ ] **Task 5: Beta gates G-01…G-08**.
 
@@ -44,6 +44,6 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
 
 ## Bước tiếp theo (Next Steps)
 
-1. Commit Plan 6 Task 2 sau review diff; xác định cách bootstrap principal `app_migrator` trên DB production trước lần deploy đầu.
-2. Plan 6 Task 3: backup mã hóa S3 và restore drill không ghi đè DB đang chạy.
-3. Plan 6 Task 4–5: a11y/performance evidence và G-01…G-08; chỉ đánh PASS khi có bằng chứng thật.
+1. Rà soát và commit Task 3; chuẩn bị bucket private, KMS, SNS, IAM role, EBS encryption rồi chạy AWS restore drill trước beta.
+2. Plan 6 Task 4: accessibility/performance harness và số liệu thật.
+3. Plan 6 Task 5: G-01…G-08; giữ OPEN cho mọi gate chưa có bằng chứng production/legal.
