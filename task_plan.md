@@ -21,7 +21,7 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
   - [x] **Task 4: Worker gửi email reminder:** Atomic claim/lease, retry bounded, `UNKNOWN` khi SMTP timeout hoặc lưu SENT thất bại, worker loop 60 giây + graceful shutdown, `npm run worker`; V006 khóa page-level, V007 worker identity tối thiểu, V008 procedure giới hạn quyền runtime. SQL Server + Mailpit đã khởi động; 7/7 worker DB tests PASS (có gửi SMTP thật vào Mailpit), planner 7/7 PASS, full suite 75/75 PASS, typecheck/build PASS. Đã xác nhận email đến Mailpit và row chuyển SENT.
   - [x] **Task 5: Giao diện lịch, timeline và email preference:** Màn sự kiện có preference email, trạng thái PENDING/SENT/SKIPPED, hoàn tất event vào timeline; E2E mobile bao gồm ngày 29/2, lịch âm nhuận, hai người liên quan và thao tác bàn phím. Full DB suite 75/75, E2E 1/1, typecheck/build PASS. **Plan 3 hoàn tất ở commit `6c1d5a5` + commit Task 5 kế tiếp.**
 - [x] **Plan 4 hoàn thành:** V009 quà riêng tư và catalog thủ công; `app_catalog` identity; gợi ý chỉ dùng LIKE khi consent bật và loại TABOO trước fallback; redirect affiliate chỉ từ catalog active, URL validate lại và đếm tổng atomic. Click/recommend DB 4/4; gift E2E 1/1; full DB 84/84; full E2E 8/8; typecheck/build PASS. CTA “Liên kết tiếp thị”, `rel=sponsored nofollow noreferrer`, redirect `Referrer-Policy: no-referrer`.
-- [/] **Plan 5 đang triển khai:** Task 1 consent/settings và Task 2 Quick Blur hoàn tất; UI `/settings`, consent độc lập có lịch sử, Quick Blur theo session tab xuyên điều hướng/reload, các tên/note/tag/quà nhạy cảm có blur. Privacy DB 2/2; full DB 86/86; full E2E 9/9; typecheck/build PASS. Task 3 export và Task 4 xóa dữ liệu/tài khoản còn lại.
+- [/] **Plan 5 đang triển khai:** Task 1 consent/settings, Task 2 Quick Blur, Task 3 export hoàn tất; `/settings` có choices/lịch sử, blur theo tab và export JSON/CSV theo owner. Export DB 3/3; full DB 89/89; export E2E 1/1; full E2E 10/10; typecheck/build PASS. Task 4 xóa hồ sơ/tài khoản còn lại.
 - [ ] Plan 6: Compose production, backup/restore, accessibility/performance và đóng G-01…G-08 trước beta.
 
 ## Các file liên quan
@@ -34,6 +34,7 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
 - Gifts & catalog (Plan 4): `migrations/V009__gifts_catalog.sql`, `src/features/{gifts,catalog,recommendations}/**`, `/gifts`, `/catalog`, `/gift-ideas`, `/go/[catalogItemId]`, DB/E2E tests.
 - Privacy choices (Plan 5 Task 1): `src/features/privacy/settings.ts`, `/api/settings/privacy`, `/settings`, `tests/db/privacy-settings.test.ts`.
 - Quick Blur (Plan 5 Task 2): `src/components/privacy/quick-blur.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `tests/e2e/quick-blur.spec.ts`; sensitive markers in dashboard, relationships, timeline, gifts and event screens.
+- Account export (Plan 5 Task 3): `src/features/account/export.ts`, `src/features/account/export-types.ts`, `/api/account/export`, settings export controls, `tests/db/account-export.test.ts`, `tests/e2e/account.spec.ts`.
 - Hai file context: `task_plan.md`, `findings.md` ở root.
 
 ## Bước tiếp theo (Next Steps)

@@ -46,6 +46,7 @@
 - **Gợi ý quà & affiliate redirect (Plan 4):** Recommendation API chỉ trả trường catalog công khai, không chứa tag cá nhân, affiliate URL hay original URL; TABOO được loại trước cả fallback. Redirect chỉ nhận catalog UUID, xác thực HTTPS/allowlist tại lúc mở, update click count atomic với điều kiện item active và URL không đổi; `Referrer-Policy: no-referrer` giảm rò nguồn truy cập. Click count là số tổng, không lưu danh tính.
 - **Privacy choices (Plan 5 Task 1):** Nhắc dịch vụ, cá nhân hóa affiliate và email affiliate có cột/cờ độc lập; mỗi đổi lựa chọn thêm ConsentRecords với policy version/status, không lưu evidence dư thừa. API lấy user ID từ session; `setServiceReminders` được dùng lại để thay đổi nhắc lịch đồng thời đồng bộ/hủy queue.
 - **Quick Blur (Plan 5 Task 2):** Trạng thái bật/tắt lưu `sessionStorage` của tab và được khôi phục bằng script trước hydration để tránh nội dung lộ thoáng qua khi reload; CSS chỉ làm mờ các phần tử `memoha-sensitive`. Đây là bảo vệ hiển thị, không phải đăng xuất, khóa phiên hay mã hóa.
+- **Export dữ liệu (Plan 5 Task 3):** JSON chỉ lấy trường profile công khai từ auth DB (id/tên/email/ảnh/ngày tạo), không xuất Better Auth hash/token/session/verification; dữ liệu CRM lọc owner trong RLS transaction, reminder lấy qua stored procedure. CSV dùng allowlist, quote/escape delimiter và trung hòa giá trị đầu dòng `=,+,-,@`; endpoint no-store, giới hạn 10.000 dòng mỗi bảng và 10 MB.
 
 ## Phát hiện & Lưu ý (Notes/Issues)
 
@@ -74,6 +75,7 @@
 | Plan 4 Task 3–4: Recommendation & redirect | Recommendation/click DB 4/4; concurrent redirects increment exactly twice; URL đổi sang host không allowlist bị từ chối; gift E2E 1/1 kiểm payload, save, redirect, no-referrer và aggregate count. Full DB 84/84; full E2E 8/8; typecheck/build PASS. | **PASS** |
 | Plan 5 Task 1: Privacy choices | Privacy DB 2/2; defaults off, independent update/withdrawal, consent history/version, follow-up recommendation after withdrawal and tenant isolation PASS. Gift E2E checks settings UI toggle independence; full DB 86/86, typecheck/build PASS. | **PASS** |
 | Plan 5 Task 2: Quick Blur | E2E verifies keyboard Enter, blur on dashboard/profile/timeline, cross-route navigation and same-tab reload persistence; full E2E 9/9, typecheck/build PASS. | **PASS** |
+| Plan 5 Task 3: Data export | Export DB 3/3 covers owner boundary, JSON sections/profile, reminders, secret exclusion, Unicode and CSV formula protection; export E2E 1/1 checks no-store JSON/selected CSV; full DB 89/89 and E2E 10/10, typecheck/build PASS. | **PASS** |
 
 ### Xác minh gửi email local
 

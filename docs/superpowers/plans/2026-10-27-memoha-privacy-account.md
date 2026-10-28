@@ -66,11 +66,11 @@
 
 **Interfaces:** Produces `exportAccount(tx, userId: string, format: 'json' | 'csv', table?: ExportTable): AsyncIterable<Uint8Array>`; JSON chứa account public profile, settings, consent, relatives/tags/notes/events/participants/completions/reminder status/gifts; CSV yêu cầu một `table` thuộc danh sách này và tải một bảng mỗi lần.
 
-- [ ] **Step 1: Viết test đỏ**: A export không chứa hàng B; JSON có đủ các nhóm nêu trên và Unicode; không chứa password hash/OAuth/verification/session token; CSV escape dấu phẩy, xuống dòng, dấu nháy và tiền tố công thức `=,+,-,@`; download URL không công khai/cache; dữ liệu lớn stream có giới hạn.
-- [ ] **Step 2: Chạy** `npm run test:db -- tests/db/account-export.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** owner-filter theo cùng transaction, trang settings có JSON hoặc chọn một bảng CSV; metadata reminder lấy qua procedure chỉ trả row của SESSION_CONTEXT user; set `Cache-Control: no-store`/attachment.
-- [ ] **Step 4: Chạy** DB/e2e/typecheck/build; **expected:** PASS.
-- [ ] **Step 5: Commit** với message `feat: export account data safely`.
+- [x] **Step 1: Viết test đỏ**: owner A không xuất dữ liệu B; JSON gồm profile công khai và các nhóm dữ liệu, reminder status; token/hash vắng mặt; CSV Unicode/delimiter/newline/quotes và công thức `=,+,-,@`; route no-store.
+- [x] **Step 2: Chạy** DB test trước implement; FAIL vì export module chưa có.
+- [x] **Step 3: Implement** owner-filter theo cùng transaction; reminders qua stored procedure; trang settings có JSON và CSV theo bảng allowlist; no-store/attachment; tối đa 10.000 dòng mỗi bảng và 10 MB.
+- [x] **Step 4: Chạy** export DB 3/3, full DB 89/89, export E2E 1/1, full E2E 10/10, typecheck/build PASS.
+- [x] **Step 5: Commit** với message `feat: export account data safely`.
 
 ### Task 4: Xóa hồ sơ và tài khoản
 
