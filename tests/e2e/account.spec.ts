@@ -61,3 +61,19 @@ test("settings export downloads owner-only no-store JSON and a selected UTF-8 CS
   expect(csv.headers()["content-disposition"]).toContain("memoha-relatives.csv");
   expect(await csv.text()).toContain("Tên riêng, có dấu");
 });
+
+test("settings only confirms deletion after the API reports DELETED", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("export test 6");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await page.goto("/settings");
+  page.once("dialog", dialog => dialog.accept());
+  const response = page.waitForResponse(response => response.url().endsWith("/api/account/delete"));
+  await page.getByRole("button", { name: "Yêu cầu xóa tài khoản" }).click();
+  const deletion = await response;
+  expect(deletion.status()).toBe(200);
+  expect(await deletion.json()).toEqual({ status: "DELETED" });
+  await expect(page.getByRole("status")).toContainText("Tài khoản và dữ liệu đang hoạt động đã được xóa.");
+});

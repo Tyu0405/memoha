@@ -207,13 +207,10 @@ export async function deleteRelative(
   userId: string,
   relativeId: string
 ): Promise<boolean> {
-  const result = await tx.request()
-    .input("userId", userId)
-    .input("relativeId", relativeId)
-    .query(`
-      DELETE FROM dbo.Relatives
-      WHERE relative_id = @relativeId AND user_id = @userId
-    `);
-
-  return (result.rowsAffected[0] ?? 0) > 0;
+  const exists = await tx.request().input("userId", userId).input("relativeId", relativeId)
+    .query("SELECT 1 AS found FROM dbo.Relatives WHERE relative_id=@relativeId AND user_id=@userId");
+  if (!exists.recordset.length) return false;
+  await tx.request().input("user_id", userId).input("relative_id", relativeId)
+    .execute("dbo.DeleteRelative");
+  return true;
 }

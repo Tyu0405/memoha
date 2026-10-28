@@ -78,11 +78,11 @@
 
 **Interfaces:** Produces DB procedures `dbo.DeleteRelative(@user_id varchar(36), @relative_id uniqueidentifier)` và `dbo.RequestAndDeleteAccount(@user_id varchar(36))`; cả hai kiểm `SESSION_CONTEXT(N'user_id')` khớp target, chạy idempotent. Produces `deleteAccount(headers: Headers): Promise<{ status: 'DELETED' | 'PENDING' }>`.
 
-- [ ] **Step 1: Viết test đỏ**: xóa relative loại tag/note/gift/participant, giữ event chung; linked note xử lý FK trước; xóa account chặn truy cập từ khi PENDING, xóa queue/CRM/auth đúng thứ tự; fault injection giữ PENDING và lần gọi lại tiếp tục; request của A không xóa B; UI không báo xong nếu vẫn PENDING.
-- [ ] **Step 2: Chạy** `npm run test:db -- tests/db/account-delete.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** procedure có quyền EXECUTE giới hạn, không cấp DML auth/queue cho app_runtime; status PENDING commit trước purge transaction, fail giữ PENDING; route deletion dùng phiên auth dù `requireUser` chặn CRM, retry có xác thực; xóa session sau cùng; UI nêu retention backup theo chính sách đã duyệt.
-- [ ] **Step 4: Chạy** migration/test DB/e2e/typecheck/build; **expected:** PASS cả fault injection và retry.
-- [ ] **Step 5: Commit** với message `feat: delete private data and accounts safely`.
+- [x] **Step 1: Viết test đỏ**: xóa relative loại tag/note/gift/participant, giữ event chung; linked note xử lý FK trước; xóa account chặn truy cập từ khi PENDING, xóa queue/CRM/auth đúng thứ tự; fault injection giữ PENDING và lần gọi lại tiếp tục; request của A không xóa B; UI không báo xong nếu vẫn PENDING.
+- [x] **Step 2: Chạy** DB test trước implement; FAIL do stored procedure chưa tồn tại.
+- [x] **Step 3: Implement** procedure có quyền EXECUTE giới hạn, không cấp DML auth/queue cho app_runtime; status PENDING commit trước purge transaction, fail giữ PENDING; route deletion dùng phiên auth dù `requireUser` chặn CRM, retry có xác thực; xóa session sau cùng; UI nói rõ bản sao lưu không bị xóa tức thì.
+- [x] **Step 4: Chạy** `npm test` 91/91, E2E 11/11, typecheck/build PASS; migration V010 và fault injection/retry PASS.
+- [x] **Step 5: Commit** với message `feat: delete private data and accounts safely`.
 
 ## Self-review / handoff
 

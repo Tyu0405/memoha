@@ -21,7 +21,7 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
   - [x] **Task 4: Worker gửi email reminder:** Atomic claim/lease, retry bounded, `UNKNOWN` khi SMTP timeout hoặc lưu SENT thất bại, worker loop 60 giây + graceful shutdown, `npm run worker`; V006 khóa page-level, V007 worker identity tối thiểu, V008 procedure giới hạn quyền runtime. SQL Server + Mailpit đã khởi động; 7/7 worker DB tests PASS (có gửi SMTP thật vào Mailpit), planner 7/7 PASS, full suite 75/75 PASS, typecheck/build PASS. Đã xác nhận email đến Mailpit và row chuyển SENT.
   - [x] **Task 5: Giao diện lịch, timeline và email preference:** Màn sự kiện có preference email, trạng thái PENDING/SENT/SKIPPED, hoàn tất event vào timeline; E2E mobile bao gồm ngày 29/2, lịch âm nhuận, hai người liên quan và thao tác bàn phím. Full DB suite 75/75, E2E 1/1, typecheck/build PASS. **Plan 3 hoàn tất ở commit `6c1d5a5` + commit Task 5 kế tiếp.**
 - [x] **Plan 4 hoàn thành:** V009 quà riêng tư và catalog thủ công; `app_catalog` identity; gợi ý chỉ dùng LIKE khi consent bật và loại TABOO trước fallback; redirect affiliate chỉ từ catalog active, URL validate lại và đếm tổng atomic. Click/recommend DB 4/4; gift E2E 1/1; full DB 84/84; full E2E 8/8; typecheck/build PASS. CTA “Liên kết tiếp thị”, `rel=sponsored nofollow noreferrer`, redirect `Referrer-Policy: no-referrer`.
-- [/] **Plan 5 đang triển khai:** Task 1 consent/settings, Task 2 Quick Blur, Task 3 export hoàn tất; `/settings` có choices/lịch sử, blur theo tab và export JSON/CSV theo owner. Export DB 3/3; full DB 89/89; export E2E 1/1; full E2E 10/10; typecheck/build PASS. Task 4 xóa hồ sơ/tài khoản còn lại.
+- [x] **Plan 5 hoàn thành:** Consent/settings, Quick Blur, export JSON/CSV theo owner, xóa hồ sơ/tài khoản. Migration V010; full DB 91/91, E2E 11/11, typecheck/build PASS. Xóa giữ trạng thái DELETION_PENDING khi purge lỗi và retry được.
 - [ ] Plan 6: Compose production, backup/restore, accessibility/performance và đóng G-01…G-08 trước beta.
 
 ## Các file liên quan
@@ -39,6 +39,6 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
 
 ## Bước tiếp theo (Next Steps)
 
-1. Thực hiện Plan 5: privacy settings, Quick Blur, export an toàn, xóa profile/account idempotent.
-2. Thực hiện Plan 6: Compose production, backup/restore, accessibility/performance và bằng chứng G-01…G-08.
-3. Giữ gate phụ thuộc dịch vụ/chính sách ngoài hệ thống ở OPEN đến khi có bằng chứng thật.
+1. Plan 6 Task 1: production Docker image/Compose, private services và health checks.
+2. Plan 6 Task 2–4: release/migration, backup/restore drill, accessibility và performance evidence.
+3. Plan 6 Task 5: ghi G-01…G-08; chỉ đánh PASS khi có bằng chứng thật, không suy từ local mock.

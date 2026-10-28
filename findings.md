@@ -47,6 +47,7 @@
 - **Privacy choices (Plan 5 Task 1):** Nhắc dịch vụ, cá nhân hóa affiliate và email affiliate có cột/cờ độc lập; mỗi đổi lựa chọn thêm ConsentRecords với policy version/status, không lưu evidence dư thừa. API lấy user ID từ session; `setServiceReminders` được dùng lại để thay đổi nhắc lịch đồng thời đồng bộ/hủy queue.
 - **Quick Blur (Plan 5 Task 2):** Trạng thái bật/tắt lưu `sessionStorage` của tab và được khôi phục bằng script trước hydration để tránh nội dung lộ thoáng qua khi reload; CSS chỉ làm mờ các phần tử `memoha-sensitive`. Đây là bảo vệ hiển thị, không phải đăng xuất, khóa phiên hay mã hóa.
 - **Export dữ liệu (Plan 5 Task 3):** JSON chỉ lấy trường profile công khai từ auth DB (id/tên/email/ảnh/ngày tạo), không xuất Better Auth hash/token/session/verification; dữ liệu CRM lọc owner trong RLS transaction, reminder lấy qua stored procedure. CSV dùng allowlist, quote/escape delimiter và trung hòa giá trị đầu dòng `=,+,-,@`; endpoint no-store, giới hạn 10.000 dòng mỗi bảng và 10 MB.
+- **Xóa hồ sơ/tài khoản (Plan 5 Task 4):** `dbo.DeleteRelative` dọn interaction/gift/participant/tag trước relative, giữ nguyên event dùng chung và completion; `dbo.RequestAndDeleteAccount` ghi `DELETION_PENDING` ngoài transaction trước purge, rollback purge để retry nếu lỗi, xóa queue/CRM/auth và session gần cuối. `app_runtime` chỉ được EXECUTE procedure, vẫn DENY DML trực tiếp lên auth. Route retry dựa trên session Better Auth còn tồn tại khi purge pending. UI không tuyên bố xóa backup ngay; retention phải được công bố sau khi G-01/G-02 được duyệt.
 
 ## Phát hiện & Lưu ý (Notes/Issues)
 
@@ -76,6 +77,7 @@
 | Plan 5 Task 1: Privacy choices | Privacy DB 2/2; defaults off, independent update/withdrawal, consent history/version, follow-up recommendation after withdrawal and tenant isolation PASS. Gift E2E checks settings UI toggle independence; full DB 86/86, typecheck/build PASS. | **PASS** |
 | Plan 5 Task 2: Quick Blur | E2E verifies keyboard Enter, blur on dashboard/profile/timeline, cross-route navigation and same-tab reload persistence; full E2E 9/9, typecheck/build PASS. | **PASS** |
 | Plan 5 Task 3: Data export | Export DB 3/3 covers owner boundary, JSON sections/profile, reminders, secret exclusion, Unicode and CSV formula protection; export E2E 1/1 checks no-store JSON/selected CSV; full DB 89/89 and E2E 10/10, typecheck/build PASS. | **PASS** |
+| Plan 5 Task 4: Delete profile/account | Delete DB 2/2 covers linked event note, private children, shared event retention, cross-user denial, app_runtime direct-DML denial, failed purge → PENDING and authenticated retry → DELETED. Full DB 91/91; full E2E 11/11; typecheck/build PASS; V010 migrated locally. | **PASS** |
 
 ### Xác minh gửi email local
 
