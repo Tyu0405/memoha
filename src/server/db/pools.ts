@@ -27,6 +27,16 @@ function applicationConfigs() {
   return { auth, crm };
 }
 
+function workerConfig() {
+  if (!process.env.WORKER_DATABASE_URL) throw new Error("Set WORKER_DATABASE_URL for the reminder worker");
+  const worker = databaseConfig(process.env.WORKER_DATABASE_URL);
+  const { auth, crm } = applicationConfigs();
+  if ([auth, crm].some((config) => config.user!.toLowerCase() === worker.user!.toLowerCase()) || worker.user!.toLowerCase() === "sa") {
+    throw new Error("Worker requires a distinct non-SA login");
+  }
+  return worker;
+}
+
 export function createAuthPool(): sql.ConnectionPool {
   return new sql.ConnectionPool(applicationConfigs().auth);
 }
@@ -34,4 +44,8 @@ export function createAuthPool(): sql.ConnectionPool {
 export function createCrmPool(): sql.ConnectionPool {
   // shortcut: one pool per transaction costs a login/TLS handshake; replace only after tested safe discard support.
   return new sql.ConnectionPool({ ...applicationConfigs().crm, pool: { min: 0, max: 1 } });
+}
+
+export function createWorkerPool(): sql.ConnectionPool {
+  return new sql.ConnectionPool({ ...workerConfig(), pool: { min: 0, max: 1 } });
 }

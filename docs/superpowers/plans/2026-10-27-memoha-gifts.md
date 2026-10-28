@@ -30,7 +30,7 @@
 
 ## File map
 
-- `migrations/V006__gifts_catalog.sql`: UserGifts, CatalogGifts/Tags/Groups, click_count, constraints, RLS/user FK, grants riêng.
+- `migrations/V009__gifts_catalog.sql`: UserGifts, CatalogGifts/Tags/Groups, click_count, constraints, RLS/user FK, grants riêng.
 - `src/features/gifts/repository.ts`, `src/features/gifts/service.ts`, `src/app/api/gifts/route.ts`, `src/app/api/gifts/[id]/route.ts`, `src/app/(app)/gifts/page.tsx`: quà cá nhân.
 - `src/features/catalog/repository.ts`, `src/features/catalog/validate-url.ts`, `src/app/api/admin/catalog-gifts/route.ts`, `src/app/api/admin/catalog-gifts/[id]/route.ts`, `src/app/(admin)/catalog/page.tsx`: form admin nhập sản phẩm.
 - `src/features/recommendations/match.ts`, `src/app/api/relatives/[id]/gift-recommendations/route.ts`, `src/app/(app)/gift-ideas/page.tsx`: gợi ý không dùng AI.
@@ -39,7 +39,7 @@
 
 ### Task 1: Kế hoạch và lịch sử quà riêng tư
 
-**Files:** Tạo đầy đủ V006 (UserGifts và catalog tables) rồi gifts module/routes/page, `tests/db/gifts.test.ts`.
+**Files:** Tạo đầy đủ V009 (UserGifts và catalog tables) rồi gifts module/routes/page, `tests/db/gifts.test.ts`.
 
 **Interfaces:** Consumes `requireUser`, `withUserContext`, `getRelative` (plans 1–2). Produces `saveGift(tx, userId: string, input: GiftInput): Promise<UserGift>`; `transitionGift(tx, userId: string, giftId: string, status: GiftStatus, givenAt?: string, reactionNote?: string): Promise<UserGift>`.
 
@@ -51,7 +51,7 @@
 
 ### Task 2: Catalog admin nhập affiliate URL thủ công
 
-**Files:** Dùng catalog schema V006 đã tạo ở Task 1; tạo catalog module/routes/page, `tests/db/catalog.test.ts`, `tests/unit/catalog-url.test.ts`. TDD v1.2 đã định nghĩa `CatalogGiftTags.tag_type` LIKE/TABOO và PK `(catalog_item_id,tag_type,normalized_tag)`.
+**Files:** Dùng catalog schema V009 đã tạo ở Task 1; tạo catalog module/routes/page, `tests/db/catalog.test.ts`, `tests/unit/catalog-url.test.ts`. TDD v1.2 đã định nghĩa `CatalogGiftTags.tag_type` LIKE/TABOO và PK `(catalog_item_id,tag_type,normalized_tag)`.
 
 **Interfaces:** Consumes `requireCatalogAdmin(headers)` (plan 1). Produces `validateAffiliateUrl(raw: string, allowedHosts: readonly string[]): URL`; `publishCatalogGift(adminId: string, input: CatalogGiftInput): Promise<CatalogGift>`; route admin dùng pool `app_catalog`.
 

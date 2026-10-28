@@ -20,6 +20,29 @@
   - Phân trang keyset theo cặp `(occurred_at_utc, interaction_id)` giảm dần.
   - Cursor được serialize bằng delimiter dạng pipe `|` (`${isoDate}|${id}`) mã hóa `base64url` để tránh xung đột với dấu hai chấm `:` trong chuỗi thời gian ISO 8601.
   - Trả về `nextCursor: null` khi đã tới trang cuối.
+- **Quy tắc lịch âm/dương & Occurrence (Plan 3):**
+  - Pin thư viện `@baostudio/viet-lunar` chuẩn thiên văn UTC+7 (Hà Nội).
+  - Ngày 29/2 dương lịch lặp vào 28/2 năm thường (`fallback: 'SOLAR_FEB_29'`).
+  - Ngày âm 30 nếu rơi vào tháng thiếu lùi về ngày 29 (`fallback: 'LUNAR_DAY_30'`).
+  - Tháng nhuận âm lịch nếu năm tiếp theo không có tháng nhuận đó sẽ tự động fallback về tháng thường cùng số (`fallback: 'LUNAR_LEAP_MONTH'`).
+  - Input ngày âm hoặc dương không tồn tại về mặt lịch pháp (ví dụ 31/02 dương hay 31 âm) bị từ chối validation, không tự động sửa sai.
+- **Composite FK trong SQL Server & ON DELETE SET NULL:**
+  - Khi bảng con có cột `user_id` là `NOT NULL` và tham chiếu composite `(user_id, event_id)` với hành động `ON DELETE SET NULL`, SQL Server sẽ báo lỗi 1761 vì không thể gán giá trị `NULL` cho cột `user_id NOT NULL`.
+  - Giải pháp: Khóa ngoại chỉ tham chiếu trên cột `(event_id) REFERENCES dbo.SchedulesEvents(event_id) ON DELETE SET NULL`.
+- **Atomic Worker Queue & Khóa Trang (Page Lock) trong SQL Server:**
+  - Với bảng hàng đợi `dbo.ReminderDeliveries`, khi các worker đồng thời claim với `WITH (UPDLOCK, READPAST, ROWLOCK)`: ở các bảng ít dữ liệu (hoặc khi test), tất cả bản ghi nằm chung một data page 8KB. SQL Server có thể khóa cấp trang (intent hoặc update page lock), khiến `READPAST` bỏ qua toàn bộ trang và trả về 0 hàng cho worker thứ hai.
+  - Giải pháp: Cấu hình `ALTER INDEX ALL ON dbo.ReminderDeliveries SET (ALLOW_PAGE_LOCKS = OFF);` để ngăn chặn hoàn toàn việc khóa trang, đảm bảo các worker đồng thời nhận các tập bản ghi rời rạc.
+- **RLS & Background Worker:**
+  - Worker chạy nền không qua ngữ cảnh request của user, nhưng các bảng cấu hình như `dbo.UserSettings` có RLS filter predicate `dbo.TenantAccess(user_id)`.
+  - Khi `SESSION_CONTEXT(N'user_id')` chưa được thiết lập, truy vấn tới `dbo.UserSettings` sẽ trả về rỗng ngay cả với `sa` hay `app_runtime`. Do đó, worker trước khi kiểm tra trạng thái bật/tắt email của user bắt buộc phải thiết lập `sp_set_session_context @key=N'user_id', @value=@userId`, sau đó dọn dẹp lại context.
+- **Bảo mật riêng tư trong Email nhắc nhở (Privacy Constraint):**
+  - Email nhắc nhở chỉ chứa thông tin tối thiểu: Tên dịp, ngày diễn ra, tên người liên quan (nếu có), link xem trên app và link quản lý tắt nhắc nhở.
+  - Tuyệt đối không đưa ghi chú nội dung (`InteractionNotes`), thẻ kiêng kỵ (`TABOO`) hay liên kết tiếp thị (`affiliate`) vào email.
+- **Chuẩn hóa UUID chữ hoa / chữ thường:**
+  - SQL Server trả về kiểu `uniqueidentifier` dưới dạng chữ hoa (`UPPERCASE`), trong khi hàm `randomUUID()` của Node.js trả về chữ thường (`lowercase`). Cần chuẩn hóa `.toLowerCase()` khi mapping hoặc so sánh ID để tránh lỗi logic assertion.
+- **SMTP accepted nhưng DB không ghi được:** Nếu ghi cả `SENT` lẫn `UNKNOWN` đều thất bại do DB mất kết nối, row có thể vẫn `PROCESSING` và được reclaim khi lease hết hạn; SMTP không bảo đảm exactly-once. Trước beta cần quyết định provider có idempotency hoặc chấp nhận residual duplicate risk.
+- **Lệnh test có tham số lọc:** `npm run test:db -- tests/db/reminder-worker.test.ts` nối đường dẫn vào script có glob `tests/**/*.test.ts`, nên Node chạy toàn bộ suite. Dùng trực tiếp `node --env-file-if-exists=.env.local --import tsx --test <file>` để chạy riêng.
+- **Môi trường local hiện tại:** Docker Compose đang chạy SQL Server 2022 Developer tại `127.0.0.1:14333` và Mailpit SMTP/UI tại `127.0.0.1:1025`/`127.0.0.1:8025`; V008 đã migrate trên DB local. Không commit `.env.local`.
 
 ## Phát hiện & Lưu ý (Notes/Issues)
 
@@ -38,8 +61,24 @@
 | Task 3: Better Auth email/password | 8/8 auth integration tests PASS (single-use token, rate-limit, session revocation, unverified denial); Turbopack production build PASS. | **PASS** |
 | Task 4: Cổng tuổi 16+, consent & Google OAuth | 4/4 onboarding DB tests PASS; Playwright E2E: **5/5 PASS**; Full suite: **31/31 PASS**; Typecheck PASS; Turbopack production build PASS. | **PASS** |
 | **Plan 2 (Task 1–4): Relatives, Tags, Interactions, Dashboard & Timeline** | **43/43 DB & Unit tests PASS**; **6/6 Playwright E2E PASS**; Typecheck PASS; Turbopack production build PASS (16/16 routes). | **PASS** |
+| Plan 3 Task 1: Âm/dương occurrence & fallback rules | 10/10 calendar unit tests PASS (30->29 âm, tháng nhuận, 29/2 năm thường). | **PASS** |
+| Plan 3 Task 2: Events, participants & completion | 3/3 events DB tests PASS; RLS predicate PASS. | **PASS** |
+| Plan 3 Task 3: Reminder planner & sync | Planner DB test 7/7 PASS với SQL Server 2022; 08:00 VN = 01:00 UTC; runtime gọi stored procedure có kiểm SESSION_CONTEXT, không đọc trực tiếp queue. | **PASS** |
+| Plan 3 Task 4: Reminder worker & email queue | Worker DB 7/7 PASS; cạnh tranh claim, lease reclaim, retry/UNKNOWN, disabled preference và SMTP thật tới Mailpit đều được kiểm chứng; full suite 75/75, typecheck/build PASS. Worker loop 60 giây và shutdown sạch. | **PASS** |
+
+### Xác minh gửi email local
+
+- SQL Server 2022 Developer và Mailpit chạy bằng `compose.local.yml`; SMTP local `127.0.0.1:1025`, Mailpit UI `http://127.0.0.1:8025`.
+- `tests/db/reminder-worker.test.ts`: test `real SMTP send is received by Mailpit and persisted as SENT` PASS; nội dung được nhận tại Mailpit, DB có `SENT`, `sent_at_utc` và provider message id.
+- Đã chạy `npm run worker` trên một reminder thử nghiệm thực tế; xác nhận subject tới Mailpit và row `SENT`; user/event thử nghiệm đã xóa sau xác minh.
+- Bằng chứng này xác nhận đường SMTP→Mailpit local, chưa chứng minh sender production, DNS/SPF/DKIM hay deliverability tới inbox công khai (G-04 vẫn OPEN).
+- V008 thu quyền DML trực tiếp `memoha_runtime` trên `ReminderDeliveries`; procedure `dbo.ManageReminderDeliveries` kiểm user_id với `SESSION_CONTEXT` cho GET/SYNC/CANCEL; test chứng minh runtime/worker không được phép trái vai trò.
 
 ## Git hiện tại
 
-- Repository / Workspace: `d:\pcm-web`, branch `main`.
-- Đã hoàn tất và merge cả **Plan 1 (Foundation & Auth)** và **Plan 2 (Relationships, Tags, Quick Notes & Timeline)**.
+- Repository / Workspace: `d:\pcm-web`, branch `feature/memoha-events-reminders`.
+- Đã merge Plan 1 và Plan 2 vào `main`.
+- Các commit đã thực hiện trên branch `feature/memoha-events-reminders`:
+  - `4316b19`: `feat: define Vietnamese event occurrence rules` (Task 1)
+  - `0f8f568`: `feat: manage events, participants, and completions` (Task 2)
+  - `6daad8b`: `feat: plan reminder deliveries and sync event changes` (Task 3)

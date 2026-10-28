@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sql from "mssql";
-import { databaseConfig } from "../../src/server/db/pools.ts";
+import { createWorkerPool, databaseConfig } from "../../src/server/db/pools.ts";
 import { migrate } from "../../scripts/migrate.ts";
 import { withUserContext } from "../../src/server/db/tenant.ts";
 import { createEvent } from "../../src/features/events/repository.ts";
@@ -33,11 +33,15 @@ before(async () => {
   await db.request().query(`
     CREATE USER app_auth FOR LOGIN app_auth; ALTER ROLE memoha_auth ADD MEMBER app_auth;
     CREATE USER app_runtime FOR LOGIN app_runtime; ALTER ROLE memoha_runtime ADD MEMBER app_runtime;
+    CREATE USER app_worker FOR LOGIN app_worker; ALTER ROLE memoha_worker ADD MEMBER app_worker;
   `);
 
   const crmUrl = new URL(process.env.CRM_DATABASE_URL!);
   crmUrl.pathname = `/${database}`;
   process.env.CRM_DATABASE_URL = crmUrl.href;
+  const workerUrl = new URL(process.env.WORKER_DATABASE_URL!);
+  workerUrl.pathname = `/${database}`;
+  process.env.WORKER_DATABASE_URL = workerUrl.href;
 
   await db.request().query(`
     INSERT INTO dbo.[user] (id, name, email, emailVerified, createdAt, updatedAt, account_status, app_role)
@@ -141,11 +145,16 @@ test("updating event cancels pending and reschedules without modifying SENT reco
     await setServiceReminders(tx, userA, true);
 
     // Mock mark offset 14 as SENT
-    await tx.request().query(`
+    const worker = await createWorkerPool().connect();
+    await worker.request()
+      .input("userId", userA)
+      .input("eventId", eventAId)
+      .query(`
       UPDATE dbo.ReminderDeliveries
       SET status = 'SENT', sent_at_utc = SYSUTCDATETIME()
-      WHERE user_id = '${userA}' AND event_id = '${eventAId}' AND offset_days = 14
+      WHERE user_id = @userId AND event_id = @eventId AND offset_days = 14
     `);
+    await worker.close();
 
     // Reschedule with a different occurrence date
     await tx.request().query(`
@@ -175,4 +184,19 @@ test("tenant isolation: user A cannot view reminder status of user B", async () 
     const statuses = await getReminderStatus(tx, userA, eventBId);
     assert.equal(statuses.length, 0, "User A must receive empty status for User B's event");
   });
+});
+
+test("runtime cannot read the reminder queue directly; status uses the scoped procedure", async () => {
+  await withUserContext(userA, async tx => {
+    await setServiceReminders(tx, userA, true);
+    await assert.rejects(
+      tx.request().query("SELECT status FROM dbo.ReminderDeliveries"),
+      error => error instanceof sql.RequestError && error.number === 229,
+    );
+    assert.equal((await getReminderStatus(tx, userA, eventAId)).length, 3);
+  });
+  const worker = await createWorkerPool().connect();
+  try {
+    await assert.rejects(worker.request().query("DELETE dbo.ReminderDeliveries WHERE 1=0"), error => error instanceof sql.RequestError && error.number === 229);
+  } finally { await worker.close(); }
 });

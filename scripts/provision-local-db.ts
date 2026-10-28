@@ -2,13 +2,13 @@ import { pathToFileURL } from "node:url";
 import sql from "mssql";
 import { databaseConfig } from "../src/server/db/pools.ts";
 
-export async function provisionLocalDatabase(adminUrl: string, authUrl: string, crmUrl: string): Promise<void> {
+export async function provisionLocalDatabase(adminUrl: string, authUrl: string, crmUrl: string, workerUrl: string): Promise<void> {
   const admin = databaseConfig(adminUrl);
-  const identities = [databaseConfig(authUrl), databaseConfig(crmUrl)];
+  const identities = [databaseConfig(authUrl), databaseConfig(crmUrl), databaseConfig(workerUrl)];
   if (process.env.NODE_ENV === "production" || !["127.0.0.1", "localhost"].includes(admin.server) || admin.user?.toLowerCase() !== "sa") {
     throw new Error("Provisioning requires local SA and is forbidden in production");
   }
-  if (identities[0].user!.toLowerCase() === identities[1].user!.toLowerCase()) throw new Error("Auth and CRM need different logins");
+  if (new Set(identities.map(identity => identity.user!.toLowerCase())).size !== identities.length) throw new Error("Auth, CRM and worker need different logins");
   for (const identity of identities) {
     if (identity.server !== admin.server || identity.port !== admin.port || identity.database !== admin.database ||
         !/^[a-zA-Z][a-zA-Z0-9_]{0,127}$/.test(identity.user!) || identity.user!.toLowerCase() === "sa" ||
@@ -20,7 +20,7 @@ export async function provisionLocalDatabase(adminUrl: string, authUrl: string, 
     for (const [index, identity] of identities.entries()) {
       await pool.request().input("login", sql.NVarChar(128), identity.user)
         .input("password", sql.NVarChar(128), identity.password)
-        .input("role", sql.NVarChar(128), index === 0 ? "memoha_auth" : "memoha_runtime")
+        .input("role", sql.NVarChar(128), ["memoha_auth", "memoha_runtime", "memoha_worker"][index])
         .query(`
           IF EXISTS (SELECT 1 FROM sys.server_role_members WHERE member_principal_id=SUSER_ID(@login))
             THROW 51000, 'Application login must not have server roles', 1;
@@ -63,9 +63,9 @@ export async function provisionLocalDatabase(adminUrl: string, authUrl: string, 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { MIGRATION_DATABASE_URL, AUTH_DATABASE_URL, CRM_DATABASE_URL } = process.env;
-    if (!MIGRATION_DATABASE_URL || !AUTH_DATABASE_URL || !CRM_DATABASE_URL) throw new Error("Missing local database URLs");
-    await provisionLocalDatabase(MIGRATION_DATABASE_URL, AUTH_DATABASE_URL, CRM_DATABASE_URL);
+    const { MIGRATION_DATABASE_URL, AUTH_DATABASE_URL, CRM_DATABASE_URL, WORKER_DATABASE_URL } = process.env;
+    if (!MIGRATION_DATABASE_URL || !AUTH_DATABASE_URL || !CRM_DATABASE_URL || !WORKER_DATABASE_URL) throw new Error("Missing local database URLs");
+    await provisionLocalDatabase(MIGRATION_DATABASE_URL, AUTH_DATABASE_URL, CRM_DATABASE_URL, WORKER_DATABASE_URL);
     console.log("Local database identities provisioned");
   } catch {
     console.error("Local provisioning failed; verify local URLs, credentials, migration roles and login privileges");

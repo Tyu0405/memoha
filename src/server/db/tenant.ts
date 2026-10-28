@@ -2,11 +2,15 @@ import sql from "mssql";
 import { createCrmPool } from "./pools.ts";
 
 // The caller supplies a server-authenticated actor; work must await queries and must not end the transaction.
-export async function withUserContext<T>(userId: string, work: (tx: sql.Transaction) => Promise<T>): Promise<T> {
+export async function withUserContext<T>(
+  userId: string,
+  work: (tx: sql.Transaction) => Promise<T>,
+  poolFactory: () => sql.ConnectionPool = createCrmPool,
+): Promise<T> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
     throw new Error("User context requires a UUID");
   }
-  const pool = createCrmPool();
+  const pool = poolFactory();
   const tx = new sql.Transaction(pool);
   let active = false;
   tx.on("rollback", () => { active = false; });

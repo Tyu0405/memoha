@@ -32,7 +32,7 @@
 
 - `src/features/calendar/types.ts`, `src/features/calendar/occurrence.ts`, `tests/unit/calendar.test.ts`, `tests/fixtures/lunar-golden.json`: chuyển ngày và ngày lặp, thư viện được pin trong lockfile.
 - `migrations/V004__events.sql`, `src/features/events/repository.ts`, `src/features/events/service.ts`, `src/app/api/events/route.ts`, `src/app/api/events/[id]/route.ts`, `src/app/api/events/[id]/complete/route.ts`, `tests/db/events.test.ts`: event, participants, EventCompletions; `InteractionNotes.event_id` FK được thêm tại đây.
-- `migrations/V005__reminders.sql`, `src/features/reminders/planner.ts`, `src/features/reminders/repository.ts`, `src/app/api/reminders/route.ts`, `src/app/api/settings/reminders/route.ts`, `tests/db/reminder-planner.test.ts`: delivery queue, preference và status.
+- `migrations/V005__reminders.sql`, `migrations/V006__reminder_worker_locks.sql`, `migrations/V007__reminder_worker_identity.sql`, `migrations/V008__reminder_runtime_procedure.sql`, `src/features/reminders/planner.ts`, `src/features/reminders/repository.ts`, `src/app/api/reminders/route.ts`, `src/app/api/settings/reminders/route.ts`, `tests/db/reminder-planner.test.ts`: delivery queue, preference, status, khóa claim và quyền worker/runtime.
 - `src/worker/main.ts`, `src/worker/claim.ts`, `src/worker/send-reminder.ts`, `tests/db/reminder-worker.test.ts`, `tests/unit/reminder-email.test.ts`: worker/SMTP; `package.json` có `worker` script.
 - `src/app/(app)/events/page.tsx`, `src/app/(app)/events/new/page.tsx`, `src/app/(app)/timeline/page.tsx`, `tests/e2e/events.spec.ts`: UI lịch, timeline và trạng thái email.
 - `docs/MEMOHA-SRS-V3.7.md`, `docs/MEMOHA-TDD-V1.2.md`: được tạo ở plan 1 Task 1; xem lại quy tắc trước khi code lịch.
@@ -75,15 +75,15 @@
 
 ### Task 4: Worker gửi email
 
-**Files:** Tạo worker files và DB/email tests; cập nhật `package.json`, `.env.local.example`.
+**Files:** Tạo worker files và DB/email tests; tạo V006 queue locks, V007 worker role, V008 runtime procedure; cập nhật `package.json`, `.env.local.example`.
 
 **Interfaces:** Produces `claimDueReminders(now: Date, limit: number): Promise<ReminderJob[]>`; `sendReminder(job: ReminderJob): Promise<'SENT' | 'FAILED' | 'UNKNOWN' | 'SKIPPED'>`; `runReminderCycle(now: Date): Promise<void>`.
 
-- [ ] **Step 1: Viết test đỏ**: hai worker claim đồng thời nhận hai tập row không giao nhau; mất lease được reclaim chỉ khi chưa vào trạng thái provider UNKNOWN; setting false trước send thành SKIPPED; SMTP thành công SENT; lỗi xác định retry bounded; timeout UNKNOWN không retry; email không chứa note/TABOO/affiliate mặc định.
+- [x] **Step 1: Viết test đỏ**: hai worker claim đồng thời nhận hai tập row không giao nhau; mất lease được reclaim chỉ khi chưa vào trạng thái provider UNKNOWN; setting false trước send thành SKIPPED; SMTP thành công SENT; lỗi xác định retry bounded; timeout UNKNOWN không retry; email không chứa note/TABOO/affiliate mặc định.
 - [ ] **Step 2: Chạy** `npm run test:db -- tests/db/reminder-worker.test.ts` và `npm test -- tests/unit/reminder-email.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** claim bằng UPDATE/locking trong transaction, lease/attempt/backoff; xác minh setting mới nhất trước gửi; SMTP sau commit; xử lý UNKNOWN; worker loop mỗi phút có shutdown sạch và log metadata tối thiểu.
-- [ ] **Step 4: Chạy** test trên, `npm run worker` với Mailpit local và một event giả đến hạn; **expected:** một email và một row SENT, không có PII trong log.
-- [ ] **Step 5: Commit** với message `feat: send reminders from leased queue`.
+- [x] **Step 3: Implement** claim bằng UPDATE/locking trong transaction, lease/attempt/backoff; xác minh setting mới nhất trước gửi; SMTP sau commit; xử lý UNKNOWN; V006 tắt page locks và V007 tạo worker identity tối thiểu; V008 giới hạn runtime qua procedure có kiểm SESSION_CONTEXT; worker loop mỗi phút có shutdown sạch và log metadata tối thiểu.
+- [x] **Step 4: Chạy** test trên, Mailpit local nhận email thật và DB lưu row SENT; integration test 7/7 PASS.
+- [x] **Step 5: Commit** với message `feat: send reminders from leased queue`.
 
 ### Task 5: Giao diện lịch, timeline và email preference
 

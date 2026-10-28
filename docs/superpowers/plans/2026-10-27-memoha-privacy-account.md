@@ -33,7 +33,7 @@
 - `src/features/privacy/settings.ts`, `src/features/privacy/consent.ts`, `src/app/api/settings/privacy/route.ts`, `src/app/(app)/settings/page.tsx`, `tests/db/privacy-settings.test.ts`: consent và settings.
 - `src/components/privacy/quick-blur.tsx`, `src/app/(app)/layout.tsx`, `tests/e2e/quick-blur.spec.ts`: trạng thái che client trên màn chính.
 - `src/features/account/export.ts`, `src/app/api/account/export/route.ts`, `tests/db/account-export.test.ts`, `tests/e2e/account.spec.ts`: JSON/CSV theo owner.
-- `migrations/V007__account_lifecycle.sql`, `src/features/account/delete.ts`, `src/app/api/account/delete/route.ts`, `tests/db/account-delete.test.ts`: procedure xóa và status.
+- `migrations/V010__account_lifecycle.sql`, `src/features/account/delete.ts`, `src/app/api/account/delete/route.ts`, `tests/db/account-delete.test.ts`: procedure xóa và status.
 - `docs/privacy-policy.vi.md`, `docs/terms.vi.md`: bản nội dung pháp lý chỉ phát hành khi được chủ sản phẩm và tư vấn phù hợp duyệt; local dùng placeholder có nhãn draft, không giả vờ đã duyệt.
 
 ### Task 1: Consent và cài đặt riêng tư
@@ -74,7 +74,7 @@
 
 ### Task 4: Xóa hồ sơ và tài khoản
 
-**Files:** Tạo V007, delete module/route, `tests/db/account-delete.test.ts`, cập nhật settings/relationship UI và e2e.
+**Files:** Tạo V010, delete module/route, `tests/db/account-delete.test.ts`, cập nhật settings/relationship UI và e2e.
 
 **Interfaces:** Produces DB procedures `dbo.DeleteRelative(@user_id varchar(36), @relative_id uniqueidentifier)` và `dbo.RequestAndDeleteAccount(@user_id varchar(36))`; cả hai kiểm `SESSION_CONTEXT(N'user_id')` khớp target, chạy idempotent. Produces `deleteAccount(headers: Headers): Promise<{ status: 'DELETED' | 'PENDING' }>`.
 

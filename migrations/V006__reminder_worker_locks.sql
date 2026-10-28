@@ -1,0 +1,1 @@
+ALTER INDEX ALL ON dbo.ReminderDeliveries SET (ALLOW_PAGE_LOCKS = OFF);

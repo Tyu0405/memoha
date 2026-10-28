@@ -18,9 +18,11 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
   let db: sql.ConnectionPool | undefined;
   let auth: sql.ConnectionPool | undefined;
   let runtime: sql.ConnectionPool | undefined;
+  let worker: sql.ConnectionPool | undefined;
   const authLogin = `${database}_auth`;
   const runtimeLogin = `${database}_runtime`;
-  const originalEnv = { AUTH_DATABASE_URL: process.env.AUTH_DATABASE_URL, CRM_DATABASE_URL: process.env.CRM_DATABASE_URL };
+  const workerLogin = `${database}_worker`;
+  const originalEnv = { AUTH_DATABASE_URL: process.env.AUTH_DATABASE_URL, CRM_DATABASE_URL: process.env.CRM_DATABASE_URL, WORKER_DATABASE_URL: process.env.WORKER_DATABASE_URL };
   try {
     await admin.request().query(`CREATE DATABASE [${database}]`);
     url.pathname = `/${database}`;
@@ -34,13 +36,18 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
     const runtimeUrl = new URL(url);
     runtimeUrl.username = runtimeLogin;
     runtimeUrl.password = `Bb2!' ]${randomUUID()}`;
+    const workerUrl = new URL(url);
+    workerUrl.username = workerLogin;
+    workerUrl.password = `Cc3!' ]${randomUUID()}`;
     process.env.AUTH_DATABASE_URL = authUrl.href;
     process.env.CRM_DATABASE_URL = runtimeUrl.href;
-    await provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href);
-    await provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href);
-    const { createAuthPool, createCrmPool } = await import("../../src/server/db/pools.ts");
+    process.env.WORKER_DATABASE_URL = workerUrl.href;
+    await provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href, workerUrl.href);
+    await provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href, workerUrl.href);
+    const { createAuthPool, createCrmPool, createWorkerPool } = await import("../../src/server/db/pools.ts");
     auth = await createAuthPool().connect();
     runtime = await new sql.ConnectionPool({ ...config, database, user: runtimeLogin, password: decodeURIComponent(runtimeUrl.password), pool: { min: 1, max: 1 } }).connect();
+    worker = await createWorkerPool().connect();
     const crm = runtime;
     const a = randomUUID(), b = randomUUID(), emptyOwner = randomUUID();
     await auth.request().input("id", emptyOwner).query("INSERT dbo.[user](id,name,email,emailVerified) VALUES(@id,N'Giả lập',@id+'@example.test',0)");
@@ -67,27 +74,27 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
 
     await t.test("provisioning rejects nonlocal, production, shared, mismatched and already privileged identities", async () => {
       const remote = new URL(url); remote.hostname = "example.test";
-      await assert.rejects(provisionLocalDatabase(remote.href, authUrl.href, runtimeUrl.href), /local SA/);
-      await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, authUrl.href), /different logins/);
+      await assert.rejects(provisionLocalDatabase(remote.href, authUrl.href, runtimeUrl.href, workerUrl.href), /local SA/);
+      await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, authUrl.href, workerUrl.href), /different logins/);
       const mismatched = new URL(runtimeUrl); mismatched.pathname = "/master";
-      await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, mismatched.href), /identity/);
+      await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, mismatched.href, workerUrl.href), /identity/);
       const environment = process.env.NODE_ENV;
       try {
         Reflect.set(process.env, "NODE_ENV", "production");
-        await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /production/);
+        await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href, workerUrl.href), /production/);
       } finally { if (environment === undefined) Reflect.deleteProperty(process.env, "NODE_ENV"); else Reflect.set(process.env, "NODE_ENV", environment); }
       await admin.request().query(`GRANT CONTROL SERVER TO [${runtimeLogin}]`);
-      try { await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /server permissions/); }
+      try { await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href, workerUrl.href), /server permissions/); }
       finally { await admin.request().query(`REVOKE CONTROL SERVER FROM [${runtimeLogin}]`); }
       await db!.request().query(`GRANT CONTROL TO [${runtimeLogin}]`);
-      try { await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /database permissions/); }
+      try { await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href, workerUrl.href), /database permissions/); }
       finally { await db!.request().query(`REVOKE CONTROL FROM [${runtimeLogin}]`); }
     });
     await t.test("provisioning rejects auth-table ownership without changing the existing owner", async () => {
       await db!.request().query(`ALTER AUTHORIZATION ON OBJECT::dbo.verification TO [${runtimeLogin}]`);
       try {
         await crm.request().query("SELECT * FROM dbo.verification; DELETE FROM dbo.verification WHERE 1=0");
-        await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /owns database securables/);
+        await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href, workerUrl.href), /owns database securables/);
         assert.equal((await db!.request().query("SELECT USER_NAME(principal_id) owner FROM sys.objects WHERE object_id=OBJECT_ID('dbo.verification')")).recordset[0].owner, runtimeLogin);
       } finally {
         await db!.request().query("ALTER AUTHORIZATION ON OBJECT::dbo.verification TO SCHEMA OWNER; GRANT SELECT,INSERT,UPDATE,DELETE ON dbo.verification TO memoha_auth; DENY SELECT,INSERT,UPDATE,DELETE ON dbo.verification TO memoha_runtime");
@@ -97,7 +104,7 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
       await t.test(`provisioning rejects ${securable.toLowerCase()} ownership without changing the existing owner`, async () => {
         await db!.request().query(`CREATE ${securable} owned_fixture AUTHORIZATION [${runtimeLogin}]`);
         try {
-          await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href), /owns database securables/);
+          await assert.rejects(provisionLocalDatabase(url.href, authUrl.href, runtimeUrl.href, workerUrl.href), /owns database securables/);
           const source = securable === "SCHEMA" ? "sys.schemas" : "sys.database_principals";
           const owner = securable === "SCHEMA" ? "principal_id" : "owning_principal_id";
           assert.equal((await db!.request().query(`SELECT USER_NAME(${owner}) owner FROM ${source} WHERE name='owned_fixture'`)).recordset[0].owner, runtimeLogin);
@@ -110,9 +117,26 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
         assert.throws(() => createCrmPool(), /distinct/);
         process.env.CRM_DATABASE_URL = url.href;
         assert.throws(() => createCrmPool(), /non-SA/);
+        process.env.WORKER_DATABASE_URL = runtimeUrl.href;
+        assert.throws(() => createWorkerPool(), /distinct/);
         delete process.env.CRM_DATABASE_URL;
         assert.throws(() => createAuthPool(), /separate/);
-      } finally { process.env.CRM_DATABASE_URL = runtimeUrl.href; }
+      } finally { process.env.CRM_DATABASE_URL = runtimeUrl.href; process.env.WORKER_DATABASE_URL = workerUrl.href; }
+    });
+    await t.test("worker identity reads only minimal account and reminder data", async () => {
+      const id = randomUUID();
+      await auth!.request().input("id", sql.VarChar(36), id)
+        .query("INSERT dbo.[user](id,name,email,emailVerified) VALUES(@id,N'Worker User',@id+'@example.test',1)");
+      await crm.request().input("id", sql.VarChar(36), id)
+        .query("EXEC sys.sp_set_session_context @key=N'user_id',@value=@id; INSERT dbo.UserSettings(user_id) VALUES(@id); EXEC sys.sp_set_session_context @key=N'user_id',@value=NULL");
+      await withUserContext(id, async tx => {
+        assert.equal((await tx.request().query("SELECT service_reminders_enabled FROM dbo.UserSettings")).recordset.length, 1);
+      }, createWorkerPool);
+      assert.deepEqual((await worker!.request().input("id", sql.VarChar(36), id)
+        .query("SELECT id,name,email FROM dbo.[user] WHERE id=@id")).recordset, [{ id, name: "Worker User", email: `${id}@example.test` }]);
+      await assert.rejects(worker!.request().query("SELECT * FROM dbo.account"), denied);
+      await assert.rejects(worker!.request().query("SELECT * FROM dbo.InteractionNotes"), denied);
+      await assert.rejects(worker!.request().query("UPDATE dbo.[user] SET name=name WHERE 1=0"), denied);
     });
     await t.test("context is cleared on the still-pinned transaction before commit and rollback", async () => {
       for (const failure of [false, true]) {
@@ -217,10 +241,11 @@ test("real SQL Server tenant and identity boundaries", { timeout: 120_000 }, asy
     t.diagnostic((await admin.request().query("SELECT @@VERSION version")).recordset[0].version);
   } finally {
     for (const [key, value] of Object.entries(originalEnv)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    await worker?.close();
     await runtime?.close();
     await auth?.close();
     await db?.close();
-    await admin.request().query(`IF DB_ID('${database}') IS NOT NULL BEGIN ALTER DATABASE [${database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [${database}]; END; IF SUSER_ID('${authLogin}') IS NOT NULL DROP LOGIN [${authLogin}]; IF SUSER_ID('${runtimeLogin}') IS NOT NULL DROP LOGIN [${runtimeLogin}];`);
+    await admin.request().query(`IF DB_ID('${database}') IS NOT NULL BEGIN ALTER DATABASE [${database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [${database}]; END; IF SUSER_ID('${authLogin}') IS NOT NULL DROP LOGIN [${authLogin}]; IF SUSER_ID('${runtimeLogin}') IS NOT NULL DROP LOGIN [${runtimeLogin}]; IF SUSER_ID('${workerLogin}') IS NOT NULL DROP LOGIN [${workerLogin}];`);
     await admin.close();
   }
 });

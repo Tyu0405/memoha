@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-import type sql from "mssql";
+import sql from "mssql";
 import type { DeliveryStatus, ReminderStatus } from "./types.ts";
 import { getEvent, listEvents } from "../events/repository.ts";
 import { nextOccurrence } from "../calendar/occurrence.ts";
@@ -46,14 +45,8 @@ export async function setServiceReminders(
     `);
 
   if (!enabled) {
-    // Transition unsent pending reminders to SKIPPED
-    await tx.request()
-      .input("userId", userId)
-      .query(`
-        UPDATE dbo.ReminderDeliveries
-        SET status = 'SKIPPED', updated_at = SYSUTCDATETIME()
-        WHERE user_id = @userId AND status = 'PENDING';
-      `);
+    await tx.request().input("action", "CANCEL").input("user_id", userId)
+      .execute("dbo.ManageReminderDeliveries");
   } else {
     // Reschedule for all active events of this user
     const events = await listEvents(tx, userId);
@@ -72,63 +65,32 @@ export async function syncReminders(
 ): Promise<void> {
   const enabled = await isServiceRemindersEnabled(tx, userId);
   if (!enabled) {
-    // If reminders disabled, cancel any existing pending
-    await tx.request()
-      .input("userId", userId)
-      .input("eventId", eventId)
-      .query(`
-        UPDATE dbo.ReminderDeliveries
-        SET status = 'SKIPPED', updated_at = SYSUTCDATETIME()
-        WHERE user_id = @userId AND event_id = @eventId AND status = 'PENDING';
-      `);
+    await tx.request().input("action", "CANCEL").input("user_id", userId)
+      .input("event_id", sql.UniqueIdentifier, eventId).execute("dbo.ManageReminderDeliveries");
     return;
   }
 
   const event = await getEvent(tx, userId, eventId);
-  if (!event || !event.isActive) return;
+  if (!event || !event.isActive) {
+    await tx.request().input("action", "CANCEL").input("user_id", userId)
+      .input("event_id", sql.UniqueIdentifier, eventId).execute("dbo.ManageReminderDeliveries");
+    return;
+  }
 
   const occurrence = nextOccurrence(event.date, now);
-  if (!occurrence) return;
-
-  const occurrenceDate = occurrence.date;
-
-  // Cancel pending reminders for obsolete occurrences of this event
+  const occurrenceDate = occurrence?.date ?? null;
+  const due = occurrenceDate
+    ? [14, 7, 1].map(offset => calculateDueAtUtc(occurrenceDate, offset)).map(date => date > now ? date : null)
+    : [null, null, null];
   await tx.request()
-    .input("userId", userId)
-    .input("eventId", eventId)
-    .input("occurrenceDate", occurrenceDate)
-    .query(`
-      DELETE FROM dbo.ReminderDeliveries
-      WHERE user_id = @userId AND event_id = @eventId AND status = 'PENDING' AND occurrence_date <> @occurrenceDate;
-    `);
-
-  const offsets = [14, 7, 1];
-  for (const offset of offsets) {
-    const dueAtUtc = calculateDueAtUtc(occurrenceDate, offset);
-    if (dueAtUtc > now) {
-      const reminderId = randomUUID();
-      await tx.request()
-        .input("reminderId", reminderId)
-        .input("userId", userId)
-        .input("eventId", eventId)
-        .input("occurrenceDate", occurrenceDate)
-        .input("offsetDays", offset)
-        .input("dueAtUtc", dueAtUtc)
-        .query(`
-          IF NOT EXISTS (
-            SELECT 1 FROM dbo.ReminderDeliveries
-            WHERE event_id = @eventId AND occurrence_date = @occurrenceDate AND offset_days = @offsetDays
-          )
-          BEGIN
-            INSERT INTO dbo.ReminderDeliveries (
-              reminder_id, user_id, event_id, occurrence_date, offset_days, status, due_at_utc
-            ) VALUES (
-              @reminderId, @userId, @eventId, @occurrenceDate, @offsetDays, 'PENDING', @dueAtUtc
-            );
-          END;
-        `);
-    }
-  }
+    .input("action", "SYNC")
+    .input("user_id", userId)
+    .input("event_id", sql.UniqueIdentifier, eventId)
+    .input("occurrence_date", sql.Date, occurrenceDate)
+    .input("due_at_14", sql.DateTime2(3), due[0])
+    .input("due_at_7", sql.DateTime2(3), due[1])
+    .input("due_at_1", sql.DateTime2(3), due[2])
+    .execute("dbo.ManageReminderDeliveries");
 }
 
 export async function getReminderStatus(
@@ -137,21 +99,10 @@ export async function getReminderStatus(
   eventId: string,
 ): Promise<ReminderStatus[]> {
   const res = await tx.request()
-    .input("userId", userId)
-    .input("eventId", eventId)
-    .query(`
-      SELECT
-        reminder_id,
-        event_id,
-        CONVERT(varchar(10), occurrence_date, 23) AS occurrence_date,
-        offset_days,
-        status,
-        due_at_utc,
-        sent_at_utc
-      FROM dbo.ReminderDeliveries
-      WHERE user_id = @userId AND event_id = @eventId
-      ORDER BY due_at_utc ASC, offset_days DESC
-    `);
+    .input("action", "GET")
+    .input("user_id", userId)
+    .input("event_id", sql.UniqueIdentifier, eventId)
+    .execute("dbo.ManageReminderDeliveries");
 
   return res.recordset.map(row => ({
     reminderId: row.reminder_id,
