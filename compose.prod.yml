@@ -1,0 +1,141 @@
+name: memoha
+services:
+  db:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.db
+      args:
+        SQLSERVER_IMAGE: ${SQLSERVER_IMAGE:?Set SQLSERVER_IMAGE}
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+    secrets:
+      - mssql_sa_password
+    volumes:
+      - ${DATA_DIR:?Set DATA_DIR}/mssql:/var/opt/mssql
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$(cat /run/secrets/mssql_sa_password)\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  migrate:
+    platform: linux/amd64
+    build: .
+    command: ["node", "--import", "tsx", "scripts/migrate.ts"]
+    environment:
+      MIGRATION_DATABASE_URL_FILE: /run/secrets/migration_database_url
+    secrets: [migration_database_url]
+    networks: [private]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    platform: linux/amd64
+    build: .
+    command: ["node", "server.js"]
+    environment:
+      NODE_ENV: production
+      BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN}
+      BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
+      AUTH_DATABASE_URL_FILE: /run/secrets/auth_database_url
+      CRM_DATABASE_URL_FILE: /run/secrets/crm_database_url
+      GOOGLE_CLIENT_ID_FILE: /run/secrets/google_client_id
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
+      SMTP_USER_FILE: /run/secrets/smtp_user
+      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+      CATALOG_ALLOWED_HOSTS: ${CATALOG_ALLOWED_HOSTS:?Set CATALOG_ALLOWED_HOSTS}
+    secrets:
+      - better_auth_secret
+      - auth_database_url
+      - crm_database_url
+      - google_client_id
+      - google_client_secret
+      - smtp_user
+      - smtp_password
+    networks: [private]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    platform: linux/amd64
+    build: .
+    command: ["node", "--import", "tsx", "src/worker/main.ts"]
+    environment:
+      NODE_ENV: production
+      BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN}
+      WORKER_DATABASE_URL_FILE: /run/secrets/worker_database_url
+      SMTP_USER_FILE: /run/secrets/smtp_user
+      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+    secrets: [worker_database_url, smtp_user, smtp_password]
+    networks: [private]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2.10-alpine
+    platform: linux/amd64
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [private]
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+
+networks:
+  private:
+    driver: bridge
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  mssql_sa_password:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/mssql_sa_password
+  migration_database_url:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/migration_database_url
+  auth_database_url:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/auth_database_url
+  crm_database_url:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/crm_database_url
+  worker_database_url:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/worker_database_url
+  better_auth_secret:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/better_auth_secret
+  google_client_id:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/google_client_id
+  google_client_secret:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/google_client_secret
+  smtp_user:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/smtp_user
+  smtp_password:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/smtp_password

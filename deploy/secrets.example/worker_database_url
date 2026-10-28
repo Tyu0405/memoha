@@ -1,0 +1,1 @@
+mssql://app_worker:NOT_A_REAL_SECRET@db:1433/memoha?encrypt=true&trustServerCertificate=false

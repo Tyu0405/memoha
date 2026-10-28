@@ -44,11 +44,11 @@
 
 **Interfaces:** Produces `GET /api/health -> { status: 'ok' | 'degraded' }` không trả secret; `docker compose -f compose.prod.yml config --format json` là đầu vào checker.
 
-- [ ] **Step 1: Viết test đỏ** `compose.test.ts`: config chỉ proxy publish 80/443, `db` không có `ports`, web/worker/db private network; secret không nằm trong environment plain text; health không trả DB URL/token; image kiến trúc x86-64.
-- [ ] **Step 2: Chạy** `npm test -- tests/ops/compose.test.ts`; **expected:** FAIL.
-- [ ] **Step 3: Implement** multi-stage Dockerfile từ package lock, web/worker cùng image, Caddy TLS, DB volume EBS-backed, Compose service health/dependency, secret files chỉ service cần; local smoke override dùng Developer SQL, không thay production Express.
-- [ ] **Step 4: Chạy** test, `docker compose -f compose.prod.yml --env-file .env.production.example config`, `docker build .`; **expected:** PASS, image build và config không lộ secret/1433.
-- [ ] **Step 5: Commit** với message `feat: package private production stack`.
+- [x] **Step 1: Viết test đỏ** `compose.test.ts`: ban đầu FAIL vì chưa có env/Compose; sau đó kiểm tra 80/443, không publish DB, network riêng, secret file, health payload và x86-64.
+- [x] **Step 2: Chạy** test trước implement; **expected:** FAIL.
+- [x] **Step 3: Implement** multi-stage Node 24 image, Caddy TLS, SQL Server Express custom secret entrypoint, EBS bind volume, migration dependency, service health và local smoke override dùng Developer SQL.
+- [x] **Step 4: Chạy** Compose config/security checker, `docker build .`, SQL Express image build, `npm test` 94/94, typecheck; **expected:** PASS. Local override chỉ expose SQL trên loopback.
+- [x] **Step 5: Commit** với message `feat: package private production stack`.
 
 ### Task 2: Migration/release an toàn
 

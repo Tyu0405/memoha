@@ -1,0 +1,7 @@
+ARG SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2022-latest
+FROM ${SQLSERVER_IMAGE}
+USER root
+COPY --chmod=0555 docker/mssql-entrypoint.sh /usr/local/bin/mssql-entrypoint
+USER mssql
+ENTRYPOINT ["/usr/local/bin/mssql-entrypoint"]
+CMD ["/opt/mssql/bin/sqlservr"]

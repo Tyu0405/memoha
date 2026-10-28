@@ -22,7 +22,7 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
   - [x] **Task 5: Giao diện lịch, timeline và email preference:** Màn sự kiện có preference email, trạng thái PENDING/SENT/SKIPPED, hoàn tất event vào timeline; E2E mobile bao gồm ngày 29/2, lịch âm nhuận, hai người liên quan và thao tác bàn phím. Full DB suite 75/75, E2E 1/1, typecheck/build PASS. **Plan 3 hoàn tất ở commit `6c1d5a5` + commit Task 5 kế tiếp.**
 - [x] **Plan 4 hoàn thành:** V009 quà riêng tư và catalog thủ công; `app_catalog` identity; gợi ý chỉ dùng LIKE khi consent bật và loại TABOO trước fallback; redirect affiliate chỉ từ catalog active, URL validate lại và đếm tổng atomic. Click/recommend DB 4/4; gift E2E 1/1; full DB 84/84; full E2E 8/8; typecheck/build PASS. CTA “Liên kết tiếp thị”, `rel=sponsored nofollow noreferrer`, redirect `Referrer-Policy: no-referrer`.
 - [x] **Plan 5 hoàn thành:** Consent/settings, Quick Blur, export JSON/CSV theo owner, xóa hồ sơ/tài khoản. Migration V010; full DB 91/91, E2E 11/11, typecheck/build PASS. Xóa giữ trạng thái DELETION_PENDING khi purge lỗi và retry được.
-- [ ] Plan 6: Compose production, backup/restore, accessibility/performance và đóng G-01…G-08 trước beta.
+- [/] **Plan 6 đang triển khai:** Task 1 production image/Compose/health đã xong; security config checker PASS, Docker image web + SQL base build PASS, DB 94/94, typecheck PASS. Các task 2–5 còn lại.
 
 ## Các file liên quan
 
@@ -35,10 +35,11 @@ Xây dựng MVP Memoha local theo SRS v3.7/TDD v1.2: web CRM cá nhân riêng t�
 - Privacy choices (Plan 5 Task 1): `src/features/privacy/settings.ts`, `/api/settings/privacy`, `/settings`, `tests/db/privacy-settings.test.ts`.
 - Quick Blur (Plan 5 Task 2): `src/components/privacy/quick-blur.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `tests/e2e/quick-blur.spec.ts`; sensitive markers in dashboard, relationships, timeline, gifts and event screens.
 - Account export (Plan 5 Task 3): `src/features/account/export.ts`, `src/features/account/export-types.ts`, `/api/account/export`, settings export controls, `tests/db/account-export.test.ts`, `tests/e2e/account.spec.ts`.
+- Production/operations (Plan 6): `Dockerfile`, `Dockerfile.db`, `compose.prod.yml`, `compose.prod.local-smoke.yml`, `Caddyfile`, `docker/`, `/api/health`, `scripts/check-compose.mjs`, `tests/ops/`, `deploy/`, `docs/runbooks/`, `docs/reports/`.
 - Hai file context: `task_plan.md`, `findings.md` ở root.
 
 ## Bước tiếp theo (Next Steps)
 
-1. Plan 6 Task 1: production Docker image/Compose, private services và health checks.
-2. Plan 6 Task 2–4: release/migration, backup/restore drill, accessibility và performance evidence.
+1. Plan 6 Task 2: release/migration an toàn, trước hết thiết lập `app_migrator` riêng.
+2. Plan 6 Task 3–4: backup/restore drill, accessibility và performance evidence.
 3. Plan 6 Task 5: ghi G-01…G-08; chỉ đánh PASS khi có bằng chứng thật, không suy từ local mock.

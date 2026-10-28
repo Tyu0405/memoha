@@ -1,0 +1,6 @@
+services:
+  db:
+    environment:
+      MSSQL_PID: Developer
+    ports:
+      - "127.0.0.1:14333:1433"

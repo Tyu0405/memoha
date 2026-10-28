@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { test } from "node:test";
+
+const compose = JSON.parse(execFileSync("docker", [
+  "compose", "-f", "compose.prod.yml", "--env-file", ".env.production.example", "config", "--format", "json",
+], { encoding: "utf8" }));
+const { validateCompose } = await import("../../scripts/check-compose.mjs");
+
+test("production publishes only TLS proxy ports and keeps SQL and app services private", () => {
+  assert.deepEqual(compose.services.proxy.ports.map((port: { published: string }) => port.published).sort(), ["443", "80"]);
+  assert.equal(compose.services.db.ports, undefined);
+  for (const name of ["web", "worker", "db"]) {
+    assert.ok(compose.services[name].networks.private !== undefined, `${name} must join private network`);
+    assert.equal(compose.services[name].platform, "linux/amd64");
+  }
+  assert.equal(compose.services.proxy.platform, "linux/amd64");
+  assert.deepEqual(validateCompose(compose), []);
+  const unsafe = structuredClone(compose);
+  unsafe.services.db.ports = [{ published: "1433" }];
+  assert.ok(validateCompose(unsafe).some((error: string) => /database port/i.test(error)));
+});
+
+test("production credentials come from secret files, not plain service environment", () => {
+  const secretNames = /PASSWORD|SECRET|TOKEN|DATABASE_URL|SMTP_URL|GOOGLE_CLIENT/i;
+  for (const [serviceName, service] of Object.entries<any>(compose.services)) {
+    for (const key of Object.keys(service.environment || {})) {
+      if (secretNames.test(key)) {
+        assert.match(key, /_FILE$/, `${serviceName}.${key} must point to a mounted file`);
+        assert.match(service.environment[key], /^\/run\/secrets\//, `${serviceName}.${key} must reference a Docker secret`);
+      }
+    }
+  }
+  for (const secret of ["mssql_sa_password", "migration_database_url", "auth_database_url", "crm_database_url", "worker_database_url", "better_auth_secret", "smtp_password"]) {
+    assert.ok(compose.secrets[secret], `${secret} must be declared as a Docker secret`);
+  }
+});
+
+test("health endpoint reports only safe liveness data", async () => {
+  const { GET } = await import("../../src/app/api/health/route.ts");
+  const response = await GET();
+  assert.ok([200, 503].includes(response.status));
+  const body = await response.json();
+  assert.deepEqual(Object.keys(body).sort(), ["status"]);
+  assert.match(JSON.stringify(body), /^(\{"status":"(ok|degraded)"\})$/);
+});
