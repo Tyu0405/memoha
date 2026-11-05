@@ -1,13 +1,11 @@
-import type { RelationshipGroup } from "../relationships/types.ts";
-
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function shouldSuggestWarmth(
-  group: RelationshipGroup,
+  groupOrCode: string,
   lastContactAt: Date | null,
   now = new Date()
 ): boolean {
-  if (group !== "Bạn thân") {
+  if (groupOrCode !== "CLOSE_FRIEND" && groupOrCode !== "Bạn thân") {
     return false;
   }
 

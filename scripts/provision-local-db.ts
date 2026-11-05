@@ -47,7 +47,20 @@ export async function provisionLocalDatabase(adminUrl: string, authUrl: string, 
             THROW 51000, 'Application user owns database securables', 1;
           IF EXISTS (SELECT 1 FROM sys.database_role_members m JOIN sys.database_principals r ON r.principal_id=m.role_principal_id WHERE m.member_principal_id=USER_ID(@login) AND r.name<>@role)
             THROW 51000, 'Application user has unexpected database roles', 1;
-          IF EXISTS (SELECT 1 FROM sys.database_permissions WHERE grantee_principal_id=USER_ID(@login) AND permission_name<>'CONNECT')
+          IF EXISTS (
+            SELECT 1
+            FROM sys.database_permissions p
+            WHERE p.grantee_principal_id=USER_ID(@login)
+              AND p.permission_name<>'CONNECT'
+              AND NOT (
+                @login=N'app_catalog'
+                AND p.class=1
+                AND p.major_id=OBJECT_ID(N'dbo.usp_CheckCatalogGiftInUse',N'P')
+                AND p.minor_id=0
+                AND p.permission_name=N'EXECUTE'
+                AND p.state=N'G'
+              )
+          )
             THROW 51000, 'Application user has unexpected database permissions', 1;
           IF IS_ROLEMEMBER(@role,@login) <> 1
           BEGIN

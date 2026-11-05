@@ -47,8 +47,8 @@ test("quick blur works by keyboard across pages and remains enabled after reload
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("blur test 6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
-  await page.goto("/");
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto("/home");
 
   const blurButton = page.getByRole("button", { name: "Bật che thông tin riêng tư" });
   await expect(page.locator(".app-header .memoha-quick-blur-button")).toBeVisible();

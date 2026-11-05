@@ -1,0 +1,82 @@
+{
+    "checkedAtUtc":  "2026-11-05T06:22:43.7331025Z",
+    "phase":  "before restore/drop",
+    "server":  {
+                   "pid":  28728,
+                   "commandLine":  "\"C:\\Program Files\\nodejs\\node.exe\" .next/standalone/server.js",
+                   "port":  3000,
+                   "buildId":  "rBL0XRbhMewk1JtvzBiw5",
+                   "healthHttpStatus":  200,
+                   "buildAssetHttpStatus":  200,
+                   "listeners":  [
+                                     {
+                                         "LocalAddress":  "127.0.0.1",
+                                         "LocalPort":  3000,
+                                         "OwningProcess":  28728
+                                     }
+                                 ]
+               },
+    "database":  {
+                     "qaName":  "memoha_qa_sprint05_974ffb8ee3",
+                     "qaId":  9,
+                     "mainName":  "memoha",
+                     "mainId":  8,
+                     "mainState":  "ONLINE",
+                     "v025ChecksumMatches":  true,
+                     "fiveConfiguredConnectionsAllDbId9":  true,
+                     "userCount":  2,
+                     "testDomainUsers":  2,
+                     "nonTestDomainUsers":  0,
+                     "consentReadOnlyRlsContext":  [
+                                                       {
+                                                           "fixture":  "Admin fixture",
+                                                           "grantedCount":  1,
+                                                           "policyVersion":  "v1.0"
+                                                       },
+                                                       {
+                                                           "fixture":  "Synthetic USER fixture",
+                                                           "grantedCount":  1,
+                                                           "policyVersion":  "v1.0"
+                                                       }
+                                                   ],
+                     "suitePreflight":  {
+                                            "exitCode":  1,
+                                            "failed":  1,
+                                            "notRun":  6,
+                                            "writesPerformed":  false
+                                        }
+                 },
+    "uploads":  {
+                    "root":  "D:\\Project_hoangdn\\memoha\\uploads",
+                    "entryCount":  2,
+                    "catalogScopePresent":  true,
+                    "qaAdminFixtureDirectoryPresent":  false,
+                    "qaUserFixtureDirectoryPresent":  false
+                },
+    "checkedPaths":  [
+                         {
+                             "path":  "D:\\Project_hoangdn\\memoha",
+                             "reparsePoint":  false
+                         },
+                         {
+                             "path":  "D:\\Project_hoangdn\\memoha\\tests\\qa\\evidence",
+                             "reparsePoint":  false
+                         },
+                         {
+                             "path":  "D:\\Project_hoangdn\\memoha\\uploads",
+                             "reparsePoint":  false
+                         },
+                         {
+                             "path":  "D:\\Project_hoangdn\\memoha\\scratch",
+                             "reparsePoint":  false
+                         },
+                         {
+                             "path":  "D:\\Project_hoangdn\\memoha\\test-results",
+                             "reparsePoint":  false
+                         }
+                     ],
+    "securityCompletion":  "awaiting explicit Security confirmation",
+    "activeSqlSessions":  "not checked; must be zero before dropping DB_ID 9",
+    "cleanupApproval":  "User confirmed restore/drop of exact QA DB, conditional on Security completion and zero active connections",
+    "qaWindowClear":  "QA-reported at 2026-11-05 06:11 UTC"
+}

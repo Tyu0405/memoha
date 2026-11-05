@@ -22,19 +22,19 @@ export function buildReminderEmail(job: ReminderJob, baseUrl: string): PreparedE
   const settingsUrl = `${baseUrl.replace(/\/$/, "")}/events`;
 
   const html = `
-    <div style="font-family: sans-serif; color: #2C3531; max-width: 600px; margin: 0 auto; padding: 20px; line-height: 1.6;">
-      <h2 style="color: #3A4F40; margin-top: 0;">Lời nhắc từ Memoha</h2>
+    <div style="font-family: sans-serif; color: #35302c; max-width: 600px; margin: 0 auto; padding: 20px; line-height: 1.6;">
+      <h2 style="color: #4b443e; margin-top: 0;">Lời nhắc từ Memoha</h2>
       <p>Chào bạn <strong>${userName}</strong>,</p>
       <p>Dịp quan trọng <strong>${eventTitle}</strong> sẽ diễn ra vào ngày <strong>${formattedDate}</strong> (còn <strong>${job.offsetDays} ngày</strong> nữa).</p>
       <p style="margin: 25px 0;">
-        <a href="${eventsUrl}" style="background-color: #3A4F40; color: #FAF8F5; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: 500;">
+        <a href="${eventsUrl}" style="background-color: #4b443e; color: #FAF8F5; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: 500;">
           Xem chi tiết sự kiện trên Memoha
         </a>
       </p>
-      <hr style="border: none; border-top: 1px solid #EBF2ED; margin: 30px 0 15px;" />
-      <p style="font-size: 12px; color: #6B726E;">
+      <hr style="border: none; border-top: 1px solid #f8eee5; margin: 30px 0 15px;" />
+      <p style="font-size: 12px; color: #7a6e63;">
         Bạn nhận được email này vì đã bật tính năng thông báo dịp quan trọng trong tài khoản Memoha.
-        Bạn có thể quản lý hoặc tắt thông báo bất cứ lúc nào tại <a href="${settingsUrl}" style="color: #3A4F40;">Cài đặt sự kiện</a>.
+        Bạn có thể quản lý hoặc tắt thông báo bất cứ lúc nào tại <a href="${settingsUrl}" style="color: #4b443e;">Cài đặt sự kiện</a>.
       </p>
     </div>
   `.trim();

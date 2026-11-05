@@ -1,0 +1,27 @@
+{
+    "checkedAtUtc":  "2026-11-05T06:02:33.6337255Z",
+    "databaseName":  "memoha_qa_sprint05_974ffb8ee3",
+    "databaseId":  9,
+    "preservedMainDatabase":  "memoha",
+    "preservedMainDatabaseId":  8,
+    "queryMethod":  "Read-only dbo.ConsentRecords query inside withUserContext(user_id), so TenantAccess RLS is applied as the fixture owner",
+    "writesPerformed":  false,
+    "fixtures":  [
+                     {
+                         "label":  "Admin fixture",
+                         "status":  "GRANTED",
+                         "userId":  "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+                         "grantedTermsAndPrivacyV1Count":  1,
+                         "policyVersion":  "v1.0"
+                     },
+                     {
+                         "label":  "Synthetic USER fixture",
+                         "status":  "GRANTED",
+                         "userId":  "031c180a-35a9-40ca-8e28-25f7a3daea31",
+                         "grantedTermsAndPrivacyV1Count":  1,
+                         "policyVersion":  "v1.0"
+                     }
+                 ],
+    "priorUnscopedRead":  "Returned zero due missing per-user SESSION_CONTEXT under TenantAccess RLS; not evidence that rows were absent",
+    "secretsRecorded":  false
+}

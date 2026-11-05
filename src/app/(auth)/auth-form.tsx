@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 const modes = {
-  login: { title: "Đăng nhập", action: "Đăng nhập", intro: "Chào bạn trở lại. Một chút quan tâm bắt đầu từ đây.", endpoint: "sign-in/email", success: "Đăng nhập thành công. Tài khoản cần hoàn tất tuổi và đồng ý trước khi sử dụng Memoha." },
+  login: { title: "Đăng nhập", action: "Đăng nhập", intro: "Chào bạn trở lại. Một chút quan tâm bắt đầu từ đây.", endpoint: "sign-in/email" },
   signup: { title: "Đăng ký", action: "Đăng ký", intro: "Tạo một không gian riêng cho những mối quan hệ của bạn.", endpoint: "sign-up/email", success: "Kiểm tra email để xác minh tài khoản trước khi đăng nhập." },
   forgot: { title: "Quên mật khẩu?", action: "Gửi link đặt lại", intro: "Nhập email của bạn. Chúng tôi sẽ gửi hướng dẫn để bạn bắt đầu lại.", endpoint: "request-password-reset", success: "Nếu email có tài khoản, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu." },
   reset: { title: "Đặt mật khẩu mới", action: "Đổi mật khẩu", intro: "Chọn mật khẩu mới để tiếp tục hành trình của bạn.", endpoint: "reset-password", success: "Mật khẩu đã đổi. Vui lòng đăng nhập lại." },
 };
 
 export default function AuthForm({ mode, resetToken }: { mode: keyof typeof modes; resetToken?: string }) {
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -66,6 +68,13 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
         else setError(result.message || "Không thể hoàn tất. Vui lòng kiểm tra thông tin và thử lại.");
         return;
       }
+      const result = await response.json();
+      if (mode === "login") {
+        if (result.user?.account_status === "ACTIVE") router.replace("/home");
+        else if (result.user?.account_status === "PENDING_CONSENT") router.replace("/onboarding");
+        else setError("Tài khoản chưa thể sử dụng. Vui lòng liên hệ hỗ trợ.");
+        return;
+      }
       setMessage(modes[mode].success);
       if (mode !== "forgot") form.reset();
       if (mode === "reset") window.history.replaceState(null, "", "/reset-password");
@@ -97,7 +106,7 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
         {invalidReset ? (
           <p role="alert">Link không hợp lệ, đã dùng hoặc hết hạn. Hãy yêu cầu link mới.</p>
         ) : (
-          <form onSubmit={submit} aria-busy={pending}>
+          <form method="post" onSubmit={submit} aria-busy={pending}>
             {mode === "signup" && <label>Tên hiển thị<input name="name" required maxLength={255} autoComplete="name" /></label>}
             {mode !== "reset" && <label>Email<input name="email" type="email" required autoComplete="email" maxLength={255} /></label>}
             {mode !== "forgot" && (

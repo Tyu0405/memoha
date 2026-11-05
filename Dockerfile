@@ -19,10 +19,12 @@ COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/package.json ./package.json
-COPY --from=builder --chown=node:node /app/src/worker ./src/worker
+COPY --from=builder --chown=node:node /app/src ./src
+COPY --from=builder --chown=node:node /app/tsconfig.json ./tsconfig.json
 COPY --from=builder --chown=node:node /app/scripts ./scripts
 COPY --from=builder --chown=node:node /app/migrations ./migrations
 COPY --chmod=0555 --chown=node:node docker/load-secrets.sh /usr/local/bin/load-secrets
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node
 ENTRYPOINT ["/usr/local/bin/load-secrets"]
 CMD ["node", "server.js"]

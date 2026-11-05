@@ -47,7 +47,7 @@ test("create a solar event, enable email reminders, and read statuses on mobile"
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("event test 6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
 
   await page.goto("/events/new");
   await expect(page.getByText(/Ngày 29 tháng 2 sẽ tự động chuyển sang 28\/2/)).toBeVisible();

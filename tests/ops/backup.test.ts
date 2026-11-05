@@ -8,7 +8,13 @@ const root = resolve(".");
 const work = await mkdtemp(join(root, ".tmp-backup-"));
 const bin = join(work, "bin");
 const log = join(work, "calls.log");
-const bashPath = (path: string) => path.replace(/^([A-Za-z]):\\/, (_, drive) => `/mnt/${drive.toLowerCase()}/`).replaceAll("\\", "/");
+const bashIsMsys = process.platform === "win32" && /^(MINGW|MSYS)/.test(spawnSync("bash", ["-lc", "uname -s"], { encoding: "utf8" }).stdout ?? "");
+const bashPath = (path: string) => {
+  const slashes = path.replaceAll("\\", "/");
+  return slashes.replace(/^([A-Za-z]):\//, (_, drive: string) =>
+    bashIsMsys ? `/${drive.toLowerCase()}/` : `/mnt/${drive.toLowerCase()}/`,
+  );
+};
 await mkdir(bin);
 await writeFile(log, "");
 await writeFile(join(bin, "docker"), `#!/bin/sh

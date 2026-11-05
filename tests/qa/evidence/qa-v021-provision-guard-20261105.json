@@ -1,0 +1,40 @@
+{
+  "checkedAtUtc": "2026-11-05T05:17:45.870Z",
+  "serverName": "HOANGDN\\SQLEXPRESS",
+  "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+  "databaseId": 9,
+  "preservedMemohaDatabaseId": 8,
+  "appConnections": {
+    "AUTH_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "CRM_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "WORKER_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "CATALOG_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "MIGRATION_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    }
+  },
+  "v025ChecksumMatches": true,
+  "fixture": {
+    "userId": "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+    "email": "qa.sprint05.20261105@example.test",
+    "emailVerified": true,
+    "appRole": "CATALOG_ADMIN",
+    "accountStatus": "PENDING_CONSENT"
+  },
+  "v021ExpectedGrant": "EXECUTE GRANT on dbo.usp_CheckCatalogGiftInUse for app_catalog accepted by the exact provision guard",
+  "provisionStatus": "exit 0",
+  "credentialsOrSessionTokensRecorded": false
+}

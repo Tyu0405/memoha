@@ -1,0 +1,28 @@
+﻿{
+  "checkedAtUtc": "2026-11-05T06:14:42Z",
+  "correctionFor": "tests/qa/evidence/sprint05-suite-preflight-failure-20261105-055423.json",
+  "priorSuiteRun": { "exitCode": 1, "failedAt": "consent preflight", "notRun": 6, "writesPerformed": false },
+  "consentFinding": {
+    "priorQaQuery": "Unscoped ConsentRecords query returned 0 because TenantAccess RLS had no per-user SESSION_CONTEXT; this was a false negative, not evidence of absent consent.",
+    "developerEvidence": "tests/qa/evidence/qa-consent-rls-readonly-20261105.json",
+    "adminConsentGrantedCount": 1,
+    "syntheticUserConsentGrantedCount": 1,
+    "method": "Read-only query inside withUserContext(user_id)"
+  },
+  "uploadRootFinding": {
+    "developerEvidence": "tests/qa/evidence/qa-uploads-root-isolation-20261105.json",
+    "serverPid": 28728,
+    "uploadsRoot": "D:\\Project_hoangdn\\memoha\\uploads",
+    "existingDirectories": 2,
+    "adminFixtureHashDirectoryPresent": false,
+    "userFixtureHashDirectoryPresent": false,
+    "qaHarness": "Checks all fixture directories absent before writes and removes only verified new ephemeral fixture directories after the suite; existing directories retained.",
+    "evidenceSource": "Developer-generated runtime evidence reviewed by QA; existing upload contents were not read."
+  },
+  "currentSuiteGate": "QA_ALLOW_SYNTHETIC_CONSENT=1 is required before writes; the suite creates 12 ephemeral fixtures and grants consent through the official onboarding endpoint.",
+  "userDecision": "Keep test paused",
+  "rerunPerformed": false,
+  "writesPerformedAfterPriorRun": false,
+  "emailTests": "SKIPPED by user direction",
+  "secretsRecorded": false
+}

@@ -1,0 +1,17 @@
+﻿{
+    "task":  "Warm Earthy \u0026 High Contrast UI overhaul",
+    "at":  "2026-11-05T22:21:45.9386278+07:00",
+    "typecheck":  "npm run typecheck: exit 0",
+    "build":  "npm run build: exit 0",
+    "buildId":  "_RDE0wBP6K8uEoUJEigv2",
+    "serverPid":  5316,
+    "health":  {
+                   "body":  "{\"status\":\"ok\"}",
+                   "status":  200
+               },
+    "listeners3100_3443":  0,
+    "datesRemovedFromSidebar":  true,
+    "coldClassScan":  "0 matches for slate|emerald|sky|teal|indigo|green|cyan|zinc|neutral in src",
+    "authenticatedDashboardScreenshot":  "NOT captured: sign-in required (no usable saved login over HTTP localhost)",
+    "screenshot":  "tests/qa/evidence/warm-earthy-login-20261105.png"
+}

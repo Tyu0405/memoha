@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sql from "mssql";
@@ -16,10 +16,25 @@ async function runner() {
   return (await import("../../scripts/migrate.ts")).migrate;
 }
 
+async function dropAllDbObjects(pool: sql.ConnectionPool, dropMigrationsTable = false) {
+  await pool.request().query("DECLARE @pol nvarchar(max) = N''; SELECT @pol += N'DROP SECURITY POLICY ' + QUOTENAME(s.name) + N'.' + QUOTENAME(p.name) + N'; ' FROM sys.security_policies p JOIN sys.schemas s ON s.schema_id = p.schema_id; IF @pol <> N'' EXEC(@pol);");
+  await pool.request().query("DECLARE @fk nvarchar(max) = N''; SELECT @fk += N'ALTER TABLE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(t.name) + N' DROP CONSTRAINT ' + QUOTENAME(f.name) + N'; ' FROM sys.foreign_keys f JOIN sys.tables t ON t.object_id = f.parent_object_id JOIN sys.schemas s ON s.schema_id = t.schema_id; IF @fk <> N'' EXEC(@fk);");
+  await pool.request().query("DECLARE @pr nvarchar(max) = N''; SELECT @pr += N'DROP PROCEDURE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(p.name) + N'; ' FROM sys.procedures p JOIN sys.schemas s ON s.schema_id = p.schema_id; IF @pr <> N'' EXEC(@pr);");
+  await pool.request().query("DECLARE @fn nvarchar(max) = N''; SELECT @fn += N'DROP FUNCTION ' + QUOTENAME(s.name) + N'.' + QUOTENAME(o.name) + N'; ' FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id WHERE o.type IN ('FN', 'IF', 'TF'); IF @fn <> N'' EXEC(@fn);");
+  await pool.request().query("DECLARE @vw nvarchar(max) = N''; SELECT @vw += N'DROP VIEW ' + QUOTENAME(s.name) + N'.' + QUOTENAME(v.name) + N'; ' FROM sys.views v JOIN sys.schemas s ON s.schema_id = v.schema_id; IF @vw <> N'' EXEC(@vw);");
+  if (dropMigrationsTable) {
+    await pool.request().query("DECLARE @tb nvarchar(max) = N''; SELECT @tb += N'DROP TABLE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(t.name) + N'; ' FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id; IF @tb <> N'' EXEC(@tb);");
+  } else {
+    await pool.request().query("DECLARE @tb nvarchar(max) = N''; SELECT @tb += N'DROP TABLE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(t.name) + N'; ' FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE t.name <> 'schema_migrations'; IF @tb <> N'' EXEC(@tb);");
+  }
+  await pool.request().query("DECLARE @rl nvarchar(max) = N''; SELECT @rl += N'DROP ROLE ' + QUOTENAME(name) + N'; ' FROM sys.database_principals WHERE type = 'R' AND name IN ('memoha_auth', 'memoha_runtime', 'memoha_worker', 'memoha_catalog'); IF @rl <> N'' EXEC(@rl);");
+}
+
 before(async () => {
   admin = await new sql.ConnectionPool(databaseConfig(adminUrl.href)).connect();
   await admin.request().query(`CREATE DATABASE [${database}]`);
   db = await new sql.ConnectionPool(databaseConfig(databaseUrl.href)).connect();
+  await db.request().query("CREATE USER app_catalog WITHOUT LOGIN");
 });
 
 after(async () => {
@@ -76,8 +91,8 @@ test("same migration version with a changed checksum is refused", async () => {
 
 test("failed metadata write rolls back the entire migration DDL", async () => {
   const migrate = await runner();
-  await db.request().query("DROP PROCEDURE dbo.ManageReminderDeliveries, dbo.DeleteRelative, dbo.RequestAndDeleteAccount; DROP SECURITY POLICY dbo.TenantPolicy; DROP FUNCTION dbo.TenantAccess; DROP TABLE dbo.UserGifts, dbo.CatalogGiftTags, dbo.CatalogGiftGroups, dbo.CatalogGifts, dbo.ReminderDeliveries, dbo.EventCompletions, dbo.EventParticipants, dbo.InteractionNotes, dbo.SchedulesEvents, dbo.RelativeTags, dbo.Relatives, dbo.ConsentRecords, dbo.UserSettings; DROP ROLE memoha_auth; DROP ROLE memoha_runtime; DROP ROLE memoha_worker; DROP ROLE memoha_catalog;");
-  await db.request().query("DROP TABLE dbo.[session], dbo.account; DROP TABLE dbo.[user], dbo.verification, dbo.rateLimit; DELETE dbo.schema_migrations");
+  await dropAllDbObjects(db, false);
+  await db.request().query("DELETE dbo.schema_migrations");
   await db.request().batch("CREATE TRIGGER dbo.reject_migration ON dbo.schema_migrations INSTEAD OF INSERT AS THROW 51000, 'MIGRATION_TEST_INSERT_REFUSED', 1;");
   try {
     await assert.rejects(migrate(databaseUrl.href), /MIGRATION_TEST_INSERT_REFUSED/);
@@ -91,11 +106,20 @@ test("failed metadata write rolls back the entire migration DDL", async () => {
 
 test("concurrent runners apply each migration exactly once on an empty database", async () => {
   const migrate = await runner();
-  await db.request().query("DROP TABLE dbo.schema_migrations");
+  await dropAllDbObjects(db, true);
   await Promise.all([migrate(databaseUrl.href), migrate(databaseUrl.href)]);
   const result = await db.request().query("SELECT version,COUNT(*) AS n FROM dbo.schema_migrations GROUP BY version ORDER BY version");
   assert.deepEqual(result.recordset, [
     { version: "001", n: 1 }, { version: "002", n: 1 }, { version: "003", n: 1 },
-    { version: "004", n: 1 }, { version: "005", n: 1 }, { version: "006", n: 1 }, { version: "007", n: 1 }, { version: "008", n: 1 }, { version: "009", n: 1 }, { version: "010", n: 1 },
+    { version: "004", n: 1 }, { version: "005", n: 1 }, { version: "006", n: 1 },
+    { version: "007", n: 1 }, { version: "008", n: 1 }, { version: "009", n: 1 },
+    { version: "010", n: 1 }, { version: "011", n: 1 }, { version: "012", n: 1 },
+    { version: "013", n: 1 }, { version: "014", n: 1 }, { version: "015", n: 1 },
+    { version: "016", n: 1 },
+    { version: "017", n: 1 },
+    { version: "018", n: 1 },
+    { version: "019", n: 1 }, { version: "020", n: 1 }, { version: "021", n: 1 },
+    { version: "022", n: 1 }, { version: "023", n: 1 }, { version: "024", n: 1 },
+    { version: "025", n: 1 },
   ]);
 });

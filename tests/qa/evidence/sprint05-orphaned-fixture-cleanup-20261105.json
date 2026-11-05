@@ -1,0 +1,103 @@
+{
+  "checkedAtUtc": "2026-11-05T07:26:20.492Z",
+  "action": "QA Admin API cleanup after interrupted suite; no extra web server started",
+  "runId": "c7d304f0",
+  "buildId": "Qbcjf4gONCX7VhsVRSHb_",
+  "healthStatus": 200,
+  "appConnections": {
+    "AUTH_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "CRM_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "WORKER_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "CATALOG_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "MIGRATION_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    }
+  },
+  "mainDatabasePreserved": {
+    "name": "memoha",
+    "databaseId": 8
+  },
+  "qaDatabase": {
+    "name": "memoha_qa_sprint05_974ffb8ee3",
+    "databaseId": 9
+  },
+  "attemptedDeletes": 12,
+  "outcomes": [
+    {
+      "accountId": "ccaac6fa-4181-4663-b2c8-d383d9b38afa",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "de01f514-d931-47c5-9085-b4518d65b723",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "37b5d4f4-7cb9-4f68-9559-d9f0681edc81",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "f105a457-8cfa-401f-bb95-fcbd06e6e86e",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "be86e761-235a-4487-92eb-75c0745af85c",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "56e97fb2-3519-453c-9e31-253a22a8151e",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "377aa205-c0eb-47ec-ae99-009b25a2efd3",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "055ccaa7-bef4-426b-bfb9-961b854314ec",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "091a432c-e890-432a-9d2f-b95bc4ca130a",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "0ef99284-96a7-411e-ad88-d9debe9d37af",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "63e512bf-f38f-4018-a15b-84d411ccf350",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    },
+    {
+      "accountId": "c6dd828e-0a7b-4cc9-9499-d49950add0d0",
+      "httpStatus": 200,
+      "businessStatus": "DELETED"
+    }
+  ],
+  "remainingUserCount": 2,
+  "remainingAccountsAreOnlyBaseFixtures": true,
+  "secretsRecorded": false
+}

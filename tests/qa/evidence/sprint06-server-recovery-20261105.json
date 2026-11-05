@@ -1,0 +1,22 @@
+{
+    "checkedAtLocal":  "2026-11-05T21:21:12.7102630+07:00",
+    "cause":  "Host reboot: Windows LastBootUpTime is after prior server evidence; prior PID 22788 no longer exists",
+    "hostLastBootLocal":  "2026-11-05T21:04:49.5000000+07:00",
+    "previousPid":  22788,
+    "previousPidPresent":  false,
+    "previousStdoutLog":  "scratch/sprint06-v026-server-a09364ceeb0648699622c98f95629b58.out.log",
+    "previousStderrLength":  0,
+    "newProcessId":  2396,
+    "newProcessStartLocal":  "2026-11-05T21:19:01.4422956+07:00",
+    "url":  "http://localhost:3000",
+    "buildId":  "jNaJssKZ1lziGOEfZke1n",
+    "healthHttp":  200,
+    "healthBody":  "{\"status\":\"ok\"}",
+    "buildAssetHttp":  200,
+    "port3000OwnerPids":  [
+                              2396
+                          ],
+    "ports3100And3443ListenerCount":  0,
+    "stdoutLog":  "scratch/memoha-3000-recovery-73f6081f5bee4070ba88e8bfc065c9d2.out.log",
+    "stderrLog":  "scratch/memoha-3000-recovery-73f6081f5bee4070ba88e8bfc065c9d2.err.log"
+}

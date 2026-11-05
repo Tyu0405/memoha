@@ -1,0 +1,27 @@
+AC-ID,Scenario,Kết quả,Evidence,Defect
+AC-01.1,Typography & contrast AA /events,PASS,events-followup.spec.ts AC-01.1 (computed style + contrast ratio),
+AC-01.2,Nút Loại dịp lễ compact,PASS,AC-01.2 (font 12.8px / padding / icon stroke 1.5),
+AC-01.3,Mặc định lọc Trong tháng này,PASS,AC-01.3 (value MONTH + thẻ trong tháng),
+AC-01.4,Empty state tháng + CTA Xem tất cả,PASS,AC-01.4,
+AC-01.5,Chuyển mốc thời gian + số đếm,PASS,AC-01.5 (literal ngoặc vẫn thiếu: EVT7-D-19),EVT7-D-19 (Low, mở)
+AC-02.1,5 loại seed sửa/xóa được,PASS,AC-02.1,
+AC-02.2,Đổi tên loại seed,PASS,AC-02.2 (UI + DB),
+AC-02.3,Đồng bộ nhãn sự kiện,PASS,AC-02.3,
+AC-02.4,Chặn xóa loại đang dùng 409,PASS,AC-02.4 (UI + API + DB),
+AC-02.5,Xóa loại rỗng 204,PASS,AC-02.5,
+AC-02.6,Tenant isolation + seed user mới,PASS,AC-02.6 (consent → 5 loại + seed-state),
+AC-03.1,Lưu từ drawer cập nhật list không F5,PASS,"Retest 02/11 build 4_kOWv: 201 + filter ALL + thẻ mới <300ms, toast 3s; after F5 phải chọn Tất cả thời gian vì default MONTH (AC-01.3)",EVT7-D-16 CLOSED
+AC-03.2,Lưu từ /events/new trực tiếp,PASS,AC-03.2,
+AC-03.3,Toast thành công 3s,PASS,AC-03.3,
+AC-03.4,Lỗi server giữ form + báo lỗi,PASS,AC-03.4,
+AC-03.5,Chặn tiêu đề rỗng/khoảng trắng,PASS,AC-03.5 (2 câu thông báo: EVT7-D-18),EVT7-D-18 (Low, mở)
+AC-04.1,Picker thay pill,+placeholder,PASS,AC-04.1,
+AC-04.2,Tìm không dấu + biệt danh,PASS,AC-04.2,
+AC-04.3,Multi-select chip + nút ×,PASS,AC-04.3,
+AC-04.4,Bỏ chọn + payload/DB,PASS,AC-04.4,
+AC-04.5,Cảnh báo điều kiêng kỵ,PASS,AC-04.5 (copy: EVT7-D-18),EVT7-D-18 (Low, mở)
+AC-04.6,Keyboard a11y + mobile 375px,PASS,"Retest 02/11: Escape chỉ đóng dropdown (drawer=1, url /events/new); ArrowDown/Enter/chip/44px/overflow PASS",EVT7-D-17 CLOSED
+AC-05.1,Quà gắn dịp + Ghi chú + Gỡ gắn,PASS,AC-05.1 (PATCH 200 → event_id NULL),
+AC-05.2,Privacy Shield blur,PASS,AC-05.2 (blur(7px) ↔ none),
+AC-05.3,Reduced motion,PASS,AC-05.3,
+AC-05.4,Điều hướng + toàn vẹn migration,PASS,AC-05.4 (V001–V014 checksum khớp ledger),

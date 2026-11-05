@@ -10,3 +10,18 @@ playwright-report/
 .deploy-state/
 .perf-sessions.json
 .perf-caddy/
+/uploads/
+
+# Temporary artifacts and logs
+.next-*/
+scratch/
+*.log
+.playwright-mcp/
+.mimosa/
+.impeccable/
+.taste-skill/
+tests/qa/evidence/*.png
+tests/qa/evidence/*.mjs
+
+tests/qa/artifacts/
+tests/qa/fixtures/*.png

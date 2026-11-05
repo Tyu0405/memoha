@@ -1,0 +1,14 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch();
+const page = await browser.newPage({ baseURL: "http://localhost:3900" });
+page.on("request", r => console.log("REQ", r.method(), r.url().slice(0, 120)));
+page.on("console", m => { if (m.type() === "error") console.log("CONSOLE", m.text().slice(0, 300)); });
+page.on("pageerror", e => console.log("PAGEERROR", String(e).slice(0, 300)));
+await page.goto("/login");
+console.log("hydrated?", await page.evaluate(() => typeof window.__next_f !== "undefined"));
+await page.getByLabel("Email", { exact: true }).fill("nha15-ui@example.test");
+await page.getByLabel("Mật khẩu", { exact: true }).fill("nha15 ui pass 15");
+await page.getByRole("button", { name: "Đăng nhập" }).click();
+await page.waitForTimeout(5000);
+console.log("URL", page.url());
+await browser.close();

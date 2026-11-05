@@ -1,0 +1,19 @@
+{
+  "checkedAtUtc": "2026-11-05T10:33:55.814Z",
+  "database": {
+    "name": "memoha",
+    "id": 8
+  },
+  "testType": "service-level multipart parse, image stage, journey create, attach and read-back",
+  "success": true,
+  "multipartParsed": true,
+  "journeyCreated": true,
+  "journeyNotesLength": 5000,
+  "attachedMediaCount": 1,
+  "originalImageReadBack": true,
+  "thumbnailWebpReadBack": true,
+  "preExistingUploadDirectoriesBefore": 2,
+  "preExistingUploadDirectoriesAfter": 2,
+  "testFixtureCleaned": true,
+  "error": null
+}

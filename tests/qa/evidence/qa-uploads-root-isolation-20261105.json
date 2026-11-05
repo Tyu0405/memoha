@@ -1,0 +1,19 @@
+{
+    "checkedAtUtc":  "2026-11-05T05:55:33.1715772Z",
+    "serverPid":  28728,
+    "serverCommandLine":  "node .next/standalone/server.js",
+    "serverWorkingDirectory":  "D:\\Project_hoangdn\\memoha\\.next\\standalone\\",
+    "serverWorkingDirectorySource":  "ReadProcessMemory of PID 28728 RTL_USER_PROCESS_PARAMETERS.CurrentDirectory; only path was read",
+    "uploadsRoot":  "D:\\Project_hoangdn\\memoha\\uploads",
+    "uploadsRootSource":  "src/server/uploads/storage.ts evaluated by Node from the verified server working directory",
+    "existingDirectoryCount":  2,
+    "catalogDirectoryPresent":  true,
+    "qaAdminFixtureHash":  "bffc841e154bb2831c0dac10fd1ffecf6a74198ba0eaa9f9f48ce4b7c3a2eab1",
+    "qaAdminFixtureDirectoryPresent":  false,
+    "qaUserFixtureHash":  "8895a4a4a99841a09ad809dd23c1635c9381752a6bbbfd7b7bce35f8480276fa",
+    "qaUserFixtureDirectoryPresent":  false,
+    "otherExistingDirectoryReadOrModified":  false,
+    "qaSuiteGuard":  "Before writes, checks admin, user, and all random Sprint-04 fixture hash directories are absent under uploadsRoot",
+    "qaSuiteCleanup":  "After suite, removes only random fixture directories verified absent before the run; direct-child, lstat directory and symlink checks; existing directories retained",
+    "verification":  "Read-only root and directory metadata check; no file contents read"
+}

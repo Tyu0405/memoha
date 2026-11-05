@@ -1,0 +1,57 @@
+{
+    "checkedAtUtc":  "2026-11-05T10:45:48.1417833Z",
+    "url":  "http://localhost:3000",
+    "processId":  22788,
+    "socketOwnerPids":  [
+                            22788
+                        ],
+    "buildId":  "jNaJssKZ1lziGOEfZke1n",
+    "distDir":  ".next-sprint06-v026-final-20261105",
+    "healthHttp":  200,
+    "healthBody":  "{\"status\":\"ok\"}",
+    "buildAssetHttp":  200,
+    "ports":  [
+                  {
+                      "port":  3000,
+                      "listenerCount":  1
+                  },
+                  {
+                      "port":  3100,
+                      "listenerCount":  0
+                  },
+                  {
+                      "port":  3443,
+                      "listenerCount":  0
+                  }
+              ],
+    "databaseConnections":  [
+                                {
+                                    "name":  "AUTH_DATABASE_URL",
+                                    "databaseName":  "memoha",
+                                    "databaseId":  8
+                                },
+                                {
+                                    "name":  "CRM_DATABASE_URL",
+                                    "databaseName":  "memoha",
+                                    "databaseId":  8
+                                },
+                                {
+                                    "name":  "WORKER_DATABASE_URL",
+                                    "databaseName":  "memoha",
+                                    "databaseId":  8
+                                },
+                                {
+                                    "name":  "CATALOG_DATABASE_URL",
+                                    "databaseName":  "memoha",
+                                    "databaseId":  8
+                                },
+                                {
+                                    "name":  "MIGRATION_DATABASE_URL",
+                                    "databaseName":  "memoha",
+                                    "databaseId":  8
+                                }
+                            ],
+    "migrationEvidence":  "tests/qa/evidence/sprint06-v026-db-applied-20261105.json",
+    "saveUploadSmokeEvidence":  "tests/qa/evidence/sprint06-date-save-upload-smoke-20261105.json",
+    "buildWarnings":  "Turbopack dynamic filesystem tracing warnings in existing uploads route/media paths; build exit 0"
+}

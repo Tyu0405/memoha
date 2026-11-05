@@ -1,0 +1,14 @@
+﻿{
+    "checkedAt":  "2026-11-05T03:34:53.0059106Z",
+    "method":  "Invoke-Sqlcmd Windows integrated authentication",
+    "databaseName":  "memoha",
+    "databaseId":  8,
+    "expectedQaDatabase":  "memoha_qa_sprint05_974ffb8ee3",
+    "targetMatchesExpectedQaDatabase":  false,
+    "v025Applied":  false,
+    "v025Rows":  0,
+    "v025SourceSha256":  "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5",
+    "qaAccountRows":  0,
+    "userMutationPerformed":  false,
+    "query":  "DB identity + V025 ledger row count + QA UUID row count (read-only)"
+}

@@ -1,0 +1,198 @@
+node.exe : npm notice run memoha@0.1.0 npx
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Admin\AppData\Roaming\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run memoha@0.1.0 npx:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run playwright test --config tests/qa/playwright.sprint04.config.ts --grep-invert S04-RBAC
+
+Running 6 tests using 1 worker
+
+(node:23032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/6] tests\qa\sprint04-admin-users-feedback.spec.ts:345:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-USR-01..08: Account list, filters, pagination, search and detail drawer
+  1) tests\qa\sprint04-admin-users-feedback.spec.ts:345:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-USR-01..08: Account list, filters, pagination, search and detail drawer 
+
+    Test timeout of 180000ms exceeded.
+
+    Error: locator.fill: Target page, context or browser has been closed
+    Call log:
+      - waiting for getByPlaceholder('Tìm theo tên hoặc email...')
+
+
+      357 |     const search = page.getByPlaceholder("Tìm theo tên hoặc email...");
+      358 |     await search.fill(fixtureUsers[0].name);
+    > 359 |     await expect(page.getByText(fixtureUsers[0].email)).toBeVisible();
+          |                  ^
+      360 |     await expect(page).toHaveURL(new RegExp(`search=${runId}`));
+      361 |
+      362 |     const status = page.getByLabel("Trạng thái", { exact: true });
+        at D:\Project_hoangdn\memoha\tests\qa\sprint04-admin-users-feedback.spec.ts:359:18
+
+    Error: QA fixture cleanup needs attention:
+    qa-sprint04-c7d304f0-1@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/ccaac6fa-4181-4663-b2c8-d383d9b38afa
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-2@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/be86e761-235a-4487-92eb-75c0745af85c
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-3@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/56e97fb2-3519-453c-9e31-253a22a8151e
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-4@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/377aa205-c0eb-47ec-ae99-009b25a2efd3
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-5@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/055ccaa7-bef4-426b-bfb9-961b854314ec
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-6@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/091a432c-e890-432a-9d2f-b95bc4ca130a
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-7@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/0ef99284-96a7-411e-ad88-d9debe9d37af
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-8@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/63e512bf-f38f-4018-a15b-84d411ccf350
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-9@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/c6dd828e-0a7b-4cc9-9499-d49950add0d0
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 99
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-10@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/de01f514-d931-47c5-9085-b4518d65b723
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 100
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-11@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/37b5d4f4-7cb9-4f68-9559-d9f0681edc81
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 100
+        - cookie: better-auth.session_token=[REDACTED]
+
+    qa-sprint04-c7d304f0-12@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+    connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → DELETE http://localhost:3000/api/admin/users/f105a457-8cfa-401f-bb95-fcbd06e6e86e
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - content-type: application/json
+        - content-length: 100
+        - cookie: better-auth.session_token=[REDACTED]
+
+        at qa-sprint04-c7d304f0-1@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-2@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-3@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-4@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-5@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-6@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-7@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-8@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-9@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-10@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-11@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at qa-sprint04-c7d304f0-12@example.test: AggregateError: apiRequestContext.delete: connect ECONNREFUSED ::1:3000
+        at D:\Project_hoangdn\memoha\tests\qa\sprint04-admin-users-feedback.spec.ts:316:34
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint04-admin-users-feedb-720cb-on-search-and-detail-drawer\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint04-admin-users-feedb-720cb-on-search-and-detail-drawer\error-context.md
+
+    Error Context: test-results\sprint04-admin-users-feedb-720cb-on-search-and-detail-drawer\error-context.md
+
+
+[2/6] tests\qa\sprint04-admin-users-feedback.spec.ts:395:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-USR-09..11: Lock/unlock revokes sessions and self-action is blocked
+[3/6] tests\qa\sprint04-admin-users-feedback.spec.ts:430:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-USR-12: Concurrent admin locks cannot leave zero active admins
+[4/6] tests\qa\sprint04-admin-users-feedback.spec.ts:500:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-FB-01..09: Sidebar modal validation, image handling, retry and success
+[5/6] tests\qa\sprint04-admin-users-feedback.spec.ts:567:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-KAN-01..09: Kanban transitions, rollback, attachment lightbox and private notes
+[6/6] tests\qa\sprint04-admin-users-feedback.spec.ts:634:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-USR-13..15: Delete modal requires matching email and reports two-phase result
+  1 failed
+    tests\qa\sprint04-admin-users-feedback.spec.ts:345:3 › Sprint-04 — Admin Users, Feedback & RBAC › S04-USR-01..08: Account list, filters, pagination, search and detail drawer 
+  5 did not run

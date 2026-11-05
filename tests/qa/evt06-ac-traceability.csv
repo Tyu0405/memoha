@@ -1,0 +1,31 @@
+ac_id,area,status,note
+AC-01.1,Bỏ banner nhắc email trên /events,PASS,
+AC-01.2,Toggle nhắc email tại /settings,PASS,message 'Đã bật/tắt nhắc lịch.'
+AC-02.1,"Card bo góc, hover -4px, shadow, 300ms",PASS,
+AC-02.2,"Click thật: link, Gỡ gắn, hoàn thành",PASS,
+AC-03.1,Stagger khi đổi lọc,PASS,
+AC-03.2,Reduced motion tắt animation,PASS,
+AC-04.1,Nút thêm sự kiện → drawer từ phải + backdrop blur,PASS,
+AC-04.2,Escape đóng drawer + hoàn nguyên focus,PASS,retest 02/11: Esc/X/backdrop đều trả focus về nút mở
+AC-04.3,/events/new trực tiếp,PASS,
+AC-05.1,Floating label khi focus,PASS,
+AC-05.2,Accordion ngày theo kiểu lặp,PASS,
+AC-05.3,"Tag người liên quan +/✓, màu, scale",PASS,
+AC-06.1,"Popup 5 loại mặc định, không sửa/xóa",PASS,badge thực tế 'Hệ thống cố định' (quan sát Low)
+AC-06.2,Thêm loại tùy chỉnh + có trong filter,PASS,
+AC-06.3,Chặn trùng case-insensitive,PASS,
+AC-06.4,Đổi tên loại đang dùng cập nhật nhãn,PASS,
+AC-06.5,Chặn xóa loại đang dùng 409,PASS,
+AC-06.6,Xóa loại rỗng,PASS,
+AC-06.7,Tenant isolation loại dịp,PASS,
+AC-07.1,Sidebar: Quà Tặng sau Sự kiện,PASS,
+AC-07.2,"Dock 375: Quà Tặng sau Sự kiện, có Cài đặt",PASS,
+AC-08.1,4 phân khu + thông tin tài khoản,PASS,
+AC-08.2,Lưu tên hiển thị áp dụng toàn hệ thống,PASS,
+AC-08.3,"Hủy sửa tên, không PATCH",PASS,
+AC-08.4,Chặn tên rỗng,PASS,
+AC-09.1,Phân quyền Gmail admin/user,PASS,nhãn literal 'Địa chỉ email gửi'; save/test 200 qua QA stub + key ephemeral; user 401/403
+AC-09.2,Zero leak credential,PASS,save/test 200 qua QA stub; API/HTML không lộ app password/ciphertext/nonce/key; không gửi mail thật
+AC-09.3,Lưu mốc nhắc 1-90 + resync,PASS,PENDING [30,7,1] + idempotent; AC-09.3b2 bảo toàn SENT/PROCESSING
+AC-09.4,Chặn mốc 0/-5/120,PASS,
+AC-10.1,4 phân khu responsive 375,PASS,

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { hash, argon2id } from "argon2";
 import sql from "mssql";
 import { databaseConfig } from "../../src/server/db/pools";
+import { withUserContext } from "../../src/server/db/tenant";
 
 const email = `browser-${randomUUID()}@example.test`;
 const gatePassword = "route gate 6";
@@ -34,12 +35,16 @@ test.afterAll(async () => {
   const db = await new sql.ConnectionPool(config).connect();
   try {
     for (const account of gateAccounts) await db.request().input("id", account.id).query("DELETE dbo.[session] WHERE userId=@id; DELETE dbo.account WHERE userId=@id; DELETE dbo.[user] WHERE id=@id");
+    const user = await db.request().input("email", email).query("SELECT id FROM dbo.[user] WHERE email=@email");
+    if (user.recordset[0]) await withUserContext(user.recordset[0].id, async tx => {
+      await tx.request().input("userId", user.recordset[0].id).query("DELETE dbo.ConsentRecords WHERE user_id=@userId; DELETE dbo.UserSettings WHERE user_id=@userId");
+    });
     await db.request().input("email", email).query("DELETE dbo.[user] WHERE email=@email");
   }
   finally { await db.close(); }
 });
 test("private routes redirect anonymous and pending-consent accounts", async ({ page }) => {
-  for (const path of ["/", "/relationships", "/catalog"]) {
+  for (const path of ["/home", "/relationships", "/catalog"]) {
     await page.goto(path);
     await expect.soft(page).toHaveURL(/\/login$/);
   }
@@ -48,7 +53,7 @@ test("private routes redirect anonymous and pending-consent accounts", async ({ 
   await page.getByLabel("Mật khẩu", { exact: true }).fill(gatePassword);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
-  for (const path of ["/", "/relationships", "/catalog"]) {
+  for (const path of ["/home", "/relationships", "/catalog"]) {
     await page.goto(path);
     await expect.soft(page).toHaveURL(/\/onboarding$/);
   }
@@ -61,13 +66,13 @@ test("catalog requires catalog-admin", async ({ page, context }) => {
     await page.getByLabel("Email", { exact: true }).fill(`${account.id}@example.test`);
     await page.getByLabel("Mật khẩu", { exact: true }).fill(gatePassword);
     await page.getByRole("button", { name: "Đăng nhập" }).click();
-    await expect(page).toHaveURL(account.role === "USER" ? /\/$/ : /\/(catalog)?$/);
+    await expect(page).toHaveURL(account.role === "USER" ? /\/home$/ : /\/catalog$/);
     await page.goto("/catalog");
-    await expect.soft(page).toHaveURL(account.role === "USER" ? /\/$/ : /\/catalog$/);
+    await expect.soft(page).toHaveURL(account.role === "USER" ? /\/home$/ : /\/catalog$/);
     if (account.role === "CATALOG_ADMIN") {
       await expect(page.getByRole("heading", { name: "Danh mục quà tặng", exact: true })).toBeVisible();
       await page.goto("/");
-      await expect.soft(page).toHaveURL(/\/catalog$/);
+      await expect.soft(page).toHaveURL(/\/$/);
     }
   }
 });
@@ -93,7 +98,11 @@ test("signup, verify, login, forgot and reset through the browser", async ({ pag
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("mật  6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel("Tôi đồng ý với Điều khoản dịch vụ").check();
+  await page.getByRole("button", { name: "Bắt đầu sử dụng Memoha" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto("/login");
   await page.getByRole("link", { name: "Quên mật khẩu?" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -107,7 +116,7 @@ test("signup, verify, login, forgot and reset through the browser", async ({ pag
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("mới  6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test("invalid reset links offer keyboard-accessible recovery", async ({ page }) => {

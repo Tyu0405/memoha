@@ -1,0 +1,63 @@
+suite,ac_id,area,test_ids,type,status,evidence
+HOME,AC-01.1,Lời chào + ngày,H-01.1,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-01.2,Fallback tên rỗng/null,H-01.2a;H-01.2b,F/B/N,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-01.3,Bốn khung giờ,H-01.3,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-01.4,Blur tên trong lời chào,H-01.4,P,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-02.1,Countdown ngày lịch VN,H-02.1,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-02.2,Năm trạng thái quà,H-02.2a-f,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-02.3,Link xem tất cả sự kiện,H-02.3,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-02.4,CTA lịch hẹn 1 người,H-02.4,F/A,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-02.5,CTA quà 1 người,H-02.5,F/A,PASS (mock),"tests/qa/home-redesign.spec.ts (mock /api/gifts có eventId); dữ liệu thật FAIL — EVT-D-01: UserGifts không có event_id, POST eventId→400; xem REPORT-EVENTS-NAV-GIFTS.md"
+HOME,AC-02.6,CTA sự kiện nhiều người,H-02.6a;H-02.6b,F/B/N,PASS (mock),"tests/qa/home-redesign.spec.ts (mock /api/gifts có eventId); dữ liệu thật FAIL — EVT-D-01: UserGifts không có event_id, POST eventId→400; xem REPORT-EVENTS-NAV-GIFTS.md"
+HOME,AC-02.7,Loading sự kiện,H-02.7,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-02.8,Empty sự kiện,H-02.8,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-02.9,Error + retry sự kiện,H-02.9,F/N,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-03.1,Cấu trúc lịch tháng,H-03.1,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-03.2,Chấm ngày có sự kiện,H-03.2,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-03.3,Chuyển tháng,H-03.3,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-03.4,Lọc theo ngày,H-03.4,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-03.5,Ngày không có sự kiện,H-03.5,F/N,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-04.1,Gợi ý warmth >30 ngày,H-04.1,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-04.2,Avatar + câu gợi ý,H-04.2,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-04.3,Ghi nhanh mở Quick Note,H-04.3,F/K,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-04.4,Empty warmth,H-04.4,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-04.5,Privacy warmth,H-04.5,P,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-05.1,Nudge có quà ORDERED,H-05.1,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-05.2,Nudge chưa liên kết quà,H-05.2,F/N,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-05.3,Nudge không có event 14 ngày,H-05.3,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-06.1,Stats thật + link,H-06.1,F/A,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-06.2,Stats số 0,H-06.2,F/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-06.3,Loading stats độc lập,H-06.3,F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-07.1,Mở Quick Note từ FAB,H-07.1,F/K,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-07.2,Gửi Quick Note thành công,H-07.2,F/A/G,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-07.3,Chặn thiếu dữ liệu,H-07.3,N/B,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-07.4,Đóng modal + trả focus,H-07.4,F/K,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-08.1,Bật Privacy Shield,H-08.1,P/F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-08.2,Tắt Privacy Shield,H-08.2,P/F,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-09.1,Desktop 2 cột,H-09.1,R,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-09.2,Mobile 1 cột + dock + FAB,H-09.2,R,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+HOME,AC-09.3,Keyboard + focus,H-09.3,K,PASS,tests/qa/home-redesign.spec.ts + home-api.spec.ts; artifacts/home-redesign-report.json; artifacts/home-rerun.log
+REL,AC-01.1,Master-Detail desktop,R-01.1,F/R,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-01.2,Chọn người cập nhật chi tiết,R-01.2,F,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-01.3,Đủ trường chi tiết,R-01.3,F,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-01.4,Mobile drill-down,R-01.4,F/R,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-02.1,Tìm không dấu/không case,R-02.1a;R-02.1b,F/B,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-02.2,Tìm theo biệt danh,R-02.2,F,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-02.3,Search empty,R-02.3,F/N,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-03.1,Mở modal nhóm,R-03.1,F/K,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-03.2,Tenant isolation UI,R-03.2,S,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-04.1,Tạo nhóm hợp lệ,R-04.1,F/A,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-04.2,Chặn tên rỗng,R-04.2,N/B,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-04.3,Chặn trùng case-insensitive,R-04.3,N/B,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-04.4,Giới hạn 64 ký tự,R-04.4,B/N,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-05.1,Rename giữ systemCode,R-05.1a-d,F/A/G,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-05.2,Chặn rename trùng,R-05.2,N/B,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-05.3,Hủy sửa tên,R-05.3,F/K,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-06.1,Xóa nhóm custom rỗng,R-06.1,F/A,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-06.2,Chặn xóa nhóm còn người,R-06.2,N/S/G,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-06.3,Xóa nhóm mặc định rỗng,R-06.3,F/G,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-07.1,Privacy danh sách/chi tiết,R-07.1,P,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-07.2,Tắt Privacy,R-07.2,P,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-08.1,Loading,R-08.1,F,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-08.2,Empty,R-08.2,F/B,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"
+REL,AC-08.3,Error + retry,R-08.3,F/N,PASS,"tests/qa/relationship-groups.spec.ts; artifacts/relgroups-retest5.log (49/49 test), artifacts/relgroups-3fixes.log"

@@ -48,11 +48,11 @@ test("dashboard mobile LCP p75 is at most 2.5 seconds over five navigations", as
   const loginResponse = page.waitForResponse(response => response.url().includes("/api/auth/sign-in/email"));
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   expect((await loginResponse).status()).toBe(200);
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
 
   const lcpSamples: number[] = [];
   for (let sample = 0; sample < 5; sample++) {
-    await page.goto("/");
+    await page.goto("/home");
     await expect(page.locator("main h1").first()).toBeVisible();
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
     const value = await page.locator("html").getAttribute("data-lcp-ms");
@@ -70,10 +70,10 @@ test("dashboard keeps section states honest and retries failed loads", async ({ 
   await page.getByLabel("Email", { exact: true }).fill(account.email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/home$/);
   await page.route("**/api/dashboard", route => route.fulfill({ status: 503, json: { message: "Unavailable" } }));
   await page.route("**/api/events", route => route.fulfill({ status: 503, json: { message: "Unavailable" } }));
-  await page.goto("/");
+  await page.goto("/home");
   const quickNote = page.getByRole("region", { name: "Ghi chú nhanh (Quick Note)" });
   const events = page.getByRole("region", { name: "Những dịp sắp tới" });
   await expect(quickNote.getByRole("alert")).toContainText("Chưa tải được người thân");
@@ -93,7 +93,7 @@ test("dashboard previews the next occurrences in date order", async ({ page }) =
   await page.getByLabel("Email", { exact: true }).fill(account.email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/home$/);
   await page.clock.setFixedTime(new Date("2026-10-28T05:00:00Z"));
   const common = { userId: account.id, eventType: "OTHER", location: null, isActive: true, participants: [], createdAt: "2026-01-01", updatedAt: "2026-01-01" };
   await page.route("**/api/events", route => route.fulfill({ json: { events: [
@@ -101,7 +101,7 @@ test("dashboard previews the next occurrences in date order", async ({ page }) =
     { ...common, eventId: "past", title: "Dịp đã qua", date: { recurrenceType: "ONE_TIME", solarDate: "2026-01-01" } },
     { ...common, eventId: "annual", title: "Sinh nhật hằng năm", date: { recurrenceType: "SOLAR_ANNUAL", solarMonth: 11, solarDay: 1 } },
   ] } }));
-  await page.goto("/");
+  await page.goto("/home");
   const events = page.getByRole("region", { name: "Những dịp sắp tới" });
   await expect(events.getByRole("listitem")).toHaveCount(2);
   await expect(events.getByRole("listitem").first()).toContainText("Sinh nhật hằng năm");

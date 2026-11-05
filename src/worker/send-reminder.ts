@@ -6,27 +6,12 @@ import { buildReminderEmail, type PreparedEmail } from "./reminder-email.ts";
 import { isServiceRemindersEnabled } from "../features/reminders/planner.ts";
 import { createWorkerPool } from "../server/db/pools.ts";
 import { withUserContext } from "../server/db/tenant.ts";
+import { createGmailTransport, isSystemSenderReady, legacyMailConfigured, readSystemMailSender } from "../server/mail/system-sender.ts";
 
 export interface SendReminderOptions {
   transport?: (email: PreparedEmail) => Promise<{ messageId?: string }>;
   baseUrl?: string;
   isRemindersEnabled?: (userId: string) => Promise<boolean>;
-}
-
-let defaultTransporter: Transporter | undefined;
-
-function getTransporter(): Transporter {
-  if (defaultTransporter) return defaultTransporter;
-  defaultTransporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "127.0.0.1",
-    port: Number(process.env.SMTP_PORT || 1025),
-    secure: process.env.SMTP_SECURE === "true",
-    auth: process.env.SMTP_USER ? {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD || "",
-    } : undefined,
-  });
-  return defaultTransporter;
 }
 
 export async function sendReminder(
@@ -57,15 +42,32 @@ export async function sendReminder(
 
   // 3. Dispatch via transport
   const sendEmail = options.transport || (async (mail: PreparedEmail) => {
-    const from = process.env.SMTP_FROM || "Memoha <no-reply@example.test>";
-    const res = await getTransporter().sendMail({
-      from,
-      to: mail.to,
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
+    const sender = await readSystemMailSender(poolOrTx);
+    if (sender && isSystemSenderReady(sender)) {
+      const transport = createGmailTransport(sender);
+      try {
+        const res = await transport.sendMail({
+          from: { name: sender.sender_name, address: sender.sender_email },
+          to: mail.to, subject: mail.subject, html: mail.html, text: mail.text,
+        });
+        return { messageId: res.messageId };
+      } finally { transport.close(); }
+    }
+    if (!legacyMailConfigured()) throw new Error("MAIL_CONFIGURATION_UNAVAILABLE");
+    const transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || "127.0.0.1",
+      port: Number(process.env.SMTP_PORT || 1025),
+      secure: process.env.SMTP_SECURE === "true",
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD || "" } : undefined,
+      logger: false, debug: false,
     });
-    return { messageId: res.messageId };
+    try {
+      const res = await transport.sendMail({
+        from: process.env.SMTP_FROM || "Memoha <no-reply@example.test>",
+        to: mail.to, subject: mail.subject, html: mail.html, text: mail.text,
+      });
+      return { messageId: res.messageId };
+    } finally { transport.close(); }
   });
 
   try {

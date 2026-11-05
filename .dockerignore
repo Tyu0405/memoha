@@ -5,6 +5,7 @@ test-results
 playwright-report
 .superpowers
 scratch
+/uploads/
 .env*
 secrets
 deploy/secrets.example

@@ -6,6 +6,7 @@ import { createWorkerPool, databaseConfig } from "../../src/server/db/pools.ts";
 import { migrate } from "../../scripts/migrate.ts";
 import { withUserContext } from "../../src/server/db/tenant.ts";
 import { createEvent } from "../../src/features/events/repository.ts";
+import { seedEventTypesForTest } from "./seed-event-types.ts";
 import { setServiceReminders } from "../../src/features/reminders/planner.ts";
 import { claimDueReminders } from "../../src/worker/claim.ts";
 import { sendReminder } from "../../src/worker/send-reminder.ts";
@@ -46,6 +47,7 @@ before(async () => {
     VALUES ('${userA}', N'Worker User', 'worker-test@example.test', 1, SYSUTCDATETIME(), SYSUTCDATETIME(), 'ACTIVE', 'USER');
   `);
 
+  await seedEventTypesForTest(userA);
   await withUserContext(userA, async tx => {
     await setServiceReminders(tx, userA, true);
     const evt = await createEvent(tx, userA, {

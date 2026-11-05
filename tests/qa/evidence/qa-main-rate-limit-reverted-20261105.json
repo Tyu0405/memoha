@@ -1,0 +1,9 @@
+{
+  "checkedAtUtc": "2026-11-05T05:24:07.282Z",
+  "databaseName": "memoha",
+  "databaseId": 8,
+  "action": "removed exact expired one-attempt QA sign-in rate-limit row created by the failed preflight",
+  "remainingMatchingRows": 0,
+  "noOtherRowsChanged": true,
+  "credentialsOrSecretsRecorded": false
+}

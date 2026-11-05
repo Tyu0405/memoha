@@ -1,0 +1,19 @@
+﻿{
+    "checkedAt":  "2026-11-05T03:42:05.6076321Z",
+    "databaseName":  "memoha_qa_sprint05_974ffb8ee3",
+    "databaseId":  9,
+    "expectedDatabase":  "memoha_qa_sprint05_974ffb8ee3",
+    "v025Applied":  true,
+    "v025Checksum":  "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5",
+    "v025SourceSha256":  "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5",
+    "v025ChecksumMatches":  true,
+    "qaAccountRows":  1,
+    "qaUserId":  "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+    "emailVerified":  true,
+    "accountStatus":  "ACTIVE",
+    "appRole":  "USER",
+    "consentRecordCount":  0,
+    "userSettingsRows":  0,
+    "activeCatalogAdminCount":  0,
+    "readOnly":  true
+}

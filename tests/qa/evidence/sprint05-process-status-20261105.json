@@ -1,0 +1,39 @@
+{
+  "checkedDate": "2026-11-05",
+  "scope": "Read-only process and artifact inspection; no DB or HTTP requests in this inspection.",
+  "qaRun": {
+    "runId": "c7d304f0",
+    "artifact": "tests/qa/evidence/sprint05-runtime-suite-non-rbac-20261105.txt",
+    "command": "npx playwright test --config tests/qa/playwright.sprint04.config.ts --grep-invert S04-RBAC",
+    "status": "completed_with_failure",
+    "exitCode": 1,
+    "testCount": 6,
+    "failed": 1,
+    "notRun": 5,
+    "failure": "S04-USR-01..08 timed out after 180 seconds waiting for the expected synthetic email text after search.",
+    "teardown": "12 synthetic-user API deletes failed with ECONNREFUSED on localhost:3000.",
+    "screenshot": "test-results/sprint04-admin-users-feedb-720cb-on-search-and-detail-drawer/test-failed-1.png",
+    "visualObservation": "Screenshot shows the query in the search field and the matching synthetic user row/email; this is partial visual evidence, not a passing test."
+  },
+  "runtimeSnapshot": {
+    "ports": {
+      "3000": "no LISTEN observed",
+      "3100": "no LISTEN observed",
+      "3443": "no LISTEN observed"
+    },
+    "standaloneNodePid": 29868,
+    "standaloneNodeCommandObserved": "D:/Project_hoangdn/memoha/.next/standalone/server.js",
+    "standaloneNodeListening": false,
+    "activePlaywrightTestRunner": false,
+    "playwrightMcpProcessesObserved": [26004, 31780, 12612, 28456, 17664, 12764, 37388],
+    "playwrightMcpProcessesTerminated": false
+  },
+  "database": {
+    "db9": "not queried during this inspection; left untouched",
+    "db8": "not queried or modified during this inspection",
+    "fixtureResidue": "Potential: teardown failed; Developer relayed a read-only count of 14 @example.test users, not independently rechecked here.",
+    "cleanupPerformed": false
+  },
+  "emailTests": "SKIPPED per user direction",
+  "signoff": false
+}

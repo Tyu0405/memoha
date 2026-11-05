@@ -23,3 +23,5 @@ services:
       - "127.0.0.1:8025:8025"
 volumes:
   sql-data:
+    # Keep any pre-existing local database volume intact when the SA password changes.
+    name: memoha-local-sql-data-v2

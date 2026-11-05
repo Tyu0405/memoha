@@ -15,6 +15,8 @@ import {
   listEventCompletions,
 } from "../../src/features/events/repository.ts";
 import { getTimeline } from "../../src/features/timeline/query.ts";
+import { deleteEventType, listEventTypes, renameEventType } from "../../src/features/events/event-types.ts";
+import { seedEventTypesForTest } from "./seed-event-types.ts";
 
 const database = `memoha_events_test_${randomUUID().replaceAll("-", "")}`;
 const testUrl = new URL(process.env.TEST_DATABASE_URL!);
@@ -49,6 +51,8 @@ before(async () => {
       ('${userA}', N'User A', 'usera-events@example.test', 1, SYSUTCDATETIME(), SYSUTCDATETIME(), 'ACTIVE', 'USER'),
       ('${userB}', N'User B', 'userb-events@example.test', 1, SYSUTCDATETIME(), SYSUTCDATETIME(), 'ACTIVE', 'USER');
   `);
+  await seedEventTypesForTest(userA);
+  await seedEventTypesForTest(userB);
 
   relativeA1Id = (await withUserContext(userA, async tx => {
     return (await createRelative(tx, userA, { fullName: "Mẹ", relationshipGroup: "Gia đình" })).relativeId;
@@ -152,4 +156,22 @@ test("completeOccurrence records completion without modifying last_contact_at an
     assert.equal(eventItem.source, "EVENT");
     assert.equal(eventItem.type, "BIRTHDAY");
   });
+});
+
+test("starter types are tenant-owned, rename updates event snapshots, and used types cannot be deleted", async () => {
+  const beforeA = await withUserContext(userA, tx => listEventTypes(tx, userA));
+  const beforeB = await withUserContext(userB, tx => listEventTypes(tx, userB));
+  assert.equal(beforeA.filter(type => type.isStarter).length, 5);
+  assert.equal(beforeB.filter(type => type.isStarter).length, 5);
+  const birthday = beforeA.find(type => type.seedCode === "BIRTHDAY")!;
+  assert.ok(birthday.usedEventsCount > 0);
+  await assert.rejects(withUserContext(userA, tx => deleteEventType(tx, userA, birthday.id)), (error: any) => error.code === "EVENT_TYPE_IN_USE");
+  await withUserContext(userA, tx => renameEventType(tx, userA, birthday.id, "Ngày sinh"));
+  const snapshots = await withUserContext(userA, tx => tx.request().input("id", sql.UniqueIdentifier, birthday.id)
+    .query<{ event_type: string }>("SELECT event_type FROM dbo.SchedulesEvents WHERE event_type_id=@id"));
+  assert.ok(snapshots.recordset.every(row => row.event_type === "Ngày sinh"));
+  assert.equal((await withUserContext(userB, tx => listEventTypes(tx, userB))).find(type => type.seedCode === "BIRTHDAY")?.name, "Sinh nhật");
+  const empty = beforeA.find(type => type.seedCode === "MEETING")!;
+  await withUserContext(userA, tx => deleteEventType(tx, userA, empty.id));
+  assert.equal((await withUserContext(userA, tx => listEventTypes(tx, userA))).some(type => type.id === empty.id), false);
 });

@@ -11,7 +11,13 @@ const envFile = join(work, ".env.production");
 const callLog = join(work, "calls.log");
 const previous = `registry.example/memoha@sha256:${"a".repeat(64)}`;
 const next = `registry.example/memoha@sha256:${"b".repeat(64)}`;
-const bashPath = (path: string) => path.replace(/^([A-Za-z]):\\/, (_, drive) => `/mnt/${drive.toLowerCase()}/`).replaceAll("\\", "/");
+const bashIsMsys = process.platform === "win32" && /^(MINGW|MSYS)/.test(spawnSync("bash", ["-lc", "uname -s"], { encoding: "utf8" }).stdout ?? "");
+const bashPath = (path: string) => {
+  const slashes = path.replaceAll("\\", "/");
+  return slashes.replace(/^([A-Za-z]):\//, (_, drive: string) =>
+    bashIsMsys ? `/${drive.toLowerCase()}/` : `/mnt/${drive.toLowerCase()}/`,
+  );
+};
 
 before(async () => {
   await import("node:fs/promises").then(({ mkdir }) => mkdir(bin));

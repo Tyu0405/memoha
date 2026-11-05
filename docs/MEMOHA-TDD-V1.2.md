@@ -7,7 +7,7 @@
 | Mã tài liệu | MEMOHA-TDD-V1.2 |
 | Phiên bản | 1.2 — Nền local và quyết định lịch/nhắc/thẻ MVP |
 | Ngày | 27-10-2026 |
-| Trạng thái | Dự thảo kỹ thuật, cần chốt các cổng trước beta tại mục 12 |
+| Trạng thái | Tài liệu thiết kế; hiện trạng triển khai và bằng chứng local cập nhật 01-11-2026 tại mục 14; các cổng beta tại mục 12 vẫn mở |
 | Nguồn yêu cầu | [MEMOHA-SRS-V3.7.md](./MEMOHA-SRS-V3.7.md) |
 | Tài liệu cũ | TDD v3.0 chỉ dùng để đối chiếu; tài liệu này thay thế thiết kế kỹ thuật cũ khi được duyệt |
 
@@ -72,26 +72,26 @@ flowchart LR
 | Email provider | Xác minh email, reset password, thông báo bảo mật và nhắc dịch vụ | Chỉ nhận email đích và nội dung tối thiểu; không nhận ghi chú, thẻ TABOO, ID hồ sơ hay dữ liệu gợi ý affiliate. |
 | S3 backup | Lưu bản backup SQL mã hóa, không công khai | Bucket Block Public Access, mã hóa, IAM role giới hạn theo bucket/prefix, retention theo chính sách đã công bố. |
 
-Ứng dụng và worker là hai service Compose dùng chung image nhưng chạy entrypoint khác nhau. Có thể thêm replica web sau này; worker cần cơ chế claim hàng đợi nguyên tử để không xử lý cùng một công việc đồng thời. Export JSON/CSV chạy dưới phiên chủ tài khoản và stream theo giới hạn dữ liệu beta. Yêu cầu xóa khóa tài khoản ngay rồi xóa dữ liệu bằng transaction có context của chính user; chỉ chuyển các tác vụ này sang worker nếu dữ liệu lớn khiến xử lý đồng bộ không còn phù hợp.
+Ứng dụng và worker là hai service Compose dùng chung image nhưng chạy entrypoint khác nhau. Có thể thêm replica web sau này; worker cần cơ chế claim hàng đợi nguyên tử để không xử lý cùng một công việc đồng thời. Export JSON/CSV chạy dưới phiên chủ tài khoản; code hiện gom tối đa 10 MB trước khi trả response stream. Yêu cầu xóa khóa tài khoản ngay rồi xóa dữ liệu bằng transaction có context của chính user; chỉ chuyển các tác vụ này sang worker nếu dữ liệu lớn khiến xử lý đồng bộ không còn phù hợp.
 
 ### 2.2. Luồng chính
 
 #### Đăng ký và đăng nhập
 
-1. Người dùng nhập email, mật khẩu 6–64 ký tự, khai báo đủ 16 tuổi và chọn các đồng ý cần thiết. Đường Google cũng phải dẫn qua cùng bước tuổi/consent trước khi dùng dữ liệu CRM.
+1. Luồng email hiện nhận email, mật khẩu 6–64 ký tự và xác nhận đủ 16 tuổi trước khi đăng ký. Các đồng ý bắt buộc được thu ở `/onboarding` sau khi xác minh email. Luồng Google cùng cổng tuổi/consent là thiết kế đích, chưa được xác minh để mở beta (G-08).
 2. Better Auth tạo tài khoản email ở trạng thái chưa xác minh, hash mật khẩu bằng Argon2id tùy chỉnh và gọi callback gửi email xác minh qua SMTP đã cấu hình. `autoSignIn=false`; không phát phiên sử dụng CRM trước khi xác minh email.
 3. Tài khoản khai báo dưới 16 tuổi bị từ chối. Nếu tuổi hoặc đồng ý bắt buộc chưa hoàn tất, đặt trạng thái PENDING_CONSENT và chặn mọi Route Handler/Server Action CRM qua `requireUser()` dù phiên Better Auth đã tồn tại.
 4. Khi xác minh email và hoàn tất bước tuổi/đồng ý, trạng thái chuyển ACTIVE. Tài khoản Google chỉ được dùng email verified do provider xác nhận; không xin scope Gmail.
-5. Đặt `account.accountLinking.disableImplicitLinking=true` và `socialProviders.google.requireEmailVerification=true`. Cùng email nhưng Google chưa liên kết phải trả `account_not_linked`; liên kết chủ động cần phiên hiện hành và xác thực lại ở ứng dụng.
+5. Đã đặt `account.accountLinking.disableImplicitLinking=true`. Yêu cầu email Google đã xác minh, xử lý `account_not_linked` và liên kết chủ động còn phải kiểm thử với Google OAuth thật ở G-08; cấu hình hiện chưa đặt `socialProviders.google.requireEmailVerification`.
 6. Phiên lưu trong bảng Better Auth `session`, cookie HttpOnly/Secure production/SameSite=Lax. Mỗi request CRM đọc phiên từ DB và kiểm tra account_status ACTIVE; tắt session cookie cache để việc reset/xóa tài khoản có hiệu lực ngay.
 
-Cổng tuổi phải nằm ở server: bước trước đăng ký cấp xác nhận tuổi ≥16 có chữ ký và thời hạn ngắn; `user.validateUserInfo` của Better Auth kiểm tra xác nhận này trước hành động `create-user` cho cả email lẫn Google. Không chỉ ẩn nút đăng ký trên UI. Sau khi tài khoản được tạo, lưu bằng chứng tối thiểu và hoàn tất consent trong onboarding; `requireUser()` tiếp tục chặn CRM tới khi ACTIVE. Cách xác minh tuổi thực tế phải qua G-01.
+Cổng tuổi phải nằm ở server: bước trước đăng ký cấp xác nhận tuổi ≥16 có chữ ký và thời hạn ngắn. Hiện `hooks.before` kiểm tra xác nhận này cho `/sign-up/email`; đường Google chưa có kiểm tra tương đương. Sau khi tài khoản được tạo, consent hoàn tất trong onboarding; `requireUser()` tiếp tục chặn CRM tới khi ACTIVE. Cách xác minh tuổi thực tế phải qua G-01 và đường Google qua G-08.
 
 #### Quên và đặt lại mật khẩu
 
 1. Form nhận email nhưng phản hồi luôn giống nhau, bất kể email có tài khoản hay không.
 2. Với tài khoản password, Better Auth tạo token reset một lần, TTL 30 phút; cấu hình `verification.storeIdentifier='hashed'`, callback gửi link HTTPS từ domain cấu hình qua SMTP đã cấu hình.
-3. Với tài khoản chỉ dùng Google, gửi hướng dẫn đăng nhập Google nếu địa chỉ đó thuộc tài khoản; không tạo password token. Không để phản hồi trên giao diện tiết lộ loại tài khoản.
+3. Với tài khoản chỉ dùng Google, callback hiện bỏ token reset và không gửi email; giao diện vẫn trả thông điệp chung. Việc gửi hướng dẫn đăng nhập Google, nếu cần, chưa được triển khai.
 4. Bật `revokeSessionsOnPasswordReset=true` để Better Auth thu hồi toàn bộ phiên khi reset. Kiểm thử token hết hạn/đã dùng và phiên cũ sau reset trên SQL Server; người dùng phải đăng nhập lại.
 5. Gửi thông báo bảo mật qua callback SMTP. Không ghi token/mật khẩu vào log hoặc email.
 
@@ -267,16 +267,16 @@ Các endpoint dưới đây là ranh giới logic; có thể dùng Route Handler
 |---|---|---|
 | Auth | `/api/auth/*` của Better Auth; trang onboarding tuổi/consent của Memoha | Route auth dùng Better Auth; `requireUser()` chặn CRM trước ACTIVE. Phản hồi reset chung, token một lần; URL email lấy từ cấu hình domain. Không dựng lại bốn endpoint đăng ký/xác minh/quên/reset riêng khi thư viện đã cung cấp. |
 | Hồ sơ | GET/POST /api/relatives; GET/PATCH/DELETE /api/relatives/{id} | Lấy owner từ session; TABOO không trả vào log/analytics; kiểm tra kích thước text. |
-| Tags | POST/DELETE /api/relatives/{id}/tags | Chỉ LIKE/TABOO; exact text; mọi thao tác kiểm tra hồ sơ cùng owner. |
+| Tags | GET/POST `/api/relatives/{id}/tags`; DELETE `/api/relatives/{id}/tags/{tagId}` | Chỉ LIKE/TABOO; exact text; mọi thao tác kiểm tra hồ sơ cùng owner. |
 | Quick Note | POST /api/interactions | Transaction tạo note + cập nhật last_contact_at; event tương lai không được tính là tương tác. |
-| Events | CRUD /api/events và participants | Cho 0..n participant; composite ownership; ngày âm có cờ tháng nhuận; validate recurrence. |
+| Events | GET/POST `/api/events`; GET `/api/events/{id}`; POST `/api/events/{id}/complete` | Hiện tạo, xem và hoàn tất occurrence; chưa có PATCH/DELETE event. Cho 0..n participant khi tạo; composite ownership, ngày âm có cờ tháng nhuận và validate recurrence. |
 | Timeline | GET /api/timeline?relativeId=... | Owner-filter; phân trang theo occurred_at; không tải toàn bộ lịch sử không giới hạn. |
-| Reminders/settings | PATCH /api/settings/reminders; GET /api/reminders | Mặc định tắt; mốc 14/7/1; hiển thị trạng thái delivery. |
-| Quà cá nhân | CRUD /api/gifts | relative_id bắt buộc; status enum; không nhận budget/cost từ payload. |
-| Catalog | CRUD /api/admin/catalog-gifts | Chỉ CATALOG_ADMIN; dùng app_catalog connection; affiliate HTTPS host allowlist; click_count không cho chỉnh qua form thông thường. |
+| Reminders/settings | GET/POST `/api/settings/reminders`; GET `/api/reminders` | Mặc định tắt; mốc 14/7/1; hiển thị trạng thái delivery. |
+| Quà cá nhân | GET/POST `/api/gifts`; PATCH `/api/gifts/{id}` | Hiện tạo, xem và chuyển trạng thái; chưa có DELETE hoặc sửa đầy đủ kế hoạch quà. relative_id bắt buộc; không nhận budget/cost từ payload. |
+| Catalog | GET/POST `/api/admin/catalog-gifts`; PATCH `/api/admin/catalog-gifts/{id}` | Chỉ CATALOG_ADMIN; dùng app_catalog connection; có thể ẩn bằng PATCH, chưa có DELETE; affiliate HTTPS host allowlist; click_count không cho chỉnh qua form thông thường. |
 | Gợi ý | GET /api/relatives/{id}/gift-recommendations | Consent-aware; filter TABOO bắt buộc trước fallback; không gửi dữ liệu hồ sơ ra ngoài. |
 | Click affiliate | GET /go/{catalog_item_id} | Chỉ redirect sản phẩm active từ DB; tăng tổng click nguyên tử; không nhận URL tùy ý từ query. |
-| Export/delete | POST /api/account/export; POST /api/account/delete | Chỉ owner; export stream JSON/CSV có giới hạn; download không public; deletion chặn account ngay và chỉ báo hoàn tất sau khi transaction xóa thành công. |
+| Export/delete | GET `/api/account/export?format=json|csv`; POST `/api/account/delete` | Chỉ owner; export JSON/CSV có giới hạn 10 MB, CSV cần `table` hợp lệ; download không public; deletion chặn account ngay và chỉ báo hoàn tất sau khi transaction xóa thành công. |
 
 Không trả lỗi SQL, stack trace, token hoặc email tồn tại ra client. Mọi input URL được parse thành URL, bắt buộc HTTPS và host thuộc allowlist của platform đã cấu hình; chặn javascript:, data:, protocol-relative URL và host giả bằng suffix.
 
@@ -334,7 +334,7 @@ Không chọn EC2 Graviton/ARM nếu giữ SQL Server Linux container: Microsoft
 - `docker compose --env-file .env.local -f compose.local.yml up -d db mailpit`; đợi DB healthy. SQL chỉ publish loopback `127.0.0.1:14333`, Mailpit SMTP 1025/UI 8025. Developer chỉ dùng local.
 - Tạo database `memoha` trống một lần bằng SQL login local trước `npm run db:migrate`; runner không tạo database và không cần quyền server-level CREATE DATABASE ở production.
 - `npm run test:db -- tests/db/migrations.test.ts` tạo/drop database `memoha_test_<uuid>` riêng; TEST_DATABASE_URL phải là loopback và login test cần CREATE DATABASE. Không trỏ test vào production.
-- `npm run typecheck`, `npm run build`, `npm run dev`; trang chủ trống tại localhost:3000. T-SQL trong mỗi file migration là một batch, không chứa chỉ thị client `GO`.
+- `npm run typecheck`, `npm run build`, `npm run dev`; trang chủ `/` hiện là landing công khai tại `http://localhost:3000`. Dùng đúng hostname `localhost` cho đăng ký local vì Better Auth kiểm tra Origin theo `BETTER_AUTH_URL`. T-SQL trong mỗi file migration là một batch, không chứa chỉ thị client `GO`.
 - Local hiện dùng SA cho bootstrap/test; trước các luồng auth/CRM phải tạo và dùng các identity/pool tách quyền ở mục 5.4, không dùng cấu hình SA này cho beta.
 
 ### 9.2. Quy trình release
@@ -417,7 +417,51 @@ Không chọn EC2 Graviton/ARM nếu giữ SQL Server Linux container: Microsoft
 
 ---
 
-## 14. Tài liệu tham chiếu
+## 14. Hiện trạng triển khai và xác minh local (01-11-2026)
+
+Mục 1–13 gồm cả thiết kế đích; bảng dưới đây phân biệt code đang có, kết quả chạy hôm nay và kết quả lịch sử chưa chạy lại. SRS v3.7 và các gate ở mục 12 vẫn là chuẩn phạm vi/phát hành. Working tree có thay đổi chưa commit, vì vậy kết quả chỉ áp dụng cho checkout local hiện tại.
+
+### 14.1. Các phần đã triển khai
+
+| Khu vực | Hiện trạng |
+|---|---|
+| Nền ứng dụng | Next.js 16 App Router + TypeScript, landing công khai `/`, web chạy qua `npm run dev`; `compose.local.yml` chỉ khai báo SQL Server Developer và Mailpit, không có service web. Migration T-SQL có phiên bản và mã provision identity/quyền DB. |
+| Tài khoản | Better Auth có luồng email/mật khẩu, xác minh email, quên/đặt lại mật khẩu, onboarding tuổi/đồng ý và phân quyền user/admin. Mật khẩu tối thiểu 6 ký tự. Local signup cần truy cập `http://localhost:3000` để Origin khớp cấu hình; Google OAuth thật và cổng tuổi cho Google chưa xác minh (G-08). Production signup mặc định đóng, chỉ mở khi `PUBLIC_SIGNUP_ENABLED=true`. |
+| Dữ liệu cá nhân | Hồ sơ quan hệ, tag LIKE/TABOO, ghi chú tương tác, sự kiện/thành viên, lịch âm/dương, dashboard và timeline; truy vấn giới hạn theo chủ tài khoản, SQL RLS/context và kiểm tra quyền ứng dụng. |
+| Nhắc lịch | Reminder delivery có trạng thái và worker. Test tích hợp SMTP → Mailpit từng đạt ở local; không đạt trong lần chạy 01-11 do Mailpit không kết nối được. |
+| Quà tặng | Quà riêng tư theo tài khoản, danh mục nhập thủ công cho admin, gợi ý có xét consent và loại TABOO, redirect affiliate từ catalog active và đếm click tổng hợp. Chưa có catalog thật vì cần affiliate URL hợp lệ. |
+| Quyền riêng tư | Quick Blur, lựa chọn consent, xuất JSON/CSV, yêu cầu xóa tài khoản và cơ chế retry purge đã có trong app. Quick Blur chỉ che giao diện client, không phải mã hóa dữ liệu. |
+| Giao diện | Landing công khai tại `/`; app sau đăng nhập tại `/home`; màn hình user/admin theo hướng Editorial Garden, responsive, có reduced-motion và trạng thái Quick Blur được áp dụng khi render shell. |
+
+### 14.2. Môi trường local và dữ liệu demo
+
+- `compose.local.yml` cấu hình SQL Server 2022 Developer trên `127.0.0.1:14333`, Mailpit SMTP `127.0.0.1:1025` và UI `127.0.0.1:8025`. Ngày 01-11 Docker Engine không truy cập được từ shell, UI Mailpit không kết nối được; không khẳng định các container đang chạy. `/api/health` trả 200 `{"status":"ok"}` và route này thực hiện `SELECT 1` với cả auth/CRM DB đã cấu hình; kết quả đó không chứng minh trạng thái Compose hay Mailpit.
+- Dev server hiện phục vụ tại `http://localhost:3000`. Dùng `npm run dev` cho HTTP local; địa chỉ `127.0.0.1:3000` đã bị Better Auth từ chối khi đăng ký vì Origin không khớp. Standalone production yêu cầu HTTPS theo cấu hình auth.
+- Lần ghi nhận 29-10, tài khoản demo `user@example.test` có 4 hồ sơ quan hệ, 8 tag, 4 ghi chú, 3 sự kiện và 3 quà. Chưa đối chiếu lại số lượng/tình trạng tài khoản trên DB hiện tại; không dùng dữ liệu này ngoài local/test. Tài liệu không ghi mật khẩu hoặc secret.
+- Danh mục quà admin chưa được seed vì chưa có affiliate URL thật; không tạo link giả để mô phỏng chuyển tiếp ra sàn.
+- Compose local đọc secret từ `.env.local` qua `--env-file`; file này phải được giữ ngoài Git. Volume SQL cũ được giữ lại; volume mới được dùng do mật khẩu SA không tự đổi trên data directory đã khởi tạo.
+
+### 14.3. Bằng chứng kiểm thử gần nhất
+
+| Kiểm tra | Kết quả | Phạm vi / giới hạn |
+|---|---|---|
+| Build production | `npm run build` exit 0; bước `Generating static pages` hoàn tất 32/32 | Build của checkout local hiện tại; không phải bằng chứng deploy production. |
+| TypeScript | `npm run typecheck` exit 0 | Chạy lại ngày 01-11 trên checkout hiện tại. |
+| DB/unit/ops | `npm run test:db`: 103 PASS, 6 FAIL, exit 1 | 5 lỗi `ECONNREFUSED 127.0.0.1:8025` vì Mailpit vắng; 1 lỗi auth `UNAUTHORIZED` chưa phân lập nguyên nhân. Kết quả 109/109 PASS trước đây là lịch sử, không còn là kết quả hiện tại. |
+| Playwright E2E | 2/2 PASS cho trang auth công khai (reset-link recovery, responsive/focus/reduced-motion) | Chạy với dev server hiện tại ở `localhost:3000`; chưa chạy lại toàn bộ E2E sau thay đổi và khi Mailpit vắng. Lịch sử 27/27 PASS không thay thế lần kiểm thử mới. |
+| HTTP smoke | `/`, `/login`, `/signup`, `/forgot-password`, `/reset-password` và `/api/health` trả 200; tám route riêng tư/admin trả 307 tới `/login` khi chưa có phiên | Chỉ xác nhận rendering công khai, guard ẩn danh và kết nối auth/CRM DB qua health; chưa xác nhận chức năng sau đăng nhập hoặc dữ liệu thật. |
+| UI responsive | E2E auth ở 360px và 1440px PASS | Chưa rà lại toàn bộ landing, màn user/admin ở 320/390/768/1440px trên checkout hiện tại. |
+| Email và dữ liệu demo | Mailpit UI hiện không truy cập được; số lượng demo chưa kiểm tra lại | Không xác nhận email nhận được, trạng thái `SENT`, số bản ghi demo hoặc deliverability production trong lần này. |
+| Beta gate | `npm run beta:check` exit 1, báo G-01…G-08 còn mở | Đây là chặn phát hành có chủ đích, không phải lỗi build. |
+
+### 14.4. Việc còn mở trước beta
+
+- Hoàn tất các gate G-01…G-08 tại mục 12; đặc biệt rà soát pháp lý/privacy cho beta 16+, xác minh production email, SQL edition/host, RLS `SESSION_CONTEXT`, lịch âm, affiliate và diễn tập backup/restore trên môi trường đích.
+- Khôi phục Mailpit, phân lập lỗi auth `UNAUTHORIZED`, chạy lại `npm run test:db` đến khi PASS; sau đó chạy full Playwright E2E và rà trực quan các màn user/admin bằng dữ liệu demo. Build/typecheck đã PASS ngày 01-11.
+- Cấu hình catalog bằng link affiliate hợp lệ, disclosure và allowlist; xác nhận privacy policy/terms, retention, contact và các subprocessors trước khi mở đăng ký công khai.
+- Không xem trạng thái local khỏe mạnh, test Mailpit hoặc test pass là bằng chứng đã sẵn sàng vận hành public beta/AWS production.
+
+## 15. Tài liệu tham chiếu
 
 - [Memoha SRS v3.7](./MEMOHA-SRS-V3.7.md)
 - [Next.js Support Policy](https://nextjs.org/support-policy) — Next.js 16 Active LTS tại thời điểm lập tài liệu.

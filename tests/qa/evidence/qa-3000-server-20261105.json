@@ -1,0 +1,45 @@
+﻿{
+    "checkedAtUtc":  "2026-11-05T04:51:11.6519551Z",
+    "server":  {
+                   "commandLine":  "node .next/standalone/server.js",
+                   "host":  "127.0.0.1",
+                   "pid":  28728,
+                   "buildId":  "rBL0XRbhMewk1JtvzBiw5",
+                   "port":  3000,
+                   "singleMemohaWebInstance":  true
+               },
+    "http":  {
+                 "signupStatus":  200,
+                 "previousBuildAssetStatus":  404,
+                 "currentBuildAssetStatus":  200,
+                 "healthBody":  "{\"status\":\"ok\"}",
+                 "healthStatus":  200
+             },
+    "database":  {
+                     "v025ChecksumMatches":  true,
+                     "evidencePath":  "tests/qa/evidence/qa-db-recreated-identity-20261105.json",
+                     "fixtureUserId":  "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+                     "userCounts":  {
+                                        "total":  1,
+                                        "testDomain":  1,
+                                        "nonTestDomain":  0
+                                    },
+                     "fixtureConsentRecords":  0,
+                     "name":  "memoha_qa_sprint05_974ffb8ee3",
+                     "fixtureAccountStatus":  "PENDING_CONSENT",
+                     "preservedMemohaDatabaseId":  8,
+                     "databaseId":  9,
+                     "v025Applied":  true,
+                     "appConnectionsAllTargetQaDb":  true,
+                     "fixtureRole":  "CATALOG_ADMIN"
+                 },
+    "uiSourceChecks":  {
+                           "relationshipNavigationLabel":  "Mối quan hệ",
+                           "mobileSettingsItemPresent":  false,
+                           "homeRelationshipLabel":  "Mối quan hệ",
+                           "catalogRelationshipGroupLabel":  "Người thương (data/category value intentionally retained)"
+                       },
+    "emailTests":  "SKIPPED by user direction",
+    "authenticatedUiAndMutationQa":  "Not run; QA session requires authenticated verification and is outside this read-only deployment evidence",
+    "credentialsOrSecretsRecorded":  false
+}

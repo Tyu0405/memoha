@@ -1,0 +1,89 @@
+{
+  "checkedAtUtc": "2026-11-05T10:27:06.739Z",
+  "database": {
+    "name": "memoha",
+    "id": 8
+  },
+  "connections": {
+    "AUTH_DATABASE_URL": {
+      "databaseName": "memoha",
+      "databaseId": 8
+    },
+    "CRM_DATABASE_URL": {
+      "databaseName": "memoha",
+      "databaseId": 8
+    },
+    "WORKER_DATABASE_URL": {
+      "databaseName": "memoha",
+      "databaseId": 8
+    },
+    "CATALOG_DATABASE_URL": {
+      "databaseName": "memoha",
+      "databaseId": 8
+    },
+    "MIGRATION_DATABASE_URL": {
+      "databaseName": "memoha",
+      "databaseId": 8
+    }
+  },
+  "migrations": {
+    "024": {
+      "checksumMatches": null,
+      "checksum": "010c6b226c59c240d734db94f2cb936af19dfdf7a81ebc3ba827e63b1064250f"
+    },
+    "025": {
+      "checksumMatches": true,
+      "checksum": "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5"
+    },
+    "026": {
+      "checksumMatches": true,
+      "checksum": "d6cac7186767d8d672d9fa60c312e21cd895bc12fcb507906cbb0cf6f6c247fd"
+    }
+  },
+  "tables": [
+    "DateJourneys",
+    "DateMediaCleanup",
+    "JourneyStopGifts",
+    "JourneyStopMedia",
+    "JourneyStopParticipants",
+    "JourneyStops"
+  ],
+  "predicates": [
+    {
+      "name": "DateJourneys",
+      "predicateCount": 3
+    },
+    {
+      "name": "JourneyStopGifts",
+      "predicateCount": 3
+    },
+    {
+      "name": "JourneyStopMedia",
+      "predicateCount": 3
+    },
+    {
+      "name": "JourneyStopParticipants",
+      "predicateCount": 3
+    },
+    {
+      "name": "JourneyStops",
+      "predicateCount": 3
+    }
+  ],
+  "procedures": [
+    "ClaimDateMediaCleanup",
+    "CompleteDateMediaCleanup",
+    "DeleteRelative",
+    "EnqueueDateMediaCleanup",
+    "ExpireStagedDateMedia",
+    "PurgeUserAccount"
+  ],
+  "triggers": [
+    "TR_JourneyGifts_TouchJourney",
+    "TR_JourneyMedia_TouchJourney",
+    "TR_JourneyParticipants_TouchJourney",
+    "TR_JourneyStops_TouchJourney"
+  ],
+  "tenantPolicyEnabled": true,
+  "verified": true
+}

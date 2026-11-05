@@ -3,8 +3,22 @@ import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 
 const compose = JSON.parse(execFileSync("docker", [
-  "compose", "-f", "compose.prod.yml", "--env-file", ".env.production.example", "config", "--format", "json",
-], { encoding: "utf8" }));
+  "compose", "-f", "compose.prod.yml", "config", "--format", "json",
+], {
+  encoding: "utf8",
+  env: {
+    ...process.env,
+    COMPOSE_DISABLE_ENV_FILE: "1",
+    SQLSERVER_IMAGE: "mcr.microsoft.com/mssql/server:2022-latest",
+    MEMOHA_IMAGE: `registry.example.test/memoha@sha256:${"a".repeat(64)}`,
+    DATA_DIR: "./scratch/compose-test-data",
+    SECRETS_DIR: "./scratch/compose-test-secrets",
+    DOMAIN: "memoha.example.test",
+    SMTP_HOST: "mail.example.test",
+    SMTP_FROM: "Memoha QA <noreply@example.test>",
+    CATALOG_ALLOWED_HOSTS: "catalog.example.test",
+  },
+}));
 const { validateCompose } = await import("../../scripts/check-compose.mjs");
 
 test("production publishes only TLS proxy ports and keeps SQL and app services private", () => {
@@ -23,6 +37,16 @@ test("production publishes only TLS proxy ports and keeps SQL and app services p
   const mixedImages = structuredClone(compose);
   mixedImages.services.worker.image = "registry.example.com/memoha@sha256:" + "a".repeat(64);
   assert.ok(validateCompose(mixedImages).some((error: string) => /same immutable image digest/i.test(error)));
+});
+
+test("web and worker share the persistent upload root", () => {
+  for (const name of ["web", "worker"]) {
+    const uploads = compose.services[name].volumes.find((volume: { target: string }) => volume.target === "/app/uploads");
+    assert.ok(uploads, `${name} must mount /app/uploads`);
+    assert.equal(uploads.type, "volume");
+    assert.equal(uploads.source, "uploads-data");
+  }
+  assert.ok(compose.volumes["uploads-data"], "uploads-data must be a declared persistent volume");
 });
 
 test("production credentials come from secret files, not plain service environment", () => {

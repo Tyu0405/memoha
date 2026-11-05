@@ -49,7 +49,7 @@ export async function addTag(
   const relCheck = await tx.request()
     .input("userId", userId)
     .input("relativeId", relativeId)
-    .query("SELECT 1 FROM dbo.Relatives WHERE relative_id = @relativeId AND user_id = @userId");
+    .query("SELECT 1 FROM dbo.Relatives WITH (UPDLOCK,HOLDLOCK) WHERE relative_id = @relativeId AND user_id = @userId AND is_hidden = 0");
 
   if (!relCheck.recordset.length) {
     throw new Error("Không tìm thấy người thân hoặc không có quyền thao tác.");

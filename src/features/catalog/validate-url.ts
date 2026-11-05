@@ -13,6 +13,7 @@ export function validateAffiliateUrl(raw: string, allowedHosts: readonly string[
 
 export function validateImageUrl(raw: string | null | undefined): string | null {
   if (!raw?.trim()) return null;
+  if (/^\/api\/uploads\/catalog\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/i.test(raw)) return raw;
   let url: URL;
   try { url = new URL(raw); } catch { throw new Error("Địa chỉ ảnh không hợp lệ."); }
   if (url.protocol !== "https:" || url.username || url.password) throw new Error("Ảnh chỉ nhận liên kết HTTPS.");

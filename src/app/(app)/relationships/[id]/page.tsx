@@ -119,7 +119,7 @@ export default function RelativeDetailPage() {
   const tabooTags = tags.filter(t => t.tagType === "TABOO");
 
   return (
-    <main className="garden-home relationship-page relationship-profile">
+    <div className="garden-home relationship-page relationship-profile">
       <nav>
         <Link href="/relationships">
           ← Danh sách người thân
@@ -254,6 +254,6 @@ export default function RelativeDetailPage() {
           </Link>
         </footer>
       </article>
-    </main>
+    </div>
   );
 }

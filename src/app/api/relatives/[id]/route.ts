@@ -5,6 +5,7 @@ import {
   updateRelativeService,
   deleteRelativeService,
 } from "../../../../features/relationships/service.ts";
+import { assertGiftWritesOpen } from "../../../../features/gifts/write-gate.ts";
 
 export async function GET(
   request: Request,
@@ -49,12 +50,13 @@ export async function DELETE(
 ) {
   try {
     const actor = await requireUser(request.headers);
+    assertGiftWritesOpen();
     const { id } = await params;
     const deleted = await deleteRelativeService(actor.userId, id);
     if (!deleted) {
       return NextResponse.json({ message: "Không tìm thấy người thân để xóa." }, { status: 404 });
     }
-    return NextResponse.json({ message: "Đã xóa người thân thành công." });
+    return NextResponse.json({ status: deleted, message: deleted === "HIDDEN" ? "Đã ẩn người thân; lịch sử quà vẫn được lưu trong tài khoản." : "Đã xóa người thân thành công." });
   } catch (err: any) {
     const status = err.statusCode || 500;
     return NextResponse.json({ message: err.message || "Lỗi xóa người thân." }, { status });

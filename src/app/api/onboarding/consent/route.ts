@@ -36,6 +36,30 @@ export async function POST(request: Request) {
             INSERT INTO dbo.UserSettings (user_id, service_reminders_enabled, affiliate_personalization_enabled, affiliate_email_enabled)
             VALUES (@userId, 0, 0, 0);
           END
+
+          -- Seed canonical 4 groups if user has never been seeded
+          IF NOT EXISTS (SELECT 1 FROM dbo.RelationshipGroups WHERE user_id=@userId)
+          BEGIN
+            INSERT INTO dbo.RelationshipGroups (group_id, user_id, name, system_code)
+            VALUES
+              (NEWID(), @userId, N'Gia đình', 'FAMILY'),
+              (NEWID(), @userId, N'Người thương', 'ROMANTIC'),
+              (NEWID(), @userId, N'Bạn thân', 'CLOSE_FRIEND'),
+              (NEWID(), @userId, N'Bạn bè', 'ACQUAINTANCE');
+          END
+
+          IF @status='GRANTED' AND @purpose IN ('TERMS_AND_PRIVACY','MANDATORY_TERMS')
+            AND NOT EXISTS (SELECT 1 FROM dbo.UserEventTypeSeedState WITH (UPDLOCK,HOLDLOCK) WHERE user_id=@userId)
+          BEGIN
+            INSERT dbo.UserEventTypeSeedState(user_id) VALUES(@userId);
+            INSERT dbo.UserEventTypes(user_id,display_name,normalized_name,seed_code)
+            VALUES
+              (@userId,N'Sinh nhật',N'Sinh nhật','BIRTHDAY'),
+              (@userId,N'Kỷ niệm',N'Kỷ niệm','ANNIVERSARY'),
+              (@userId,N'Cuộc hẹn',N'Cuộc hẹn','MEETING'),
+              (@userId,N'Ngày lễ',N'Ngày lễ','HOLIDAY'),
+              (@userId,N'Khác',N'Khác','OTHER');
+          END
         `);
     });
 

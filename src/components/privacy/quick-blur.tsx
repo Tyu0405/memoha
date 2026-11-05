@@ -1,26 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 
 const storageKey = "memoha.quick-blur";
-const privateRoutes = ["/", "/relationships", "/timeline", "/events", "/gifts", "/gift-ideas", "/settings"];
+const privateRoutes = ["/home", "/relationships", "/timeline", "/events", "/gifts", "/gift-ideas", "/settings"];
 
-export function QuickBlur() {
+export function QuickBlur({ initialBlurred = false }: { initialBlurred?: boolean }) {
   const pathname = usePathname();
-  const [blurred, setBlurred] = useState(false);
-  const visible = privateRoutes.some(route => route === "/" ? pathname === route : pathname === route || pathname.startsWith(`${route}/`));
-
-  useEffect(() => {
-    const enabled = sessionStorage.getItem(storageKey) === "1";
-    setBlurred(enabled);
-    document.documentElement.dataset.quickBlur = enabled ? "true" : "false";
-  }, []);
+  const [blurred, setBlurred] = useState(initialBlurred);
+  const visible = privateRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`));
 
   function toggle() {
     const next = !blurred;
-    sessionStorage.setItem(storageKey, next ? "1" : "0");
-    document.documentElement.dataset.quickBlur = next ? "true" : "false";
+    document.cookie = `${storageKey}=${next ? "1" : "0"}; Path=/; SameSite=Lax`;
+    document.querySelector(".app-shell")?.setAttribute("data-quick-blur", next ? "true" : "false");
     setBlurred(next);
   }
 

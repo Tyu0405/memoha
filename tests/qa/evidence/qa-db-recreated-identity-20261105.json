@@ -1,0 +1,60 @@
+{
+  "checkedAtUtc": "2026-11-05T07:43:02.483Z",
+  "verification": "read-only after approved QA DB recreation",
+  "server": "HOANGDN\\SQLEXPRESS",
+  "connectionTarget": "127.0.0.1",
+  "databases": [
+    {
+      "name": "memoha",
+      "databaseId": 8,
+      "state": "ONLINE"
+    },
+    {
+      "name": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9,
+      "state": "ONLINE"
+    }
+  ],
+  "appConnections": {
+    "AUTH_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "CRM_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "WORKER_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "CATALOG_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    },
+    "MIGRATION_DATABASE_URL": {
+      "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+      "databaseId": 9
+    }
+  },
+  "v025": {
+    "applied": true,
+    "databaseChecksum": "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5",
+    "sourceChecksum": "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5",
+    "checksumMatches": true
+  },
+  "fixture": {
+    "userId": "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+    "email": "qa.sprint05.20261105@example.test",
+    "emailVerified": true,
+    "appRole": "CATALOG_ADMIN",
+    "accountStatus": "ACTIVE"
+  },
+  "userCounts": {
+    "total": 2,
+    "testDomain": 2,
+    "nonTestDomain": 0
+  },
+  "verificationCommand": "node --env-file-if-exists=.env.local --import tsx scripts/verify-qa-v025-readonly.ts",
+  "credentialsOrSecretsRecorded": false
+}

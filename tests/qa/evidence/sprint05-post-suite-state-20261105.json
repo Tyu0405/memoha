@@ -1,0 +1,59 @@
+{
+  "checkedAtUtc": "2026-11-05T07:40:59.463Z",
+  "database": {
+    "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+    "databaseId": 9
+  },
+  "fixtureRunId": "a5fb7faa",
+  "inspectedFixtureCount": 2,
+  "users": [
+    {
+      "id": "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+      "email": "qa.sprint05.20261105@example.test",
+      "app_role": "CATALOG_ADMIN",
+      "account_status": "ACTIVE"
+    },
+    {
+      "id": "031c180a-35a9-40ca-8e28-25f7a3daea31",
+      "email": "qa.sprint05.user.20261105@example.test",
+      "app_role": "USER",
+      "account_status": "ACTIVE"
+    }
+  ],
+  "activeAdminCount": 1,
+  "remainingBaseSessionMetadata": [
+    {
+      "userId": "031c180a-35a9-40ca-8e28-25f7a3daea31",
+      "count": 1,
+      "latestExpiry": "2026-11-12T05:24:38.828Z"
+    },
+    {
+      "userId": "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+      "count": 12,
+      "latestExpiry": "2026-11-12T07:29:21.499Z"
+    }
+  ],
+  "signInRateLimitMetadata": [
+    {
+      "fixture": "base-admin",
+      "count": 7,
+      "ageSeconds": 752
+    },
+    {
+      "fixture": "base-user",
+      "count": null,
+      "ageSeconds": null
+    },
+    {
+      "fixture": "run-user-1",
+      "count": null,
+      "ageSeconds": null
+    },
+    {
+      "fixture": "run-admin-12",
+      "count": null,
+      "ageSeconds": null
+    }
+  ],
+  "secretsRecorded": false
+}

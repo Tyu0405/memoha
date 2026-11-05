@@ -7,8 +7,11 @@ const bodyFont = localFont({ src: [
   { path: "./fonts/BeVietnamPro-Regular.woff2", weight: "400", style: "normal" },
   { path: "./fonts/BeVietnamPro-SemiBold.woff2", weight: "600", style: "normal" },
 ], variable: "--font-body", display: "swap" });
-export const metadata: Metadata = { title: "Memoha" };
+export const metadata: Metadata = {
+  title: "Memoha — Một chút nhớ, một mối thân",
+  description: "Ghi lại điều nhỏ, nhớ ngày quan trọng và giữ ấm những mối quan hệ thân thương theo nhịp của bạn.",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="vi" className={`${headingFont.variable} ${bodyFont.variable}`} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.getItem('memoha.quick-blur')==='1')document.documentElement.dataset.quickBlur='true'}catch{}" }} /></head><body>{children}</body></html>;
+  return <html lang="vi" className={`${headingFont.variable} ${bodyFont.variable}`}><body>{children}</body></html>;
 }

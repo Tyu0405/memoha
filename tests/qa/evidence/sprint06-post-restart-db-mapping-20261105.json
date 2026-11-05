@@ -1,0 +1,46 @@
+{
+    "checkedAtLocal":  "2026-11-05T21:24:32.9382441+07:00",
+    "processId":  2396,
+    "buildId":  "jNaJssKZ1lziGOEfZke1n",
+    "url":  "http://localhost:3000",
+    "healthHttp":  200,
+    "healthBody":  "{\"status\":\"ok\"}",
+    "buildAssetHttp":  200,
+    "listenerOwnerPids":  [
+                              2396
+                          ],
+    "connections":  [
+                        {
+                            "name":  "AUTH_DATABASE_URL",
+                            "databaseName":  "memoha",
+                            "databaseId":  8
+                        },
+                        {
+                            "name":  "CRM_DATABASE_URL",
+                            "databaseName":  "memoha",
+                            "databaseId":  8
+                        },
+                        {
+                            "name":  "WORKER_DATABASE_URL",
+                            "databaseName":  "memoha",
+                            "databaseId":  8
+                        },
+                        {
+                            "name":  "CATALOG_DATABASE_URL",
+                            "databaseName":  "memoha",
+                            "databaseId":  8
+                        },
+                        {
+                            "name":  "MIGRATION_DATABASE_URL",
+                            "databaseName":  "memoha",
+                            "databaseId":  8
+                        }
+                    ],
+    "migration":  {
+                      "version":  "026",
+                      "applied":  true,
+                      "checksumMatches":  true,
+                      "journeyTableCount":  6
+                  },
+    "sourceEvidence":  "read-only node --env-file-if-exists=.env.local --import tsx check using databaseConfig"
+}

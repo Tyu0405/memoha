@@ -58,6 +58,8 @@
 - **Playwright Test Pollution & Rate Limit:** Bảng `dbo.rateLimit` của Better Auth ghi nhận số lần sign-in theo IP (`127.0.0.1`). Khi chạy toàn bộ test suite E2E, cần xóa bảng `dbo.rateLimit` trong `beforeAll` để tránh lỗi 429 "Bạn đã thử quá nhiều lần".
 - **RLS & Foreign Key Deletion:** Không thể xóa trực tiếp bảng cha `dbo.[user]` từ SA nếu các bảng con có RLS (`dbo.UserSettings`, `dbo.Relatives`...) đang chứa dữ liệu của user mà `SESSION_CONTEXT` chưa được set. Cleanup test phải dọn bảng con trước (qua `withUserContext`) rồi mới xóa tài khoản auth.
 - **Accessibility (a11y):** Các thẻ `<label>` phải liên kết tường minh với `<textarea>` hoặc `<select>` qua `htmlFor` / `id` để trợ năng đọc đúng và Playwright locator `getByRole('textbox', { name: ... })` định danh chính xác.
+- **CRLF & edit_file tool:** Nhiều file test dùng `\r\n` line endings. Tool `edit_file` thất bại khi target content trong CRLF files. Workaround: dùng `write_file` với `Overwrite: true` để ghi lại toàn bộ file, hoặc dùng Node.js script cho surgical edits.
+- **E2E staging strategy cho mixed hunks:** Khi file E2E chứa cả hunk pre-existing và task mới: backup file → checkout committed version → apply only task changes → stage → restore backup. Index sẽ chỉ chứa task hunks.
 
 ## Kết quả kiểm thử (Test Results)
 
@@ -84,6 +86,29 @@
 | Plan 6 Task 2: Release/migration | Release test verifies migration failure leaves current image unchanged and failed health smoke restores prior digest without down migration. Production `scripts/migrate.ts` accepts only `app_migrator`. Compose uses one image digest for migrate/web/worker. Tests 2/2, full DB 97/97, typecheck/build and Compose checker PASS. Real registry-backed rollout not run. | **PASS local checks** |
 | Plan 6 Task 3: Backup/restore | Shell tests 2/2 cover KMS/checksum upload, fail-closed SQL backup, checksum mismatch, SNS metadata alert and temporary restore DB. A real local SQL Server `COPY_ONLY,CHECKSUM` backup restored successfully to a disposable DB; checks found 19 tables and 10 migration rows, then DB/files were removed. S3/KMS/SNS/IAM/EBS setup and restore remain unverified externally. | **PASS local; AWS OPEN** |
 
+### UI Editorial Garden (Plan 7) — ĐÃ HOÀN THÀNH ✅
+
+| Hạng mục | Kết quả | Ghi chú |
+|---|---|---|
+| Task 1: shell/fonts/route gates | `d19db90`, fix `dad901a`; auth/a11y 10/10 | Reviewer approved |
+| Task 2: auth/onboarding | `352deb2`; auth 9/9 | Reviewer approved |
+| Task 3: dashboard/Quick Note | `2010bc5`; E2E 23/23; DB 102/102 | Reviewer approved |
+| Task 4: relationships/profile | `cad9f6f`; focused+a11y 9/9; full E2E 25/25 | Reviewer approved |
+| Task 5: events/timeline | `0bb3b36`; focused 8/8; full E2E 26/26 | Reviewer approved |
+| Task 6: gift/catalog | `2bb122b`; focused 8/8; full E2E 27/27 | Committed |
+| Task 7: settings/Quick Blur | `7b1b94b`; focused 4/4, a11y 6/6; full E2E 27/27 | Committed |
+| Task 8: visual/regression verification | Design lint 0 FAIL / 8 WARN justified; full E2E 27/27 (1.4m); typecheck exit 0 | No separate commit needed |
+
+### Final whole-branch review (28/10/2026)
+
+| Hạng mục | Kết quả | Ghi chú |
+|---|---|---|
+| Final review `4ef576d..7b1b94b` | 0 Critical / 1 Important / 6 Minor | 25 commit, review package `.superpowers/sdd/2026-10-28-memoha-editorial-garden/review-4ef576d..7b1b94b.diff` |
+| Important: validate recurrence server-side | RED→GREEN 7/7 | `src/features/events/validation.ts`; `POST /api/events` trả 400 thay vì lưu row hỏng/rò 500 |
+| Phát hiện khi xác minh: build production fail | Đã sửa | `/` bị prerender, `getAuth()` chạy trước `await headers()` → "Production auth requires HTTPS"; đảo thứ tự để route thành dynamic |
+| Phát hiện khi xác minh: ops test fail trên Windows | Đã sửa | `tests/ops/{release,backup}.test.ts` hardcode `/mnt/<drive>/`; `bashPath` giờ theo `process.platform` |
+| Xác minh cuối | Typecheck 0, DB/unit/ops 109/109, build PASS, E2E 27/27 | Chạy trên dev server sạch, SQL Server + Mailpit local |
+
 ### Xác minh gửi email local
 
 - SQL Server 2022 Developer và Mailpit chạy bằng `compose.local.yml`; SMTP local `127.0.0.1:1025`, Mailpit UI `http://127.0.0.1:8025`.
@@ -91,16 +116,22 @@
 - Đã chạy `npm run worker` trên một reminder thử nghiệm thực tế; xác nhận subject tới Mailpit và row `SENT`; user/event thử nghiệm đã xóa sau xác minh.
 - Bằng chứng này xác nhận đường SMTP→Mailpit local, chưa chứng minh sender production, DNS/SPF/DKIM hay deliverability tới inbox công khai (G-04 vẫn OPEN).
 - V008 thu quyền DML trực tiếp `memoha_runtime` trên `ReminderDeliveries`; procedure `dbo.ManageReminderDeliveries` kiểm user_id với `SESSION_CONTEXT` cho GET/SYNC/CANCEL; test chứng minh runtime/worker không được phép trái vai trò.
-- E2E sự kiện phát hiện `/api/relatives` trả `{ items }` trong khi form tạo event/timeline đọc `data.relatives`; hai caller đã chuyển sang `data.items`.
-- Timeline event completion không gắn tới relative giả bằng UUID zero nữa; tên dịp được hiển thị như nội dung sự kiện, trong khi tương tác cá nhân vẫn là liên kết hồ sơ.
-- SMTP local được xác minh lại trong lượt này: SQL Server Developer và Mailpit đang healthy; `tests/db/reminder-worker.test.ts` **7/7 PASS**, gồm gửi SMTP thật, thư được Mailpit nhận, reminder row cập nhật `SENT`. Không xác minh SMTP production, DNS/SPF/DKIM hoặc deliverability hộp thư công khai.
-- Release script chỉ sao lưu trước migration nếu operator đặt `SCHEMA_CHANGE=true`; lúc đó script fail-closed khi chưa có `deploy/backup.sh` (được tạo ở Task 3). Bắt buộc chạy backup thành công trước khi release migration đổi schema.
-- `app_migrator` cần được bootstrap ngoài runner với quyền DDL cần thiết trước khi production migration đầu tiên; runner đã chặn nhầm login nhưng chưa provision principal production.
-- Backup staging cần đặt trên volume EBS được mã hóa; sample production env đặt tại `/srv/memoha/data/backup-staging`. S3 bucket cần Block Public Access, versioning, SSE-KMS và áp `deploy/s3-lifecycle.json`; systemd timer chạy hàng ngày 02:00 UTC, nhưng chỉ có AWS restore drill mới chứng minh RPO/RTO production.
 
-## Plan 6 Task 4–5 (2026-10-28)
+## Git hiện tại
 
-### Quyết định / phát hiện mới
+- Repository / Workspace: `d:\pcm-web`, branch `feature/memoha-events-reminders`.
+- Đã merge Plan 1 và Plan 2 vào `main`.
+- Commits Editorial Garden UI (Plan 7):
+  - `d19db90`: `feat(ui): add authenticated Memoha shell` (Task 1)
+  - `dad901a`: `refactor(auth): share page session gate` (Task 1 fix)
+  - `352deb2`: `feat(ui): restyle Memoha authentication` (Task 2)
+  - `2010bc5`: `feat(ui): redesign Memoha home dashboard` (Task 3)
+  - `cad9f6f`: `feat(ui): redesign relationship screens` (Task 4)
+  - `0bb3b36`: `feat(ui): redesign events and timeline` (Task 5)
+  - `2bb122b`: `feat(ui): redesign gift and catalog screens` (Task 6)
+  - `7b1b94b`: `feat(ui): redesign privacy settings and Quick Blur placement` (Task 7)
+
+## Plan 6 Notes
 
 - Perf runner tạo đúng **20 session concurrent**, mỗi session gọi lần lượt 4 API; 20×4 request đồng thời (80) là load sai so với tiêu chí plan. Thời gian tính sau khi đọc hết response body, p95 lấy nearest-rank.
 - `listEvents()` trước đây chạy 1 query lấy ID rồi 2 query/event; thay bằng một `LEFT JOIN` và group kết quả. Unit regression test từng thấy 5 query cho 2 event; sau sửa là 1 query.
@@ -109,23 +140,31 @@
 - Privacy/terms chỉ là draft nội bộ; retention, subprocessors, nơi xử lý, contact và điều khoản cần cố vấn/chủ sản phẩm chốt. Không coi là nội dung đã duyệt.
 - Seed/cleanup chỉ chấp nhận AUTH/CRM DB trên localhost; seed tạo tài khoản giả và 50 relatives/500 notes/200 events mỗi tài khoản, cleanup xác minh còn 0 user `memoha-perf-*`. Không seed/delete `ReminderDeliveries` trực tiếp vì runtime bị DENY; perf seed không tạo reminder.
 - `perf:cleanup` xác thực đủ 20 ID duy nhất và đối chiếu với 20 email `memoha-perf-<UUID>@example.test` từ Auth DB trước khi xóa CRM/Auth; thiếu hoặc lệch bất kỳ account nào thì dừng toàn bộ cleanup.
+- Release script chỉ sao lưu trước migration nếu operator đặt `SCHEMA_CHANGE=true`; lúc đó script fail-closed khi chưa có `deploy/backup.sh` (được tạo ở Task 3). Bắt buộc chạy backup thành công trước khi release migration đổi schema.
+- `app_migrator` cần được bootstrap ngoài runner với quyền DDL cần thiết trước khi production migration đầu tiên; runner đã chặn nhầm login nhưng chưa provision principal production.
+- Backup staging cần đặt trên volume EBS được mã hóa; sample production env đặt tại `/srv/memoha/data/backup-staging`. S3 bucket cần Block Public Access, versioning, SSE-KMS và áp `deploy/s3-lifecycle.json`; systemd timer chạy hàng ngày 02:00 UTC, nhưng chỉ có AWS restore drill mới chứng minh RPO/RTO production.
+- Test output còn cảnh báo môi trường `NO_COLOR` bị bỏ qua vì `FORCE_COLOR` đang đặt; không làm fail test, nhưng có thể dọn env khi chạy suite kế tiếp.
 
-### Test Results Plan 6
+## Cập nhật giao diện tham khảo Lovable (29/10/2026)
 
-| Phần | Kết quả | Trạng thái |
-|---|---|---|
-| Plan 6 Task 4: a11y/performance/log | DB+unit full suite **102/102**; Playwright full **14/14**; perf/gate/log/cleanup-guard unit **9/9**; typecheck/build/Compose checker PASS. | **PASS local** |
-| API p95, 20 session × 5 vòng | 100 mẫu mỗi endpoint; dashboard 586 ms, relatives 490 ms, events 551 ms, timeline 484 ms; threshold 800 ms; 0 lỗi. | **PASS local** |
-| Dashboard LCP mobile | 5 mẫu 84/24/32/28/32 ms; p75 32 ms; Chromium headless, 390×844, production standalone local TLS. Không giả lập mạng/CPU. | **PASS local; cần đo thiết bị/mạng beta** |
-| Contrast/log | E2E user screen contrast scanner PASS sau sửa màu; fixture safe không match, fixture unsafe nhận đủ note/TABOO/token/affiliate query. | **PASS scope-limited** |
-| Plan 6 Task 5: beta gates | 8 gate đều OPEN; checker exit 1 và liệt kê G-01…G-08. Direct production signup API khi cờ false trả 403. | **Đúng hành vi; public beta BLOCKED** |
-| Email production/AWS/legal | SMTP local→Mailpit PASS; SMTP production, AWS restore, legal approval, affiliate host/account, Google OAuth và SQL host evidence chưa có. | **OPEN** |
+- Landing công khai ở `/`; dashboard đã đăng nhập chuyển sang `/home`. Đăng nhập và hoàn tất onboarding đi tới `/home`; user/admin navigation và các liên kết nội bộ đã cập nhật.
+- UI lấy cảm hứng từ “Góc Thân Thương”: canvas vanilla, sidebar desktop, thanh nổi mobile, thẻ sự kiện peach/sage, timeline lavender, headline editorial; preview landing dùng mock data tĩnh, không gọi API.
+- Không đổi API/schema. Quick Blur preference đổi từ `sessionStorage` sang cookie phiên (`memoha.quick-blur`), layout user đọc cookie phía server và đặt `data-quick-blur` trên app shell.
+- `npm run build`: PASS; `npm run typecheck`: PASS; `/`, `/login`, `/signup` local đều HTTP 200. Đã xem trực quan landing và đăng nhập ở desktop.
+- Chưa chạy E2E: `127.0.0.1:14333` không kết nối; `docker compose -f compose.local.yml ps` không thực hiện được vì Docker Engine chưa chạy và env `MSSQL_SA_PASSWORD` thiếu trong shell.
+- Route thay đổi khiến E2E kỳ vọng dashboard chuyển từ `/` sang `/home`; cập nhật các spec auth, a11y, dashboard, relationships, events, gifts, account, Quick Blur.
 
-## Git hiện tại
+## Sửa lỗi trang hiển thị HTML trần (29/10/2026)
 
-- Repository / Workspace: `d:\pcm-web`, branch `feature/memoha-events-reminders`.
-- Đã merge Plan 1 và Plan 2 vào `main`.
-- Các commit đã thực hiện trên branch `feature/memoha-events-reminders`:
-  - `4316b19`: `feat: define Vietnamese event occurrence rules` (Task 1)
-  - `0f8f568`: `feat: manage events, participants, and completions` (Task 2)
-  - `6daad8b`: `feat: plan reminder deliveries and sync event changes` (Task 3)
+- Nguyên nhân: chạy `.next/standalone/server.js` nhưng standalone output không có `.next/static`; stylesheet `/_next/static/chunks/34-jh431yqzx-.css` trả 404, khiến mọi route hiện HTML mặc định.
+- Khắc phục: thêm `scripts/copy-standalone-assets.mjs`, gọi sau `next build` để chép `.next/static` và `public` vào `.next/standalone`.
+- Xác minh UI ban đầu: `npm run build` PASS; stylesheet trả HTTP 200 (56,517 bytes); landing, login, signup và forgot-password hiển thị đúng palette/bố cục. SQL khi đó chưa chạy; trạng thái backend được cập nhật bên dưới.
+
+## Local SQL/backend khởi động (29/10/2026)
+
+- `.env.local` được cập nhật với mật khẩu SA do chủ dự án chỉ định và URL migration tương ứng; file này đang được Git ignore. Compose cần `--env-file .env.local` vì không tự đọc tên `.env.local`.
+- Volume SQL cũ `memoha-local_sql-data` đã chứa SA password khác. Không xóa volume; `compose.local.yml` dùng volume mới `memoha-local-sql-data-v2`, volume cũ vẫn tồn tại để khôi phục.
+- Docker Desktop backend cần restart sau lỗi Secrets Engine socket; sau restart Engine `29.8.2` sẵn sàng.
+- SQL Server và Mailpit healthy; database `memoha` tạo mới, migrations **10/10**, roles **4/4**, 5 cấu hình DB kết nối `SELECT 1`.
+- Dev server chạy tại `http://127.0.0.1:3000`; `/api/health` trả 200 và `/home` chưa đăng nhập redirect 307 `/login`. Production standalone trên HTTP local trả lỗi yêu cầu HTTPS; dùng `npm run dev` để kiểm tra local.
+- Chưa tạo tài khoản/dữ liệu demo và chưa chạy E2E trong lượt này.

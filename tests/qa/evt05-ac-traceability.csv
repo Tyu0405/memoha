@@ -1,0 +1,36 @@
+ac_id,area,status,note,evidence
+AC-01.1,Thẻ sự kiện đủ thông tin,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-01.2,Quà trên thẻ: tên/người nhận/dịp/trạng thái,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-01.3,Chưa có quà + Ghi chú quà,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-01.4,CTA ghi chú quà đúng URL,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-02.1,Tìm không dấu/không hoa thường,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-02.2,Tìm theo biệt danh,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-02.3,Lọc loại dịp lễ,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-02.4,Lọc 30 ngày,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-02.5,Sắp xếp ↑/↓,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-03.1,Empty state có icon/CTA/badge 0,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-03.2,Empty do lọc/tìm,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-03.3,Lỗi 500 role=alert,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-04.1,Nút + Thêm sự kiện → /events/new,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-04.2,Prefill participant + tạo sự kiện (MEETING),PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-05.1,POST/GET eventId + cột CSDL,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-05.2,Nhiều quà trên một sự kiện,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-05.3,Move quà sang sự kiện khác,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-05.4,Chặn người nhận không tham gia,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-06.1,Unlink giữ quà,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-06.2,Xóa event → quà NULL,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-06.3,Quà cũ NULL không tự gán,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-07.1,Prefill 1 người tham gia,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-07.2,Nhiều người: không mặc định,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-07.3,Scope quà theo sự kiện,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-07.4,UUID không phân biệt hoa/thường,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-08.1,Mốc nhắc trên thẻ,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-08.2,Đánh dấu đã diễn ra,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-08.3,Bật/tắt nhắc email,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-09.1,Sidebar Sự kiện/dịp lễ,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-09.2,Dock 375 có Sự kiện + Cài đặt,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-09.3,Home vào /events,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-09.4,Người Thương → /events?participantId,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-10.1,Privacy blur tiêu đề/người/quà,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-10.2,Không blur ngày/loại/trạng thái,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log
+AC-10.3,Tenant isolation,PASS,retest 02/11 09:45 — 39/39 test PASS (prod build),tests/qa/events-nav-gifts.spec.ts; artifacts/evt5-final-prod.log

@@ -1,14 +1,33 @@
 import { NextResponse } from "next/server";
 import { requireCatalogAdmin } from "../../../../../server/auth/require-user.ts";
-import { setCatalogGiftActive } from "../../../../../features/catalog/repository.ts";
+import { deleteUnusedCatalogGift, setCatalogGiftActive, updateCatalogGift } from "../../../../../features/catalog/repository.ts";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     await requireCatalogAdmin(request.headers);
     const body = await request.json();
-    if (Object.keys(body).length !== 1 || typeof body.isActive !== "boolean") return NextResponse.json({ message: "Chỉ nhận trạng thái hiển thị hợp lệ." }, { status: 400 });
     const { id } = await params;
-    if (!await setCatalogGiftActive(id, body.isActive)) return NextResponse.json({ message: "Không tìm thấy sản phẩm." }, { status: 404 });
-    return NextResponse.json({ isActive: body.isActive });
-  } catch (error: any) { return NextResponse.json({ message: error?.message || "Không thể cập nhật sản phẩm." }, { status: error?.statusCode || 400 }); }
+    if (Object.keys(body).length === 1 && typeof body.isActive === "boolean") {
+      if (!await setCatalogGiftActive(id, body.isActive)) return NextResponse.json({ message: "Không tìm thấy sản phẩm." }, { status: 404 });
+      return NextResponse.json({ isActive: body.isActive });
+    }
+    const item = await updateCatalogGift(id, body);
+    if (!item) return NextResponse.json({ message: "Không tìm thấy sản phẩm." }, { status: 404 });
+    return NextResponse.json(item);
+  } catch (error: any) {
+    return NextResponse.json({ message: error?.message || "Không thể cập nhật sản phẩm." }, { status: error?.statusCode || 400 });
+  }
+}
+
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    await requireCatalogAdmin(request.headers);
+    const { id } = await params;
+    const result = await deleteUnusedCatalogGift(id);
+    if (result === "NOT_FOUND") return NextResponse.json({ message: "Không tìm thấy sản phẩm." }, { status: 404 });
+    if (result === "IN_USE") return NextResponse.json({ code: "CATALOG_GIFT_IN_USE", message: "Món quà này đã được người dùng sử dụng nên không thể xóa, chỉ có thể ẩn đi." }, { status: 409 });
+    return NextResponse.json({ deleted: true });
+  } catch (error: any) {
+    return NextResponse.json({ message: error?.message || "Không thể xóa sản phẩm." }, { status: error?.statusCode || 400 });
+  }
 }

@@ -36,7 +36,7 @@ export default function OnboardingPage() {
         return;
       }
 
-      router.push("/");
+      router.push("/home");
     } catch {
       setError("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
     } finally {

@@ -6,6 +6,7 @@ import { createWorkerPool, databaseConfig } from "../../src/server/db/pools.ts";
 import { migrate } from "../../scripts/migrate.ts";
 import { withUserContext } from "../../src/server/db/tenant.ts";
 import { createEvent } from "../../src/features/events/repository.ts";
+import { seedEventTypesForTest } from "./seed-event-types.ts";
 import {
   syncReminders,
   getReminderStatus,
@@ -50,6 +51,8 @@ before(async () => {
       ('${userB}', N'User B', 'userb-plan@example.test', 1, SYSUTCDATETIME(), SYSUTCDATETIME(), 'ACTIVE', 'USER');
   `);
 
+  await seedEventTypesForTest(userA);
+  await seedEventTypesForTest(userB);
   await withUserContext(userA, async tx => {
     await tx.request().query(`INSERT INTO dbo.UserSettings (user_id, service_reminders_enabled) VALUES ('${userA}', 0);`);
   });

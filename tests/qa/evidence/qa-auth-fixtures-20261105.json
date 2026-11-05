@@ -1,0 +1,33 @@
+{
+  "checkedAtUtc": "2026-11-05T05:24:39.007Z",
+  "serverUrl": "http://localhost:3000",
+  "databaseName": "memoha_qa_sprint05_974ffb8ee3",
+  "databaseId": 9,
+  "preservedMemohaDatabaseId": 8,
+  "healthStatus": 200,
+  "onlyTestDomainUsers": 2,
+  "admin": {
+    "userId": "761457f6-bb0e-4452-bc85-0f0db4f2ba39",
+    "email": "qa.sprint05.20261105@example.test",
+    "emailVerified": true,
+    "accountStatus": "ACTIVE",
+    "appRole": "CATALOG_ADMIN",
+    "consent": "TERMS_AND_PRIVACY/v1.0 GRANTED",
+    "sessionVerifiedOnPort3000": true,
+    "adminApiStatus": 200,
+    "adminPageStatus": 200
+  },
+  "user": {
+    "userId": "031c180a-35a9-40ca-8e28-25f7a3daea31",
+    "email": "qa.sprint05.user.20261105@example.test",
+    "emailVerified": true,
+    "accountStatus": "ACTIVE",
+    "appRole": "USER",
+    "consent": "TERMS_AND_PRIVACY/v1.0 GRANTED",
+    "sessionVerifiedOnPort3000": true,
+    "adminApiStatus": 403,
+    "adminPageStatus": 307
+  },
+  "passwordOrCookieRecorded": false,
+  "emailTests": "SKIPPED per user direction"
+}

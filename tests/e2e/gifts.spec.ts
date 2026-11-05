@@ -58,7 +58,7 @@ test("gift ideas respect private payload, save to plan, and redirect with no ref
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("gift test 6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
 
   await page.goto("/settings");
   const personalization = page.getByRole("checkbox", { name: "Cá nhân hóa gợi ý quà" });

@@ -31,7 +31,7 @@ function digest(value: string) {
   return createHmac("sha256", process.env.BETTER_AUTH_SECRET!).update(value).digest("hex");
 }
 
-async function limitAccount(path: string, account: string) {
+export async function limitAccount(path: string, account: string) {
   const key = `account:${path}:${digest(account.toLowerCase().trim())}`;
   const now = Date.now();
   const count = await getAuthDatabase().transaction().execute(async tx => {
@@ -48,7 +48,8 @@ async function limitAccount(path: string, account: string) {
 function configureAuth() {
   const baseURL = process.env.BETTER_AUTH_URL;
   if (!baseURL || !process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) throw new Error("Set BETTER_AUTH_URL and a secret of at least 32 characters");
-  if (process.env.NODE_ENV === "production" && new URL(baseURL).protocol !== "https:") throw new Error("Production auth requires HTTPS");
+  const parsed = new URL(baseURL);
+  if (process.env.NODE_ENV === "production" && parsed.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(parsed.hostname)) throw new Error("Production auth requires HTTPS");
   const emailBody = (url: string, label: string) => `<p><a href="${url.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}">${label}</a></p>`;
   return betterAuth({
     baseURL, secret: process.env.BETTER_AUTH_SECRET,

@@ -32,6 +32,16 @@ test.beforeAll(async () => {
       await tx.request().input("userId", userId).query(`
         IF NOT EXISTS (SELECT 1 FROM dbo.UserSettings WHERE user_id=@userId)
           INSERT INTO dbo.UserSettings (user_id) VALUES (@userId);
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.RelationshipGroups WHERE user_id=@userId)
+        BEGIN
+          INSERT INTO dbo.RelationshipGroups (group_id, user_id, name, system_code)
+          VALUES
+            (NEWID(), @userId, N'Gia đình', 'FAMILY'),
+            (NEWID(), @userId, N'Người thương', 'ROMANTIC'),
+            (NEWID(), @userId, N'Bạn thân', 'CLOSE_FRIEND'),
+            (NEWID(), @userId, N'Bạn bè', 'ACQUAINTANCE');
+        END;
       `);
     });
   } finally {
@@ -46,6 +56,7 @@ test.afterAll(async () => {
         DELETE FROM dbo.InteractionNotes WHERE user_id = '${userId}';
         DELETE FROM dbo.RelativeTags WHERE user_id = '${userId}';
         DELETE FROM dbo.Relatives WHERE user_id = '${userId}';
+        DELETE FROM dbo.RelationshipGroups WHERE user_id = '${userId}';
         DELETE FROM dbo.UserSettings WHERE user_id = '${userId}';
       `);
     });
@@ -72,7 +83,7 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("mật  6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
 
   // 2. Visit relationships page and add relative
   await page.goto("/relationships");
@@ -123,8 +134,8 @@ test("manage relatives, add tags and record Quick Note", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Xem ý tưởng quà →" })).toHaveAttribute("href", /\/gift-ideas\?relativeId=.+/);
 
   // 6. Dashboard Quick Note
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Khu vườn Memoha");
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Chào buổi");
   await page.getByRole("textbox", { name: "Nội dung ghi nhớ" }).fill("Vừa nhắn tin rủ đi xem phim cuối tuần");
   await page.getByRole("button", { name: "Lưu ghi chú tương tác" }).click();
   await expect(page.getByRole("status")).toContainText("Đã lưu khoảnh khắc");
@@ -141,10 +152,10 @@ test("failed Quick Note save keeps text and does not announce success", async ({
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("mật  6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/home$/);
 
   await page.request.post("/api/relatives", { data: { fullName: "Người nhận ghi chú", relationshipGroup: "Bạn thân" } });
-  await page.goto("/");
+  await page.goto("/home");
   const note = page.getByRole("textbox", { name: "Nội dung ghi nhớ" });
   await note.fill("Ghi nhớ chưa được lưu");
   let failRequest!: () => void;
@@ -163,4 +174,50 @@ test("failed Quick Note save keeps text and does not announce success", async ({
   await expect(page.getByRole("status").filter({ hasText: "Đã lưu khoảnh khắc" })).toHaveCount(0);
   await expect(note).toHaveAccessibleDescription("Chưa thể lưu, hãy thử lại.");
   await expect(page.getByRole("button", { name: "Lưu ghi chú tương tác" })).toBeEnabled();
+});
+
+
+test("relationship groups and profile keep clear headings, tag priority and keyboard actions", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("mật  6");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  const created = await page.request.post("/api/relatives", { data: { fullName: "Hồ sơ bàn phím", relationshipGroup: "Gia đình", privateNote: "Nhớ gọi về nhà" } });
+  const relative = await created.json();
+  await page.request.post(`/api/relatives/${relative.relativeId}/tags`, { data: { type: "LIKE", text: "Trà sen" } });
+  await page.request.post(`/api/relatives/${relative.relativeId}/tags`, { data: { type: "TABOO", text: "Hải sản" } });
+  await page.goto("/relationships");
+  const filters = page.getByRole("navigation", { name: "Bộ lọc nhóm" });
+  await filters.getByRole("button", { name: "Gia đình", exact: true }).click();
+  await expect(filters.getByRole("button", { name: "Gia đình", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: "Hồ sơ bàn phím", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Trần Thị Mai" })).toHaveCount(0);
+  await filters.getByRole("button", { name: "Bạn thân", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Hồ sơ bàn phím", exact: true })).toHaveCount(0);
+  await page.goto(`/relationships/${relative.relativeId}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Hồ sơ bàn phím" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Ghi chú riêng tư" })).toBeVisible();
+  const taboo = page.getByRole("region", { name: "Điều kiêng kỵ (TABOO)" });
+  const likes = page.getByRole("region", { name: "Sở thích (LIKE)" });
+  await expect(taboo).toContainText("Hải sản");
+  await expect(likes).toContainText("Trà sen");
+  expect(await taboo.evaluate((element, nextId) => !!(element.compareDocumentPosition(document.getElementById(nextId)!.parentElement!) & Node.DOCUMENT_POSITION_FOLLOWING), "like-heading")).toBe(true);
+  expect(await taboo.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(await likes.evaluate(element => getComputedStyle(element).backgroundColor));
+  await page.getByRole("combobox", { name: "Loại thẻ" }).selectOption("LIKE");
+  await page.getByRole("textbox", { name: "Nội dung thẻ" }).fill("Sách");
+  const add = page.getByRole("button", { name: "+ Thêm thẻ" });
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(likes).toContainText("Sách");
+  const remove = likes.getByRole("button", { name: "Xóa thẻ Sách", exact: true });
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(likes.getByText("Sách", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Xem ý tưởng quà →" })).toHaveAttribute("href", `/gift-ideas?relativeId=${relative.relativeId}`);
+  const deleteProfile = page.getByRole("button", { name: "Xóa hồ sơ" });
+  await deleteProfile.focus();
+  page.once("dialog", dialog => dialog.accept());
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/relationships$/);
 });

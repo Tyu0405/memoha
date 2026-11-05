@@ -1,0 +1,47 @@
+{
+  "observedAtUtc": "2026-11-05T04:05:38.5693425Z",
+  "sqlServer": "localhost (integrated auth; no credentials recorded)",
+  "qaDatabase": {
+    "name": "memoha_qa_sprint05_974ffb8ee3",
+    "databaseId": 9,
+    "state": "ONLINE",
+    "userCount": 1,
+    "exampleTestDomainUsers": 1,
+    "nonTestDomainUsers": 0,
+    "v025LedgerRows": 1,
+    "v025AppliedChecksum": "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5",
+    "v025SourceChecksum": "249d35f6e65f4677a7eff75607b3dbbb413f40c082ff8b676f9596b09eeb2ab5",
+    "v025ChecksumMatchesSource": true
+  },
+  "preservedDatabase": {
+    "name": "memoha",
+    "databaseId": 8,
+    "state": "ONLINE",
+    "metadataInspectedReadOnly": true,
+    "mutationPerformed": false
+  },
+  "buildArtifacts": {
+    "projectRootBuildId": "AoVjBz_BNaVyLlKKURjJ4",
+    "isolatedBuildId": "hroK9UqfVOe_69NzmdRTr",
+    "isolatedBuildPath": "scratch/build-sprint05-20261105",
+    "isolatedBuildServes3000": false,
+    "port3000ServingBuildId": "unverified"
+  },
+  "runtimeSnapshot": {
+    "port3000ListenerObserved": false,
+    "port3100ListenerObserved": false,
+    "port3443ListenerObserved": false,
+    "nodePid18604Script": ".next/standalone/server.js",
+    "nodePid18604PortBindingObserved": false,
+    "qaServerPids36856And30964Present": false
+  },
+  "sourceTestEvidence": {
+    "typecheck": "PASS",
+    "multipartAndUploadTests": "PASS 5/5",
+    "composeTests": "PASS 4/4",
+    "build": "PASS",
+    "isolatedBuildId": "hroK9UqfVOe_69NzmdRTr"
+  },
+  "mutationOrDropPerformed": false,
+  "dbDropNeedsUserConfirmation": true
+}

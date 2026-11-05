@@ -3,7 +3,8 @@ import { readFile, readdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import sql from "mssql";
 
-export async function migrate(databaseUrl: string): Promise<void> {
+export async function migrate(databaseUrl: string, throughVersion?: string): Promise<void> {
+  if (throughVersion && !/^\d{3}$/.test(throughVersion)) throw new Error("Migration version must use three digits");
   const url = new URL(databaseUrl);
   if (url.protocol !== "mssql:" || !url.username || !url.pathname.slice(1)) {
     throw new Error("Expected an mssql URL with a login and database");
@@ -56,7 +57,7 @@ export async function migrate(databaseUrl: string): Promise<void> {
         throw new Error(`Migration checksum mismatch for version ${previous.version}`);
       }
     }
-    for (const migration of migrations) {
+    for (const migration of migrations.filter((item) => !throughVersion || item.version <= throughVersion)) {
       if (applied.some((previous) => previous.version === migration.version)) continue;
       const transaction = new sql.Transaction(pool);
       await transaction.begin();

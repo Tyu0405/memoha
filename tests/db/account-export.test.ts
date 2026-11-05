@@ -5,6 +5,7 @@ import sql from "mssql";
 import { databaseConfig } from "../../src/server/db/pools.ts";
 import { migrate } from "../../scripts/migrate.ts";
 import { withUserContext } from "../../src/server/db/tenant.ts";
+import { seedEventTypesForTest } from "./seed-event-types.ts";
 import { createRelative } from "../../src/features/relationships/repository.ts";
 import { addTag } from "../../src/features/relationships/tags.ts";
 import { recordInteraction } from "../../src/features/interactions/repository.ts";
@@ -45,6 +46,8 @@ before(async () => {
   `);
   const authUrl = new URL(process.env.AUTH_DATABASE_URL!); authUrl.pathname = `/${database}`; process.env.AUTH_DATABASE_URL = authUrl.href;
   const crmUrl = new URL(process.env.CRM_DATABASE_URL!); crmUrl.pathname = `/${database}`; process.env.CRM_DATABASE_URL = crmUrl.href;
+  await seedEventTypesForTest(userA);
+  await seedEventTypesForTest(userB);
   auth = await new sql.ConnectionPool(databaseConfig(authUrl.href)).connect();
   await withUserContext(userA, tx => tx.request().input("userId", userA).query("INSERT dbo.UserSettings(user_id,affiliate_personalization_enabled) VALUES(@userId,1)"));
   await withUserContext(userB, tx => tx.request().input("userId", userB).query("INSERT dbo.UserSettings(user_id,affiliate_personalization_enabled) VALUES(@userId,1)"));
@@ -88,6 +91,10 @@ test("JSON export contains only the actor's public profile and CRM records, excl
     assert.equal(payload.relativeTags[0].tag_text, "Dị ứng hạt");
     assert.equal(payload.interactions[0].note, "Dòng 1, \"ấm áp\"\nDòng 2");
     assert.equal(payload.events[0].title, "Sinh nhật Lan");
+    assert.equal(payload.eventTypes.length, 5);
+    assert.ok(payload.eventTypes.some((type: { seed_code: string }) => type.seed_code === "BIRTHDAY"));
+    const otherTypes = JSON.parse(await collect(exportAccount(tx, userB, profile!))).eventTypes;
+    assert.equal(otherTypes.length, 0, "RLS must not export another tenant's type rows");
     assert.equal(payload.eventParticipants.length, 1);
     assert.equal(payload.reminders.length, 3);
     assert.equal(payload.gifts[0].gift_name_snapshot, "Khăn len");

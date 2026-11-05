@@ -1,0 +1,23 @@
+﻿{
+  "checkedAtUtc": "2026-11-05T05:54:23Z",
+  "testCommand": "$env:QA_SPRINT04_DISPOSABLE_DB='1'; npx playwright test --config tests/qa/playwright.sprint04.config.ts",
+  "testExitCode": 1,
+  "testsDiscovered": 7,
+  "testsFailed": 1,
+  "testsNotRun": 6,
+  "failureStage": "verifyQaDatabase consented-fixture preflight; before password rotation, fixture inserts, browser sign-in, or HTTP mutations",
+  "databasePreflight": {
+    "fiveConfiguredConnections": { "database": "memoha_qa_sprint05_974ffb8ee3", "databaseId": 9 },
+    "preservedMainDatabase": { "database": "memoha", "databaseId": 8, "state": "ONLINE" }
+  },
+  "fixtures": [
+    { "id": "761457f6-bb0e-4452-bc85-0f0db4f2ba39", "email": "qa.sprint05.20261105@example.test", "emailVerified": true, "accountStatus": "ACTIVE", "role": "CATALOG_ADMIN", "grantedConsentCount": 0 },
+    { "id": "031c180a-35a9-40ca-8e28-25f7a3daea31", "email": "qa.sprint05.user.20261105@example.test", "emailVerified": true, "accountStatus": "ACTIVE", "role": "USER", "grantedConsentCount": 0 }
+  ],
+  "writesPerformed": false,
+  "httpMutationRequests": false,
+  "emailTests": "SKIPPED by user direction",
+  "errorContext": "test-results/sprint04-admin-users-feedb-fbe68-t-reach-admin-pages-or-APIs/error-context.md",
+  "trace": "test-results/sprint04-admin-users-feedb-fbe68-t-reach-admin-pages-or-APIs/trace.zip",
+  "secretsRecorded": false
+}

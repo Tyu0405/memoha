@@ -40,7 +40,7 @@ test("settings export downloads owner-only no-store JSON and a selected UTF-8 CS
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("export test 6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Tải dữ liệu của bạn" })).toBeVisible();
 
@@ -67,7 +67,7 @@ test("settings presents independent default-off choices, export and isolated del
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("export test 6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
 
   await page.goto("/settings");
   await expect(page.locator(".settings-page")).toBeVisible();
@@ -97,7 +97,7 @@ test("settings only confirms deletion after the API reports DELETED", async ({ p
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill("export test 6");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
   await page.goto("/settings");
   page.once("dialog", dialog => dialog.accept());
   const response = page.waitForResponse(response => response.url().endsWith("/api/account/delete"));

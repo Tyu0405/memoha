@@ -57,10 +57,48 @@ async function signIn(page: Page, account: typeof accounts[number]) {
     return;
   }
 
-  await expect(page.getByRole("status")).toContainText("Đăng nhập thành công");
+  await expect(page).toHaveURL(/\/home$/);
 }
 
 test("app shell navigation labels, active route and mobile hit targets", async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Open Next.js Dev Tools" }), "development controls must not cover the product preview").toHaveCount(0);
+    const landingActions = page.locator(".landing-nav .landing-actions");
+    await expect(landingActions.getByRole("link", { name: "Đăng nhập" })).toBeVisible();
+    await expect(landingActions.getByRole("link", { name: "Tạo khu vườn" })).toBeVisible();
+    expect(await page.locator(".landing-nav").evaluate(element => element.scrollHeight), `${width}px landing header height`).toBeLessThanOrEqual(72);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px landing overflow`).toBe(true);
+    expect(await landingActions.evaluate(element => element.getBoundingClientRect().right), `${width}px landing actions fit`).toBeLessThanOrEqual(width);
+    if (width === 320) {
+      expect(await page.locator(".landing-feature-list h3").first().evaluate(element => getComputedStyle(element).textWrap)).toBe("balance");
+      expect(await page.locator(".landing-privacy p:not(.landing-eyebrow)").evaluate(element => getComputedStyle(element).textWrap)).toBe("pretty");
+    }
+    if (width === 390) {
+      const headingTracking = await page.locator(".landing-copy h1").evaluate(element => {
+        const style = getComputedStyle(element);
+        return parseFloat(style.letterSpacing) / parseFloat(style.fontSize);
+      });
+      expect(headingTracking, "landing display text must not crush the Vietnamese glyphs").toBeGreaterThanOrEqual(-0.04);
+      const smallPreviewText = await page.locator(".preview-date,.preview-event-label,.preview-event-label b,.preview-date-tile small,.preview-kicker,.preview-section-title span,.preview-person small,.preview-memory small").evaluateAll(elements => elements.map(element => parseFloat(getComputedStyle(element).fontSize)));
+      expect(Math.min(...smallPreviewText), "preview labels stay legible on mobile").toBeGreaterThanOrEqual(11);
+      const featureContrast = await page.locator(".landing-feature-list p").evaluateAll(elements => {
+        const luminance = (color: string) => {
+          const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) || [0, 0, 0];
+          const channels = values.map(value => { const channel = value / 255; return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4; });
+          return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+        };
+        return elements.map(element => {
+          const foreground = luminance(getComputedStyle(element).color);
+          const background = luminance(getComputedStyle(document.body).backgroundColor);
+          return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05);
+        });
+      });
+      expect(Math.min(...featureContrast), "landing feature descriptions meet WCAG AA contrast").toBeGreaterThanOrEqual(4.5);
+    }
+  }
+
   await signIn(page, accounts[0]);
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -80,13 +118,19 @@ test("app shell navigation labels, active route and mobile hit targets", async (
     await navigation.getByRole("link", { name: "Sự kiện", exact: true }).click();
     await expect(page).toHaveURL(/\/events$/);
   }
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/home");
+  await expect(page.locator(".app-header")).toBeVisible();
+  expect(await page.locator(".app-header").evaluate(element => element.scrollHeight)).toBeLessThanOrEqual(80);
+  await expect(page.locator(".app-header").getByRole("link", { name: "Mối quan hệ" })).toBeVisible();
+  await expect(page.locator(".app-header kbd")).toHaveCount(0);
 });
 
 test("core screens fit mobile, expose labeled controls and visible keyboard focus", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page, accounts[0]);
-  for (const path of ["/", "/relationships", "/events", "/events/new", "/timeline", "/gifts", "/gift-ideas", "/settings"]) {
+  for (const path of ["/home", "/relationships", "/events", "/events/new", "/timeline", "/gifts", "/gift-ideas", "/settings"]) {
     await page.goto(path);
     await expect(page.locator("main h1").first(), `${path} page title`).toBeVisible();
     const overflow = await page.evaluate(() => ({

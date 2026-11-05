@@ -7,7 +7,8 @@ export async function GET(request: Request) {
     const actor = await requireUser(request.headers);
     const { searchParams } = new URL(request.url);
     const group = searchParams.get("group") || undefined;
-    const relatives = await listRelativesService(actor.userId, { group });
+    const groupId = searchParams.get("groupId") || undefined;
+    const relatives = await listRelativesService(actor.userId, { group, groupId });
     return NextResponse.json({ items: relatives });
   } catch (err: any) {
     const status = err.statusCode || (err.message?.includes("đăng nhập") ? 401 : 500);

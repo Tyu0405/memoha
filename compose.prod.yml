@@ -63,6 +63,8 @@ services:
       - google_client_secret
       - smtp_user
       - smtp_password
+    volumes:
+      - uploads-data:/app/uploads
     networks: [private]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -89,6 +91,8 @@ services:
       SMTP_SECURE: ${SMTP_SECURE:-true}
       SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
     secrets: [worker_database_url, smtp_user, smtp_password]
+    volumes:
+      - uploads-data:/app/uploads
     networks: [private]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -118,6 +122,7 @@ networks:
 volumes:
   caddy-data:
   caddy-config:
+  uploads-data:
 
 secrets:
   mssql_sa_password:

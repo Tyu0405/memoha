@@ -5,7 +5,7 @@ import { createCrmPool } from "../../server/db/pools.ts";
 
 export type AccountDeletionStatus = "DELETED" | "PENDING";
 
-export async function deleteAccount(headers: Headers): Promise<{ status: AccountDeletionStatus }> {
+export async function deleteAccount(headers: Headers): Promise<{ status: AccountDeletionStatus; storageCleanup: "PENDING" }> {
   const session = await getAuth().api.getSession({ headers, query: { disableCookieCache: true } });
   if (!session) throw new APIError("UNAUTHORIZED", { message: "Vui lòng đăng nhập." });
   if (!session.user.emailVerified || session.user.app_role !== "USER" || !["ACTIVE", "DELETION_PENDING"].includes(session.user.account_status)) {
@@ -26,6 +26,6 @@ export async function deleteAccount(headers: Headers): Promise<{ status: Account
         THROW;
       END CATCH;
     `);
-    return { status: result.recordset[0]?.status === "DELETED" ? "DELETED" : "PENDING" };
+    return { status: result.recordset[0]?.status === "DELETED" ? "DELETED" : "PENDING", storageCleanup: "PENDING" };
   } finally { await pool.close(); }
 }

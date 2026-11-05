@@ -1,0 +1,23 @@
+﻿{
+    "executedAtUtc":  "2026-11-05T04:11:36.6077713Z",
+    "operation":  "DROP DATABASE [memoha_qa_sprint05_974ffb8ee3]",
+    "approvedByUserViaMessage":  "bb9ebf05-69b6-4b97-8502-2bd62586f51e",
+    "preconditions":  {
+                          "connectedDatabase":  "master",
+                          "qaDatabaseId":  9,
+                          "qaDatabaseName":  "memoha_qa_sprint05_974ffb8ee3",
+                          "qaUserCount":  1,
+                          "testDomainUserCount":  1,
+                          "nonTestDomainUserCount":  0,
+                          "protectedDatabaseId":  8,
+                          "protectedDatabaseName":  "memoha"
+                      },
+    "commandExitCode":  0,
+    "postconditions":  {
+                           "qaDatabasePresent":  false,
+                           "memohaDatabaseId":  8,
+                           "memohaDatabaseName":  "memoha"
+                       },
+    "webServersStartedOrRestarted":  false,
+    "credentialOrSecretRecorded":  false
+}

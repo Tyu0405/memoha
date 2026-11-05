@@ -26,7 +26,9 @@ Tạo tài khoản; hiển thị hồ sơ, lịch/timeline; gửi reminder khi n
 ## Lưu trữ, quyền và bảo mật
 
 - Thời hạn lưu dữ liệu chính, log, bản sao lưu, thời hạn xóa bản backup và RPO/RTO: **[CẦN CHỐT]**. Retention S3 14 ngày trong tài liệu triển khai chỉ là đề xuất, chưa chứng minh trên AWS.
+- Khi tài khoản được purge, các hàng `AdminAuditLog` gắn với tài khoản đó ở vai trò người thực hiện hoặc đối tượng được xóa trong cùng giao dịch. Thư mục upload trên storage đang hoạt động được đưa vào hàng đợi dọn bất đồng bộ; việc xóa bản sao lưu và thời hạn lưu trữ vẫn **[CẦN CHỐT]**.
 - Màn Cài đặt hiện hỗ trợ thay đổi lựa chọn riêng tư; người dùng có thể yêu cầu xuất hoặc xóa tài khoản. Hãy kiểm tra kết quả và lịch lưu backup trước khi công bố cam kết thời gian.
+- Theo thiết kế Gift Lifecycle đang chuẩn bị triển khai, thao tác xóa riêng một người thân khi vẫn còn bất kỳ bản ghi quà liên kết nào, kể cả quà đã ẩn/lưu trữ, chỉ ẩn người thân khỏi các danh sách thông thường. Hồ sơ người thân, liên kết quà, tên người nhận lưu tại thời điểm tặng và dữ liệu liên quan vẫn nằm trong tài khoản để giữ lịch sử; chúng được đưa vào bản xuất dữ liệu và bị xóa khi xóa toàn bộ tài khoản. Khi không còn bản ghi quà liên kết mới xóa cứng người thân. Thao tác ẩn không phải là xóa dữ liệu cá nhân; nội dung này cần được rà soát cùng quy trình yêu cầu xóa và thời hạn lưu bản sao lưu trước khi công bố.
 - Hệ thống có kiểm tra quyền theo tài khoản trong ứng dụng và Row-Level Security ở SQL Server; điều này không thay thế xác minh bảo mật trên hạ tầng beta.
 - Quick Blur chỉ làm mờ nội dung trên màn hình trong tab hiện tại; **không mã hóa dữ liệu, khóa session hoặc thay thế đăng xuất**.
 
