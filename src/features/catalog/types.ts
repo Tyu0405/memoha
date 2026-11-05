@@ -1,6 +1,7 @@
 export type CatalogTagType = "LIKE" | "TABOO";
 
 export const CATALOG_GROUPS = [
+  "Chung",
   "Gia đình",
   "Người thương",
   "Bạn thân",

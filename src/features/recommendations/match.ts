@@ -41,7 +41,7 @@ export async function recommendGifts(
       FROM dbo.CatalogGifts g
       LEFT JOIN dbo.CatalogGiftGroups cg ON cg.catalog_item_id=g.catalog_item_id
       LEFT JOIN dbo.CatalogGiftTags t ON t.catalog_item_id=g.catalog_item_id
-      WHERE g.is_active=1 AND (cg.catalog_item_id IS NULL OR cg.relationship_group=@group)
+      WHERE g.is_active=1 AND (cg.catalog_item_id IS NULL OR cg.relationship_group=@group OR cg.relationship_group=N'Chung')
       ORDER BY g.created_at DESC,g.catalog_item_id
     `);
 
