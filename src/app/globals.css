@@ -1318,3 +1318,24 @@ select.catalog-toolbar-filter { flex:0 1 170px; min-width:190px; }
 /* Warm Earthy & High Contrast shell */
 .app-shell.min-h-screen { width: 100%; max-width: none; margin: 0; padding: 0; }
 .app-shell > div > .app-header { padding: 0 1.5rem; border-bottom: 1px solid rgb(124 45 18 / 0.06); }
+
+
+/* --- LOVABLE GIFTS STYLES --- */
+:root {
+  --gradient-warm: linear-gradient(135deg, oklch(97% .03 65), oklch(93% .06 45));
+  --shadow-card: 0 1px 2px oklch(40% .05 45/.06), 0 8px 24px -12px oklch(40% .08 45/.18);
+  --shadow-lift: 0 2px 4px oklch(40% .05 45/.08), 0 18px 40px -16px oklch(50% .12 45/.3);
+  --success: oklch(60% .12 155);
+  --success-soft: oklch(95% .04 155);
+  --info: oklch(58% .11 240);
+  --info-soft: oklch(95% .03 240);
+}
+
+.bg-gradient-warm { background-image: var(--gradient-warm); }
+.shadow-card { box-shadow: var(--shadow-card); }
+.hover\:shadow-lift:hover { box-shadow: var(--shadow-lift); }
+.bg-success-soft { background-color: var(--success-soft); }
+.text-success { color: var(--success); }
+.bg-info-soft { background-color: var(--info-soft); }
+.text-info { color: var(--info); }
+.font-display { font-family: Fraunces, Georgia, serif; }

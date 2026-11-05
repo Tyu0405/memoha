@@ -1,7 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, ExternalLink, Calendar, User, Trash2, Pencil, Eye, X, Tag, Heart, Smile, HelpCircle } from "lucide-react";
+import {
+  Gift,
+  ExternalLink,
+  CalendarDays,
+  User,
+  Trash2,
+  Pencil,
+  Eye,
+  X,
+  Tag,
+  Heart,
+  Smile,
+  HelpCircle,
+} from "lucide-react";
 import type { UserGift, GiftStatus } from "../../features/gifts/types.ts";
 
 export interface ParsedMeta {
@@ -46,7 +59,6 @@ interface GiftCardProps {
 export function GiftCard({
   gift,
   recipientName,
-  onStatusChange,
   onRemove,
   onEdit,
   onViewDetail,
@@ -60,15 +72,15 @@ export function GiftCard({
     gift.status === "READY"
       ? "Đang chuẩn bị"
       : gift.status === "GIVEN"
-      ? "Đã trao"
+      ? "Đã tặng"
       : "Ý tưởng";
 
   const statusBadgeClass =
     gift.status === "READY"
-      ? "bg-[#f5e9de] text-[#973911]"
+      ? "bg-accent text-accent-foreground"
       : gift.status === "GIVEN"
-      ? "bg-[#f9f4f0] text-[#60564e]"
-      : "bg-[#f6efe9] text-[#695e56]";
+      ? "bg-success-soft text-success"
+      : "bg-info-soft text-info";
 
   const handleOpenDetail = () => {
     if (onViewDetail) {
@@ -82,106 +94,124 @@ export function GiftCard({
 
   return (
     <>
-      <div className="flex flex-col rounded-2xl border border-border/70 bg-white overflow-hidden shadow-xs hover:shadow-soft transition-all">
-        {/* Top Image / Placeholder */}
-        <div className={`${gift.imageUrl ? "h-48 md:h-56" : "h-16"} w-full bg-[#f7f0ea] flex items-center justify-center relative overflow-hidden`}>
+      <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
+        {/* Khung ảnh trên */}
+        <div className="relative aspect-[4/3] bg-gradient-warm overflow-hidden">
           {gift.imageUrl ? (
-            <>
-              <Gift aria-hidden="true" className="absolute h-8 w-8 text-[#83766b]/80" />
-              <img
-                src={gift.imageUrl}
-                alt={gift.giftNameSnapshot}
-                className="relative h-full w-full object-cover"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                  e.currentTarget.parentElement?.classList.remove("h-48", "md:h-56");
-                  e.currentTarget.parentElement?.classList.add("h-16");
-                }}
-              />
-            </>
-          ) : (
-            <Gift className="h-12 w-12 text-[#83766b]/80 stroke-[1.5]" />
-          )}
-        </div>
-
-        {/* Body */}
-        <div className="p-5 flex flex-col flex-1">
-          {/* Recipient + Status Pill */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs text-foreground/80 font-medium">
-              <User className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>{gift.relativeName || recipientName}</span>
-            </div>
-            <span className={`text-[0.7rem] px-2.5 py-0.5 rounded-full font-medium ${statusBadgeClass}`}>
-              {statusLabel}
-            </span>
+            <img
+              src={gift.imageUrl}
+              alt={gift.giftNameSnapshot}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="size-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+                const fallback = e.currentTarget.parentElement?.querySelector(".gift-fallback-icon");
+                if (fallback) fallback.classList.remove("hidden");
+              }}
+            />
+          ) : null}
+          <div className={`gift-fallback-icon grid size-full place-items-center text-accent-foreground ${gift.imageUrl ? "hidden" : ""}`}>
+            <Gift className="size-12 opacity-60" strokeWidth={1.5} />
           </div>
 
-          {/* Gift Title */}
-          <h3 className="text-lg font-semibold text-foreground mt-2 line-clamp-2">
+          {/* Badge trạng thái góc trên trái */}
+          <span
+            className={`absolute left-3 top-3 rounded-full px-3 py-1 text-sm font-semibold shadow-card ${statusBadgeClass}`}
+          >
+            {statusLabel}
+          </span>
+        </div>
+
+        {/* Thân thẻ */}
+        <div className="flex flex-1 flex-col p-4">
+          {/* Người nhận & dịp */}
+          <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
+            <span className="font-semibold text-foreground">
+              {gift.relativeName || recipientName}
+            </span>
+            {gift.targetOccasion && (
+              <>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1">
+                  <CalendarDays className="size-4 text-primary" />
+                  <span>{gift.targetOccasion}</span>
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Tên món quà */}
+          <h3
+            onClick={handleOpenDetail}
+            className="mt-2 text-base font-semibold leading-snug cursor-pointer hover:text-primary transition-colors line-clamp-2"
+          >
             {gift.giftNameSnapshot}
           </h3>
 
-          {/* Event / Occasion */}
-          {gift.targetOccasion && (
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
-              <Calendar className="h-3.5 w-3.5 text-[#c2410c]" />
-              <span>{gift.targetOccasion}</span>
+          {/* Chân thẻ */}
+          <div className="mt-auto pt-4">
+            <div className="text-lg font-semibold text-primary">
+              {meta.price}
             </div>
-          )}
 
-          {/* Direct link if any */}
-          {productLink && (
-            <a
-              href={productLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs text-[#c2410c] hover:underline"
-            >
-              <ExternalLink className="h-3 w-3" />
-              <span>Xem liên kết sản phẩm</span>
-            </a>
-          )}
+            <div className="mt-1 flex items-center justify-between">
+              {productLink ? (
+                <a
+                  href={productLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <span>{meta.source}</span>
+                  <ExternalLink className="size-3.5" />
+                </a>
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  {meta.source}
+                </span>
+              )}
 
-          {/* Footer actions: "Xem chi tiết" thay thế dropdown trạng thái */}
-          <div className="mt-auto pt-4 flex items-center justify-between border-t border-border/50 text-xs">
-            <button
-              type="button"
-              onClick={handleOpenDetail}
-              className="rounded-full border border-terracotta/40 bg-soft-orange/30 hover:bg-soft-orange/60 px-3 py-1.5 text-xs font-semibold text-terracotta transition-colors flex items-center gap-1.5"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Xem chi tiết</span>
-            </button>
-
-            <div className="flex items-center gap-2">
-              {gift.isCustom && onEdit && (
+              {/* Action buttons */}
+              <div className="flex gap-1 items-center">
                 <button
                   type="button"
-                  onClick={() => onEdit(gift)}
-                  disabled={updating}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-muted-foreground hover:text-[#c2410c] transition-colors"
-                  aria-label="Sửa ý tưởng quà"
+                  aria-label="Xem chi tiết"
+                  title="Xem chi tiết sản phẩm"
+                  onClick={handleOpenDetail}
+                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 >
-                  <Pencil className="h-4 w-4" />
-                  <span>Sửa</span>
+                  <Eye className="size-4" />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onRemove(gift)}
-                disabled={updating}
-                className="rounded-lg p-1 text-muted-foreground hover:text-rose-600 transition-colors"
-                title="Xóa ý tưởng quà"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+
+                {gift.isCustom && onEdit && (
+                  <button
+                    type="button"
+                    aria-label="Sửa"
+                    title="Sửa ý tưởng quà"
+                    onClick={() => onEdit(gift)}
+                    disabled={updating}
+                    className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  >
+                    <Pencil className="size-4" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  aria-label="Xoá"
+                  title="Xoá ý tưởng quà"
+                  onClick={() => onRemove(gift)}
+                  disabled={updating}
+                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive transition-colors"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </article>
 
       {/* Modal Xem chi tiết sản phẩm */}
       {showDetail && (
@@ -255,7 +285,7 @@ export function GiftCard({
 
                 <div className="rounded-2xl border border-border/60 bg-white p-3 space-y-1">
                   <p className="text-muted-foreground flex items-center gap-1 font-medium">
-                    <Calendar className="h-3.5 w-3.5 text-[#c2410c]" />
+                    <CalendarDays className="h-3.5 w-3.5 text-[#c2410c]" />
                     <span>Dịp tặng</span>
                   </p>
                   <p className="font-semibold text-foreground text-sm">
