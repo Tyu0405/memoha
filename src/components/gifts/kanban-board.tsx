@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, GripVertical, Calendar, User, AlertCircle, Check, Clock } from "lucide-react";
+import { Gift, Calendar, User, Eye, Pencil, Trash2, GripVertical } from "lucide-react";
 import type { UserGift, GiftStatus } from "../../features/gifts/types.ts";
 import { parseGiftMeta } from "./gift-card.tsx";
 
@@ -10,7 +10,10 @@ interface KanbanBoardProps {
   getRecipientName: (id: string) => string;
   onStatusChange: (gift: UserGift, nextStatus: GiftStatus) => void;
   onConfirmGifted: (gift: UserGift) => void;
-  onSnooze: (gift: UserGift) => void;
+  onSnooze?: (gift: UserGift) => void;
+  onRemove?: (gift: UserGift) => void;
+  onEdit?: (gift: UserGift) => void;
+  onViewDetails?: (gift: UserGift) => void;
   updatingId?: string;
 }
 
@@ -20,237 +23,250 @@ export function KanbanBoard({
   onStatusChange,
   onConfirmGifted,
   onSnooze,
+  onRemove,
+  onEdit,
+  onViewDetails,
   updatingId,
 }: KanbanBoardProps) {
   const [draggedGiftId, setDraggedGiftId] = useState<string | null>(null);
   const [dropTargetCol, setDropTargetCol] = useState<string | null>(null);
 
-  const ideas = items.filter(i => i.status === "IDEA");
-  const preparing = items.filter(i => i.status === "READY");
-  const given = items.filter(i => i.status === "GIVEN");
+  const ideas = items.filter((i) => i.status === "IDEA");
+  const preparing = items.filter((i) => i.status === "READY");
+  const given = items.filter((i) => i.status === "GIVEN");
 
-  // Check for past event gifts
-  const overdueGifts = preparing.filter(g => {
-    return g.targetOccasion && /31\/10|hôm qua|đã qua/i.test(g.targetOccasion);
-  });
-
-  const columns = [
+  const columns: Array<{
+    id: GiftStatus;
+    title: string;
+    icon: string;
+    badgeClass: string;
+    count: number;
+    items: UserGift[];
+  }> = [
     {
       id: "IDEA",
       title: "Ý tưởng",
-      dotClass: "text-[#695e56]",
+      icon: "💡",
+      badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
       count: ideas.length,
       items: ideas,
     },
     {
       id: "READY",
       title: "Đang chuẩn bị",
-      dotClass: "text-[#973911]",
+      icon: "📦",
+      badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
       count: preparing.length,
       items: preparing,
     },
     {
       id: "GIVEN",
-      title: "Đã trao",
-      dotClass: "text-[#3a3530]",
+      title: "Đã tặng",
+      icon: "🎁",
+      badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
       count: given.length,
       items: given,
     },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Alert banner if any gift is overdue */}
-      {overdueGifts.length > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#fde8c3] bg-[#fef9ee] p-3 text-xs text-[#9a6015] font-medium">
-          <AlertCircle className="h-4 w-4 shrink-0 text-[#b47118]" />
-          <span>{overdueGifts.length} món quà đã qua ngày sự kiện</span>
-        </div>
-      )}
-
-      {/* 3 Columns Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {columns.map((col) => (
-          <div
-            key={col.id}
-            className={`flex flex-col space-y-4 rounded-2xl p-2.5 transition-all duration-200 ${
-              dropTargetCol === col.id ? "ring-2 ring-terracotta/50 bg-soft-orange/30 shadow-xs" : ""
-            }`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
-              if (dropTargetCol !== col.id) {
-                setDropTargetCol(col.id);
-              }
-            }}
-            onDragLeave={(e) => {
-              if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-              setDropTargetCol(null);
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDropTargetCol(null);
-              const giftId = e.dataTransfer.getData("text/plain") || draggedGiftId;
-              if (!giftId) return;
-              const gift = items.find((i) => i.giftId === giftId);
-              if (gift && gift.status !== col.id) {
-                onStatusChange(gift, col.id as GiftStatus);
-              }
-              setDraggedGiftId(null);
-            }}
-          >
-            {/* Column Header */}
-            <div className="flex items-center justify-between pb-2 border-b border-border/60">
-              <div className="flex items-center gap-2">
-                <span className={`text-sm ${col.dotClass}`}>●</span>
-                <span className="font-semibold text-foreground text-sm">
-                  {col.title}
-                </span>
-              </div>
-              <span className="rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                {col.count}
+    <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
+      {columns.map((col) => (
+        <div
+          key={col.id}
+          className={`flex flex-col rounded-3xl p-3.5 transition-all duration-200 min-h-[480px] ${
+            dropTargetCol === col.id
+              ? "bg-orange-50/70 ring-2 ring-primary/40 shadow-card"
+              : "bg-stone-50/60 border border-stone-200/60"
+          }`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            if (dropTargetCol !== col.id) {
+              setDropTargetCol(col.id);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+            setDropTargetCol(null);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDropTargetCol(null);
+            const giftId = e.dataTransfer.getData("text/plain") || draggedGiftId;
+            if (!giftId) return;
+            const gift = items.find((i) => i.giftId === giftId);
+            if (gift && gift.status !== col.id) {
+              onStatusChange(gift, col.id);
+            }
+            setDraggedGiftId(null);
+          }}
+        >
+          {/* Header Cột */}
+          <div className="flex items-center justify-between pb-3 px-1 border-b border-stone-200/60">
+            <div className="flex items-center gap-2">
+              <span className="text-base">{col.icon}</span>
+              <span className="font-bold text-stone-800 text-sm tracking-tight">
+                {col.title}
               </span>
             </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${col.badgeClass}`}
+            >
+              {col.count}
+            </span>
+          </div>
 
-            {/* Column Cards */}
-            <div className="space-y-4 flex-1">
-              {col.items.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
-                  Chưa có quà trong mục này.
-                </div>
-              ) : (
-                col.items.map((gift) => {
-                  const meta = parseGiftMeta(gift.notes);
-                  const isOverdue =
-                    col.id === "READY" &&
-                    gift.targetOccasion &&
-                    /31\/10|hôm qua|đã qua/i.test(gift.targetOccasion);
-                  const isDraggable = !updatingId && !gift.archivedAt;
-                  const isBeingDragged = draggedGiftId === gift.giftId;
+          {/* Danh sách thẻ */}
+          <div className="space-y-4 pt-3 flex-1">
+            {col.items.length === 0 ? (
+              <div className="rounded-2xl border-2 border-dashed border-stone-200/80 p-8 text-center text-xs text-stone-400 bg-white/40 flex flex-col items-center justify-center gap-2">
+                <GripVertical className="size-4 text-stone-300" />
+                <span>Kéo thả món quà vào đây</span>
+              </div>
+            ) : (
+              col.items.map((gift) => {
+                const meta = parseGiftMeta(gift.notes);
+                const isDraggable = !updatingId && !gift.archivedAt;
+                const isBeingDragged = draggedGiftId === gift.giftId;
 
-                  return (
-                    <div
-                      key={gift.giftId}
-                      draggable={isDraggable}
-                      onDragStart={(e) => {
-                        if (!isDraggable) return;
-                        e.dataTransfer.setData("text/plain", gift.giftId);
-                        e.dataTransfer.effectAllowed = "move";
-                        setDraggedGiftId(gift.giftId);
-                      }}
-                      onDragEnd={() => {
-                        setDraggedGiftId(null);
-                        setDropTargetCol(null);
-                      }}
-                      className={`flex flex-col rounded-2xl border bg-white overflow-hidden shadow-xs hover:shadow-soft transition-all ${
-                        isOverdue ? "border-[#fde8c3] ring-1 ring-[#fde8c3]" : "border-border/70"
-                      } ${isDraggable ? "cursor-grab active:cursor-grabbing" : ""} ${
-                        isBeingDragged ? "opacity-40 scale-[0.98]" : ""
-                      }`}
-                    >
-                      {/* Top Image or Graphic */}
-                      {gift.imageUrl ? (
-                        <div className="h-40 w-full relative overflow-hidden bg-muted">
-                          <Gift aria-hidden="true" className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-[#83766b]/80" />
-                          <img
-                            src={gift.imageUrl}
-                            alt={gift.giftNameSnapshot}
-                            className="relative h-full w-full object-cover"
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                              e.currentTarget.parentElement?.classList.replace("h-40", "h-16");
-                            }}
-                          />
-                        </div>
-                      ) : null}
+                return (
+                  <article
+                    key={gift.giftId}
+                    draggable={isDraggable}
+                    onDragStart={(e) => {
+                      if (!isDraggable) return;
+                      e.dataTransfer.setData("text/plain", gift.giftId);
+                      e.dataTransfer.effectAllowed = "move";
+                      setDraggedGiftId(gift.giftId);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedGiftId(null);
+                      setDropTargetCol(null);
+                    }}
+                    className={`group flex flex-col rounded-2xl border border-stone-200/80 bg-white overflow-hidden shadow-xs hover:shadow-card transition-all ${
+                      isDraggable ? "cursor-grab active:cursor-grabbing" : ""
+                    } ${isBeingDragged ? "opacity-40 scale-[0.98]" : ""}`}
+                  >
+                    {/* Header Image */}
+                    {gift.imageUrl ? (
+                      <div className="aspect-video w-full overflow-hidden bg-stone-100 relative">
+                        <img
+                          src={gift.imageUrl}
+                          alt={gift.giftNameSnapshot}
+                          loading="lazy"
+                          className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                            e.currentTarget.parentElement?.classList.add("hidden");
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="aspect-video w-full bg-[#fbf6f0] flex items-center justify-center text-stone-400">
+                        <Gift className="size-9 text-stone-400/80 stroke-1" />
+                      </div>
+                    )}
 
-                      {/* Card Body */}
-                      <div className="p-4 space-y-2">
-                        {/* Header Row: Title & Drag Handle */}
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="font-semibold text-sm text-foreground line-clamp-2">
-                            {gift.giftNameSnapshot}
-                          </h4>
-                          <span title="Kéo thả để chuyển cột">
-                            <GripVertical
-                              className="h-4 w-4 text-muted-foreground/50 shrink-0 cursor-grab hover:text-foreground"
-                            />
-                          </span>
-                        </div>
+                    {/* Card Body */}
+                    <div className="p-4 flex flex-col flex-1">
+                      {/* Tên món quà */}
+                      <h4
+                        onClick={() => onViewDetails?.(gift)}
+                        className="font-bold text-base text-stone-800 hover:text-primary transition-colors cursor-pointer line-clamp-2 leading-snug"
+                        title="Bấm xem chi tiết sản phẩm"
+                      >
+                        {gift.giftNameSnapshot}
+                      </h4>
 
-                        {/* Recipient */}
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <User className="h-3 w-3" />
+                      {/* Meta: Người nhận & Dịp */}
+                      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-stone-500 line-clamp-1">
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <User className="size-3 text-stone-400" />
                           <span>{gift.relativeName || getRecipientName(gift.relativeId)}</span>
-                        </p>
-
-                        {/* Source & Price */}
-                        <p className="text-xs text-muted-foreground">
-                          {meta.source || "Tiệm quà"}
-                        </p>
-                        <p className="text-xs font-semibold text-foreground">
-                          {meta.price || "Chưa đặt ngân sách"}
-                        </p>
-
-                        {/* Event details */}
+                        </span>
                         {gift.targetOccasion && (
-                          <div className="flex items-center gap-1 text-[0.7rem] text-muted-foreground pt-1">
-                            <Calendar className="h-3 w-3 text-[#c2410c]" />
-                            <span>{gift.targetOccasion}</span>
-                          </div>
+                          <>
+                            <span className="text-stone-300">•</span>
+                            <span className="inline-flex items-center gap-1 line-clamp-1">
+                              <Calendar className="size-3 text-stone-400" />
+                              <span>{gift.targetOccasion}</span>
+                            </span>
+                          </>
                         )}
+                      </div>
 
-                        {/* Overdue alert prompt inside card */}
-                        {isOverdue && (
-                          <div className="mt-2 rounded-xl border border-[#fde8c3] bg-[#fef9ee] p-2.5 text-[0.7rem] text-[#9a6015] space-y-2">
-                            <p className="flex items-center gap-1 font-medium">
-                              <AlertCircle className="h-3 w-3 text-[#b47118]" />
-                              <span>Sự kiện đã qua, quà đã tới tay chưa?</span>
-                            </p>
-                            <div className="grid grid-cols-2 gap-2">
-                              <button
-                                type="button"
-                                onClick={() => onConfirmGifted(gift)}
-                                className="rounded-lg bg-terracotta hover:bg-[#ea6a30] text-white py-1 px-2 font-medium flex items-center justify-center gap-1 transition-colors"
-                              >
-                                <Check className="h-3 w-3" />
-                                <span>Đã tặng</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onSnooze(gift)}
-                                className="rounded-lg border border-[#fde8c3] bg-white hover:bg-muted/50 text-[#9a6015] py-1 px-2 font-medium flex items-center justify-center gap-1 transition-colors"
-                              >
-                                <Clock className="h-3 w-3" />
-                                <span>Đợi thêm</span>
-                              </button>
-                            </div>
-                          </div>
-                        )}
+                      {/* Giá tiền & Thương hiệu / Sàn */}
+                      <div className="mt-3 flex items-center justify-between text-xs">
+                        <span className="font-bold text-stone-900 text-sm">
+                          {meta.price && meta.price !== "Chưa đặt ngân sách"
+                            ? meta.price
+                            : "Chưa đặt giá"}
+                        </span>
+                        <span className="text-stone-500 font-medium">
+                          {meta.source || "Tiệm quà"}
+                        </span>
+                      </div>
 
-                        {/* Status Select */}
-                        <div className="pt-2">
-                          <select
-                            value={gift.status === "READY" ? "READY" : gift.status === "GIVEN" ? "GIVEN" : "IDEA"}
-                            disabled={updatingId === gift.giftId || !!gift.archivedAt}
-                            onChange={(e) => onStatusChange(gift, e.target.value as GiftStatus)}
-                            className="w-full rounded-xl border border-input/80 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none"
-                          >
-                            <option value="IDEA">Ý tưởng</option>
-                            <option value="READY">Đang chuẩn bị</option>
-                            <option value="GIVEN">Đã trao</option>
-                          </select>
+                      {/* Card Action Footer */}
+                      <div className="mt-3 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+                        {/* Status Select Dropdown */}
+                        <select
+                          value={gift.status}
+                          disabled={updatingId === gift.giftId}
+                          onChange={(e) =>
+                            onStatusChange(gift, e.target.value as GiftStatus)
+                          }
+                          aria-label="Đổi trạng thái quà"
+                          className="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-stone-300 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50"
+                        >
+                          <option value="IDEA">Ý tưởng</option>
+                          <option value="READY">Đang chuẩn bị</option>
+                          <option value="GIVEN">Đã tặng</option>
+                        </select>
+
+                        {/* Action buttons */}
+                        <div className="flex items-center gap-0.5">
+                          {onViewDetails && (
+                            <button
+                              type="button"
+                              onClick={() => onViewDetails(gift)}
+                              title="Xem chi tiết sản phẩm"
+                              className="p-1.5 text-stone-400 hover:text-primary hover:bg-stone-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Eye className="size-3.5" />
+                            </button>
+                          )}
+                          {onEdit && gift.isCustom && (
+                            <button
+                              type="button"
+                              onClick={() => onEdit(gift)}
+                              title="Chỉnh sửa quà"
+                              className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Pencil className="size-3.5" />
+                            </button>
+                          )}
+                          {onRemove && (
+                            <button
+                              type="button"
+                              onClick={() => onRemove(gift)}
+                              title="Xóa quà"
+                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
+                  </article>
+                );
+              })
+            )}
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
 }
