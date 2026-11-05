@@ -20,7 +20,12 @@ export async function recommendGifts(
   if (!Number.isFinite(limit) || limit <= 0) return [];
   const boundedLimit = Math.min(Math.floor(limit), 20);
   const relative = await tx.request().input("userId", userId).input("relativeId", relativeId)
-    .query("SELECT relationship_group FROM dbo.Relatives WHERE user_id=@userId AND relative_id=@relativeId AND is_hidden=0");
+    .query<{ relationship_group: string | null }>(`
+      SELECT COALESCE(rg.name, r.relationship_group) AS relationship_group
+      FROM dbo.Relatives r
+      LEFT JOIN dbo.RelationshipGroups rg ON rg.user_id = r.user_id AND rg.group_id = r.group_id
+      WHERE r.user_id = @userId AND r.relative_id = @relativeId AND r.is_hidden = 0
+    `);
   if (!relative.recordset.length) throw new Error("Không tìm thấy người thân.");
   const setting = await tx.request().input("userId", userId)
     .query<{ affiliate_personalization_enabled: boolean }>("SELECT affiliate_personalization_enabled FROM dbo.UserSettings WHERE user_id=@userId");
@@ -29,7 +34,7 @@ export async function recommendGifts(
     .query<{ tag_type: string; normalized_tag: string }>("SELECT tag_type,normalized_tag FROM dbo.RelativeTags WHERE user_id=@userId AND relative_id=@relativeId");
   const taboo = new Set(tags.recordset.filter(tag => tag.tag_type === "TABOO").map(tag => normalizeTag(tag.normalized_tag)));
   const likes = new Set(personalized ? tags.recordset.filter(tag => tag.tag_type === "LIKE").map(tag => normalizeTag(tag.normalized_tag)).filter(tag => tag !== "khac") : []);
-  const result = await tx.request().input("group", relative.recordset[0].relationship_group)
+  const result = await tx.request().input("group", relative.recordset[0]?.relationship_group || null)
     .query(`
       SELECT TOP (200) g.catalog_item_id,g.title,g.description,g.image_url,g.platform,
         t.tag_type,t.normalized_tag,t.tag_text,cg.relationship_group

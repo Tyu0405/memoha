@@ -1,5 +1,21 @@
 export type CatalogTagType = "LIKE" | "TABOO";
-export type CatalogGroup = "Gia đình" | "Người thương" | "Bạn thân" | "Bạn bè";
+
+export const CATALOG_GROUPS = [
+  "Gia đình",
+  "Người thương",
+  "Bạn thân",
+  "Bạn bè",
+  "Đồng nghiệp",
+  "Sếp / Cấp trên",
+  "Đối tác / Khách hàng",
+  "Cấp dưới",
+  "Thầy cô / Mentor",
+  "Người lớn tuổi",
+  "Trẻ em",
+  "Bản thân",
+] as const;
+
+export type CatalogGroup = (typeof CATALOG_GROUPS)[number];
 
 export interface CatalogGiftInput {
   title: string;

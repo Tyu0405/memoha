@@ -3,9 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Plus, Search, Gift, Check, Eye, MousePointerClick, X, Pencil, Trash2, Store } from "lucide-react";
-import type { CatalogGift, CatalogGroup, CatalogPlatform } from "../../../features/catalog/types.ts";
+import { CATALOG_GROUPS, type CatalogGift, type CatalogGroup, type CatalogPlatform } from "../../../features/catalog/types.ts";
 
-const groups: CatalogGroup[] = ["Gia đình", "Người thương", "Bạn thân", "Bạn bè"];
 const PAGE_SIZE = 10;
 
 function platformClass(platform: string): string {
@@ -29,6 +28,7 @@ export default function CatalogAdminPage() {
   const [search, setSearch] = useState("");
   const [platformFilter, setPlatformFilter] = useState("ALL");
   const [visibilityFilter, setVisibilityFilter] = useState<"ALL" | "VISIBLE" | "HIDDEN">("ALL");
+  const [groupFilter, setGroupFilter] = useState("ALL");
   const [page, setPage] = useState(1);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CatalogGift | null>(null);
@@ -41,6 +41,7 @@ export default function CatalogAdminPage() {
     setPlatformFilter(params.get("platform") ?? "ALL");
     const visibility = params.get("visibility");
     setVisibilityFilter(visibility === "VISIBLE" || visibility === "HIDDEN" ? visibility : "ALL");
+    setGroupFilter(params.get("group") ?? "ALL");
     const requestedPage = Number(params.get("page"));
     setPage(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
     urlReady.current = true;
@@ -50,6 +51,7 @@ export default function CatalogAdminPage() {
       setPlatformFilter(current.get("platform") ?? "ALL");
       const nextVisibility = current.get("visibility");
       setVisibilityFilter(nextVisibility === "VISIBLE" || nextVisibility === "HIDDEN" ? nextVisibility : "ALL");
+      setGroupFilter(current.get("group") ?? "ALL");
       const nextPage = Number(current.get("page"));
       setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
     };
@@ -90,14 +92,15 @@ export default function CatalogAdminPage() {
         || item.groups.some(group => group.toLowerCase().includes(query));
       const matchesPlatform = platformFilter === "ALL" || item.platform === platformFilter;
       const matchesVisibility = visibilityFilter === "ALL" || (visibilityFilter === "VISIBLE" ? item.isActive : !item.isActive);
-      return matchesSearch && matchesPlatform && matchesVisibility;
+      const matchesGroup = groupFilter === "ALL" || item.groups.includes(groupFilter as CatalogGroup);
+      return matchesSearch && matchesPlatform && matchesVisibility && matchesGroup;
     });
-  }, [items, search, platformFilter, visibilityFilter]);
+  }, [items, search, platformFilter, visibilityFilter, groupFilter]);
 
   useEffect(() => {
     if (skipFilterReset.current) { skipFilterReset.current = false; return; }
     setPage(1);
-  }, [search, platformFilter, visibilityFilter]);
+  }, [search, platformFilter, visibilityFilter, groupFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -112,10 +115,11 @@ export default function CatalogAdminPage() {
     if (search) params.set("search", search);
     if (platformFilter !== "ALL") params.set("platform", platformFilter);
     if (visibilityFilter !== "ALL") params.set("visibility", visibilityFilter);
+    if (groupFilter !== "ALL") params.set("group", groupFilter);
     const query = params.toString();
     const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}`;
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) window.history.replaceState(null, "", nextUrl);
-  }, [safePage, search, platformFilter, visibilityFilter]);
+  }, [safePage, search, platformFilter, visibilityFilter, groupFilter]);
 
   async function toggle(item: CatalogGift) {
     setError("");
@@ -149,6 +153,7 @@ export default function CatalogAdminPage() {
     setSearch("");
     setPlatformFilter("ALL");
     setVisibilityFilter("ALL");
+    setGroupFilter("ALL");
   }
 
   return <section aria-label="Quản lý danh mục quà" className="catalog-page">
@@ -176,11 +181,15 @@ export default function CatalogAdminPage() {
     <div className="catalog-toolbar-unified">
       <label className="catalog-toolbar-search">
         <Search size={16} aria-hidden="true" />
-        <input type="search" aria-label="Tìm kiếm quà tặng" placeholder={"T\u00ecm t\u00ean qu\u00e0, th\u1ebb tag, n\u1ec1n t\u1ea3ng..."} value={search} onChange={e => setSearch(e.target.value)} />
+        <input type="search" aria-label="Tìm kiếm quà tặng" placeholder={"Tìm tên quà, thẻ tag, nền tảng..."} value={search} onChange={e => setSearch(e.target.value)} />
       </label>
       <select aria-label="Lọc theo nền tảng" className="catalog-toolbar-filter" value={platformFilter} onChange={e => setPlatformFilter(e.target.value)}>
         <option value="ALL">Nền tảng: Tất cả</option>
         {platforms.filter(platform => platform.isActive || platform.code === platformFilter).map(platform => <option key={platform.code} value={platform.code}>{platform.name}</option>)}
+      </select>
+      <select aria-label="Lọc theo nhóm phù hợp" className="catalog-toolbar-filter" value={groupFilter} onChange={e => setGroupFilter(e.target.value)}>
+        <option value="ALL">Nhóm: Tất cả ({CATALOG_GROUPS.length})</option>
+        {CATALOG_GROUPS.map(group => <option key={group} value={group}>{group}</option>)}
       </select>
       <select aria-label="Lọc theo trạng thái hiển thị" className="catalog-toolbar-filter" value={visibilityFilter} onChange={e => setVisibilityFilter(e.target.value as "ALL" | "VISIBLE" | "HIDDEN")}>
         <option value="ALL">Trạng thái: Tất cả</option>
@@ -197,7 +206,7 @@ export default function CatalogAdminPage() {
     ) : filtered.length === 0 ? (
       <section className="catalog-empty" aria-live="polite">
         {items.length === 0
-          ? <><Gift size={26} aria-hidden="true" /><p>Ch&#432;a c&#243; s&#7843;n ph&#7849;m ti&#7871;p th&#7883; n&#224;o trong danh m&#7909;c.</p><button type="button" className="catalog-add-btn" onClick={() => setDrawerOpen(true)}><Plus size={16} aria-hidden="true" /> Th&#234;m s&#7843;n ph&#7849;m &#273;&#7847;u ti&#234;n</button></>
+          ? <><Gift size={26} aria-hidden="true" /><p>Chưa có sản phẩm tiếp thị nào trong danh mục.</p><button type="button" className="catalog-add-btn" onClick={() => setDrawerOpen(true)}><Plus size={16} aria-hidden="true" /> Thêm sản phẩm đầu tiên</button></>
           : <><Search size={26} aria-hidden="true" /><p>Không tìm thấy sản phẩm nào phù hợp với bộ lọc.</p><button type="button" className="catalog-btn-ghost" onClick={clearFilters}>Xóa bộ lọc</button></>}
       </section>
     ) : (
@@ -222,8 +231,8 @@ export default function CatalogAdminPage() {
               </div>
               <span className={platformClass(item.platform)}>{item.platform}</span>
               {item.provider && <span className="catalog-group-mini">{item.provider}</span>}
-              <div className="catalog-row-groups">
-                {item.groups.map(group => <span key={group} className="catalog-group-mini">{group}</span>)}
+              <div className="catalog-row-groups flex flex-wrap gap-1">
+                {item.groups.map(group => <span key={group} className="catalog-group-mini whitespace-nowrap">{group}</span>)}
               </div>
               <div className="catalog-row-metrics">
                 <span className="catalog-metric"><MousePointerClick size={13} aria-hidden="true" /> {(Number(item.clickCount) || 0).toLocaleString("vi-VN")} click</span>
@@ -238,13 +247,14 @@ export default function CatalogAdminPage() {
         </ul>
         {totalPages > 1 && (
           <nav className="catalog-pagination" aria-label="Điều hướng phân trang danh mục quà tặng admin">
-            <span className="catalog-pagination-info">Hiển thị {rangeStart}–{rangeEnd} trên {filtered.length} sản phẩm tiếp thị</span>
+            <span className="catalog-pagination-info">Hiển thị {rangeStart}-{rangeEnd} trên tổng số {filtered.length}</span>
             <div className="catalog-pagination-controls">
-              <button type="button" disabled={safePage === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>← Trước</button>
-              {Array.from({ length: totalPages }).map((_, index) => (
-                <button key={index} type="button" aria-label={`Đến trang ${index + 1}`} aria-current={safePage === index + 1 ? "page" : undefined} className={safePage === index + 1 ? "is-active" : ""} onClick={() => setPage(index + 1)}>{index + 1}</button>
-              ))}
-              <button type="button" disabled={safePage === totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>Sau →</button>
+              <button type="button" aria-label="Trang trước" disabled={safePage <= 1} onClick={() => setPage(page => Math.max(1, page - 1))}>←</button>
+              {Array.from({ length: totalPages }).map((_, index) => {
+                const pageNumber = index + 1;
+                return <button key={pageNumber} type="button" className={pageNumber === safePage ? "is-active" : ""} aria-current={pageNumber === safePage ? "page" : undefined} onClick={() => setPage(pageNumber)}>{pageNumber}</button>;
+              })}
+              <button type="button" aria-label="Trang sau" disabled={safePage >= totalPages} onClick={() => setPage(page => Math.min(totalPages, page + 1))}>→</button>
             </div>
           </nav>
         )}
@@ -252,96 +262,160 @@ export default function CatalogAdminPage() {
     )}
 
     <AnimatePresence>
-      {drawerOpen && <GiftDrawer platforms={platforms.filter(platform => platform.isActive || platform.code === editingItem?.platform)} initialItem={editingItem} onClose={() => { setDrawerOpen(false); setEditingItem(null); }} onSaved={() => { setDrawerOpen(false); setEditingItem(null); showToast("Đã lưu sản phẩm thành công"); void load(); }} />}
-    </AnimatePresence>
-
-    <AnimatePresence>
-      {platformManagerOpen && <PlatformManager platforms={platforms} onClose={() => setPlatformManagerOpen(false)} onChanged={() => { void load(); }} />}
-    </AnimatePresence>
-
-    <AnimatePresence>
-      {toast && (
-        <motion.div className={`catalog-toast ${toast.tone === "error" ? "is-error" : ""}`} role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>
-          {toast.tone === "error" ? <X size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
-          {toast.message}
-        </motion.div>
+      {drawerOpen && (
+        <GiftDrawer
+          platforms={platforms}
+          initialItem={editingItem}
+          onClose={() => { setDrawerOpen(false); setEditingItem(null); }}
+          onSaved={() => { setDrawerOpen(false); setEditingItem(null); showToast(editingItem ? "Đã cập nhật sản phẩm thành công" : "Đã thêm sản phẩm mới thành công"); void load(); }}
+        />
       )}
     </AnimatePresence>
+
+    <AnimatePresence>
+      {platformManagerOpen && (
+        <PlatformManager
+          platforms={platforms}
+          onClose={() => setPlatformManagerOpen(false)}
+          onChanged={() => { void load(); }}
+          showToast={showToast}
+        />
+      )}
+    </AnimatePresence>
+
+    {toast && <p role="status" className={`catalog-toast ${toast.tone === "error" ? "is-error" : ""}`} aria-live="polite">{toast.message}</p>}
   </section>;
 }
 
-function PlatformManager({ platforms, onClose, onChanged }: { platforms: CatalogPlatform[]; onClose: () => void; onChanged: () => void }) {
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [editing, setEditing] = useState<CatalogPlatform | null>(null);
-  const [error, setError] = useState("");
+function PlatformManager({ platforms, onClose, onChanged, showToast }: { platforms: CatalogPlatform[]; onClose: () => void; onChanged: () => void; showToast: (msg: string, tone?: "success" | "error") => void }) {
+  const [editingCode, setEditingCode] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [newCode, setNewCode] = useState("");
+  const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const reduceMotion = useReducedMotion();
 
-  async function save(event: FormEvent) {
-    event.preventDefault(); setError(""); setSaving(true);
+  async function handleToggle(platform: CatalogPlatform) {
     try {
-      const response = await fetch(editing ? `/api/admin/catalog-platforms/${encodeURIComponent(editing.code)}` : "/api/admin/catalog-platforms", {
-        method: editing ? "PATCH" : "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify(editing ? { name } : { code, name }),
+      const response = await fetch(`/api/admin/catalog-platforms/${platform.code}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ isActive: !platform.isActive }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Không thể lưu nền tảng.");
-      setCode(""); setName(""); setEditing(null); onChanged();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Không thể lưu nền tảng."); }
-    finally { setSaving(false); }
+      if (!response.ok) throw new Error(data.message);
+      showToast(`Đã ${platform.isActive ? "ẩn" : "hiện"} nền tảng ${platform.name}`);
+      onChanged();
+    } catch (e: any) {
+      showToast(e.message || "Lỗi cập nhật nền tảng", "error");
+    }
   }
 
-  async function setActive(platform: CatalogPlatform, isActive: boolean) {
-    const response = await fetch(`/api/admin/catalog-platforms/${encodeURIComponent(platform.code)}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ isActive }) });
-    const data = await response.json();
-    if (!response.ok) { setError(data.message || "Không thể cập nhật nền tảng."); return; }
-    onChanged();
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSaving(true);
+    try {
+      const response = await fetch("/api/admin/catalog-platforms", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: newCode.trim(), name: newName.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      showToast("Đã thêm nền tảng mới");
+      setNewCode("");
+      setNewName("");
+      onChanged();
+    } catch (e: any) {
+      setError(e.message || "Lỗi tạo nền tảng");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  async function remove(platform: CatalogPlatform) {
-    if (!window.confirm(`Xóa nền tảng “${platform.name}”?`)) return;
-    const response = await fetch(`/api/admin/catalog-platforms/${encodeURIComponent(platform.code)}`, { method: "DELETE" });
-    const data = await response.json();
-    if (!response.ok) { setError(data.message || "Không thể xóa nền tảng."); return; }
-    onChanged();
+  async function handleUpdate(code: string) {
+    try {
+      const response = await fetch(`/api/admin/catalog-platforms/${code}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: editName.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      showToast("Đã cập nhật tên nền tảng");
+      setEditingCode(null);
+      onChanged();
+    } catch (e: any) {
+      showToast(e.message || "Lỗi cập nhật", "error");
+    }
   }
 
-  return <div className="catalog-modal-root">
-    <motion.div className="catalog-drawer-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} />
-    <motion.div className="catalog-drawer-surface" role="dialog" aria-modal="true" aria-labelledby="platform-manager-title" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}>
-      <div className="catalog-drawer-panel">
-        <div className="catalog-drawer-heading"><div><h2 id="platform-manager-title">Quản lý nền tảng</h2><p>Thêm, đổi tên, ẩn hoặc xóa nền tảng chưa được sử dụng.</p></div><button type="button" className="catalog-drawer-close" aria-label="Đóng" onClick={onClose}>×</button></div>
-        {error && <p role="alert" className="gift-feedback">{error}</p>}
-        <div className="catalog-form-body">
-          <form className="catalog-form-grid" onSubmit={save}>
-            {!editing && <label className="catalog-field"><span>Mã nền tảng *</span><input required maxLength={32} value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="VD: SHOPEE" /></label>}
-            <label className="catalog-field"><span>Tên nền tảng *</span><input required maxLength={255} value={name} onChange={event => setName(event.target.value)} /></label>
-            <div className="flex items-end gap-2"><button type="submit" className="catalog-btn-primary" disabled={saving}>{saving ? "Đang lưu…" : editing ? "Lưu tên" : "Thêm nền tảng"}</button>{editing && <button type="button" className="catalog-btn-ghost" onClick={() => { setEditing(null); setCode(""); setName(""); }}>Hủy sửa</button>}</div>
-          </form>
-          <ul className="space-y-2">
-            {platforms.map(platform => <li key={platform.code} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 p-3">
-              <div><strong>{platform.name}</strong><p className="text-xs text-muted-foreground">{platform.code} · {platform.giftCount} quà · {platform.isActive ? "Đang hiện" : "Đang ẩn"}</p></div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="catalog-btn-ghost" onClick={() => { setEditing(platform); setCode(platform.code); setName(platform.name); setError(""); }}>Đổi tên</button>
-                <button type="button" className="catalog-btn-ghost" onClick={() => void setActive(platform, !platform.isActive)}>{platform.isActive ? "Ẩn" : "Hiện"}</button>
-                {platform.giftCount === 0 && <button type="button" className="catalog-btn-ghost" onClick={() => void remove(platform)}>Xóa</button>}
+  return (
+    <div className="catalog-modal-root">
+      <motion.div className="catalog-drawer-backdrop" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} />
+      <motion.div className="catalog-drawer-surface !max-w-md" role="dialog" aria-modal="true" aria-labelledby="platform-manager-title" initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 16, scale: 0.98 }}>
+        <div className="catalog-drawer-panel">
+          <div className="catalog-drawer-heading">
+            <div>
+              <h2 id="platform-manager-title">Quản lý nền tảng tiếp thị</h2>
+              <p>Thêm hoặc bật/tắt các sàn thương mại điện tử.</p>
+            </div>
+            <button type="button" className="catalog-drawer-close" aria-label="Đóng" onClick={onClose}>×</button>
+          </div>
+          {error && <p role="alert" className="gift-feedback">{error}</p>}
+          <div className="catalog-form-body space-y-4">
+            <form onSubmit={handleCreate} className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+              <strong className="text-xs font-semibold uppercase tracking-wider text-stone-500">Thêm nền tảng mới</strong>
+              <div className="grid grid-cols-2 gap-2">
+                <input required placeholder="MÃ (VD: TIKTOK)" value={newCode} onChange={e => setNewCode(e.target.value)} className="text-xs uppercase p-2 border rounded-lg bg-white" />
+                <input required placeholder="Tên hiển thị (VD: TikTok Shop)" value={newName} onChange={e => setNewName(e.target.value)} className="text-xs p-2 border rounded-lg bg-white" />
               </div>
-            </li>)}
-          </ul>
+              <button type="submit" disabled={saving} className="catalog-btn-primary w-full text-xs py-1.5">{saving ? "Đang lưu..." : "+ Thêm nền tảng"}</button>
+            </form>
+            <div className="space-y-2">
+              <strong className="text-xs font-semibold uppercase tracking-wider text-stone-500">Danh sách nền tảng</strong>
+              <ul className="divide-y divide-stone-100 max-h-60 overflow-y-auto">
+                {platforms.map(p => (
+                  <li key={p.code} className="py-2 flex items-center justify-between text-xs gap-2">
+                    <div className="min-w-0 flex-1">
+                      {editingCode === p.code ? (
+                        <div className="flex gap-1">
+                          <input value={editName} onChange={e => setEditName(e.target.value)} className="p-1 border rounded text-xs flex-1" />
+                          <button type="button" onClick={() => void handleUpdate(p.code)} className="px-2 bg-emerald-600 text-white rounded">Lưu</button>
+                          <button type="button" onClick={() => setEditingCode(null)} className="px-2 border rounded">Hủy</button>
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="font-semibold">{p.name}</span>
+                          <span className="text-stone-400 ml-1.5 font-mono">({p.code})</span>
+                          <span className="text-stone-400 ml-2 text-[11px]">• {p.giftCount} quà</span>
+                        </div>
+                      )}
+                    </div>
+                    {editingCode !== p.code && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button type="button" onClick={() => { setEditingCode(p.code); setEditName(p.name); }} className="text-stone-400 hover:text-stone-700"><Pencil size={12} /></button>
+                        <button type="button" role="switch" aria-checked={p.isActive} className="catalog-switch !h-5 !w-9" data-on={p.isActive} onClick={() => void handleToggle(p)}>
+                          <span className="catalog-switch-knob !h-3.5 !w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
-        <div className="catalog-drawer-footer"><button type="button" className="catalog-btn-ghost" onClick={onClose}>Đóng</button></div>
-      </div>
-    </motion.div>
-  </div>;
+      </motion.div>
+    </div>
+  );
 }
 
-function GiftDrawer({ onClose, onSaved, initialItem, platforms }: { onClose: () => void; onSaved: () => void; initialItem: CatalogGift | null; platforms: CatalogPlatform[] }) {
-  const reduceMotion = useReducedMotion();
-  const titleRef = useRef<HTMLInputElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-
+function GiftDrawer({ platforms, initialItem, onClose, onSaved }: { platforms: CatalogPlatform[]; initialItem: CatalogGift | null; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState("");
-  const [platform, setPlatform] = useState("");
+  const [platform, setPlatform] = useState(platforms[0]?.code || "SHOPEE");
   const [provider, setProvider] = useState("");
   const [affiliateUrl, setAffiliateUrl] = useState("");
   const [originalUrl, setOriginalUrl] = useState("");
@@ -353,29 +427,26 @@ function GiftDrawer({ onClose, onSaved, initialItem, platforms }: { onClose: () 
   const [formError, setFormError] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!initialItem) {
-      if (!platform || !platforms.some(item => item.code === platform && item.isActive)) setPlatform(platforms.find(item => item.isActive)?.code || "");
-      return;
+      setTitle(""); setPlatform(platforms[0]?.code || "SHOPEE"); setProvider(""); setAffiliateUrl(""); setOriginalUrl(""); setDescription(""); setImageUrl(""); setLikeTags([]); setTabooTags([]); setSelectedGroups([]); setFormError(""); return;
     }
     setTitle(initialItem.title); setPlatform(initialItem.platform); setProvider(initialItem.provider || ""); setAffiliateUrl(initialItem.affiliateUrl); setOriginalUrl(initialItem.originalUrl || ""); setDescription(initialItem.description || ""); setImageUrl(initialItem.imageUrl || ""); setLikeTags(initialItem.tags.filter(tag => tag.type === "LIKE").map(tag => tag.text)); setTabooTags(initialItem.tags.filter(tag => tag.type === "TABOO").map(tag => tag.text)); setSelectedGroups(initialItem.groups);
   }, [initialItem, platforms]);
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.requestAnimationFrame(() => titleRef.current?.focus());
-    const onKeyDown = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKeyDown);
-    return () => { document.removeEventListener("keydown", onKeyDown); document.body.style.overflow = previousOverflow; };
-  }, [onClose]);
+  useEffect(() => { titleRef.current?.focus(); }, []);
 
   async function uploadImage(file?: File) {
     if (!file) return;
     setUploadingImage(true); setFormError("");
+    const form = new FormData();
+    form.append("file", file);
+    form.append("scope", "catalog");
     try {
-      const form = new FormData(); form.append("file", file); form.append("scope", "catalog");
       const response = await fetch("/api/uploads", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Không thể tải ảnh lên.");
@@ -434,12 +505,23 @@ function GiftDrawer({ onClose, onSaved, initialItem, platforms }: { onClose: () 
             </div>
 
             <fieldset className="catalog-field"><legend>Nhóm phù hợp (chọn một hoặc nhiều)</legend>
-              <div className="catalog-group-chips" role="group" aria-label="Nhóm phù hợp">
-                {groups.map(group => {
+              <div className="catalog-group-chips flex flex-wrap gap-2" role="group" aria-label="Nhóm phù hợp">
+                {CATALOG_GROUPS.map(group => {
                   const selected = selectedGroups.includes(group);
                   return (
-                    <button key={group} type="button" aria-pressed={selected} className="catalog-group-chip" onClick={() => setSelectedGroups(current => selected ? current.filter(value => value !== group) : [...current, group])}>
-                      {selected ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />} {group}
+                    <button
+                      key={group}
+                      type="button"
+                      aria-pressed={selected}
+                      className="catalog-group-chip whitespace-nowrap"
+                      onClick={() =>
+                        setSelectedGroups(current =>
+                          selected ? current.filter(value => value !== group) : [...current, group]
+                        )
+                      }
+                    >
+                      {selected ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                      <span>{group}</span>
                     </button>
                   );
                 })}
