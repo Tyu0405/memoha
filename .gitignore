@@ -25,3 +25,6 @@ tests/qa/evidence/*.mjs
 
 tests/qa/artifacts/
 tests/qa/fixtures/*.png
+
+start_server.bat
+server.log

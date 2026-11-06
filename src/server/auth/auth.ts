@@ -7,6 +7,7 @@ import * as Tedious from "tedious";
 import * as Tarn from "tarn";
 import { databaseConfig } from "../db/pools.ts";
 import { sendAuthEmail } from "./email.ts";
+import { buildVerifyEmail, buildResetPasswordEmail, buildPasswordChangedEmail } from "./email-templates.ts";
 import { verifyAgeAttestation } from "./age-attestation.ts";
 import { isPublicSignupEnabled } from "./public-signup.ts";
 
@@ -100,9 +101,23 @@ function configureAuth() {
           await sql`DELETE FROM dbo.verification WHERE value=${user.id} AND identifier LIKE 'reset-password:%'`.execute(getAuthDatabase());
           return;
         }
-        await sendAuthEmail(user.email, "Đặt lại mật khẩu Memoha", emailBody(url, "Đặt lại mật khẩu"));
+        const mail = buildResetPasswordEmail({
+          userName: user.name,
+          actionUrl: url,
+          userEmail: user.email,
+          expireMinutes: 30,
+        });
+        await sendAuthEmail(user.email, mail.subject, mail.html, mail.text);
       },
-      onPasswordReset: async ({ user }) => { await sendAuthEmail(user.email, "Mật khẩu đã thay đổi", "<p>Mật khẩu Memoha đã thay đổi. Mọi phiên cũ đã được thu hồi. Nếu bạn không thực hiện, hãy đặt lại mật khẩu ngay.</p>"); },
+      onPasswordReset: async ({ user }) => {
+        const resetPasswordUrl = `${baseURL.replace(/\/$/, "")}/forgot-password`;
+        const mail = buildPasswordChangedEmail({
+          userName: user.name,
+          userEmail: user.email,
+          resetPasswordUrl,
+        });
+        await sendAuthEmail(user.email, mail.subject, mail.html, mail.text);
+      },
     },
     emailVerification: {
       sendOnSignUp: true, autoSignInAfterVerification: false,
@@ -110,7 +125,13 @@ function configureAuth() {
         const identifier = `email-verification:${digest(token)}`;
         // Better Auth email JWTs are replayable; this hashed marker makes our verification single-use.
         await sql`INSERT dbo.verification (id,identifier,value,expiresAt) SELECT ${randomUUID()},${identifier},${user.id},DATEADD(hour,1,SYSUTCDATETIME()) WHERE NOT EXISTS (SELECT 1 FROM dbo.verification WHERE identifier=${identifier})`.execute(getAuthDatabase());
-        await sendAuthEmail(user.email, "Xác minh email Memoha", emailBody(url, "Xác minh email"));
+        const mail = buildVerifyEmail({
+          userName: user.name,
+          actionUrl: url,
+          userEmail: user.email,
+          expireMinutes: 60,
+        });
+        await sendAuthEmail(user.email, mail.subject, mail.html, mail.text);
       },
       afterEmailVerification: async user => { await sql`UPDATE dbo.[user] SET account_status='PENDING_CONSENT' WHERE id=${user.id} AND account_status='PENDING_EMAIL'`.execute(getAuthDatabase()); },
     },

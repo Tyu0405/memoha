@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-export async function sendAuthEmail(to: string, subject: string, html: string): Promise<void> {
+export async function sendAuthEmail(to: string, subject: string, html: string, text?: string): Promise<void> {
   if (!process.env.SMTP_HOST || !process.env.SMTP_FROM) throw new Error("SMTP_HOST and SMTP_FROM are required");
   const transport = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -11,7 +11,13 @@ export async function sendAuthEmail(to: string, subject: string, html: string): 
     debug: false,
   });
   try {
-    await transport.sendMail({ from: process.env.SMTP_FROM, to, subject, html });
+    await transport.sendMail({
+      from: process.env.SMTP_FROM,
+      to,
+      subject,
+      html,
+      ...(text ? { text } : {}),
+    });
   } catch (err) {
     console.error(`[email] Delivery failed to ${to} (${subject}):`, err);
     throw new Error("AUTH_EMAIL_DELIVERY_FAILED");
