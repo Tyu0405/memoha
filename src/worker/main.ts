@@ -5,6 +5,7 @@ import { sendReminder } from "./send-reminder.ts";
 import { createWorkerPool } from "../server/db/pools.ts";
 import { processFeedbackAttachmentCleanup, processUserUploadCleanup } from "./feedback-cleanup.ts";
 import { processDateMediaCleanup } from "./date-media-cleanup.ts";
+import { isSystemSenderReady, readSystemMailSender } from "../server/mail/system-sender.ts";
 
 const intervalMs = 60_000;
 const shutdown = new AbortController();
@@ -16,6 +17,11 @@ async function runReminderCycle(now: Date): Promise<void> {
   const pool = createWorkerPool();
   try {
     await pool.connect();
+    const sender = await readSystemMailSender(pool);
+    if (!isSystemSenderReady(sender)) {
+      // Khi chưa cấu hình Gmail hợp lệ: Worker bỏ qua chu kỳ nhắc nhở nhẹ nhàng thay vì ghi nhận lỗi WORKER_ERROR
+      return;
+    }
     await processReminderBatch(now, {
       claim: (claimNow, limit) => claimDueReminders(pool, claimNow, limit),
       send: (job, sendNow) => sendReminder(pool, job, sendNow),
@@ -29,28 +35,22 @@ while (!shutdown.signal.aborted) {
   try {
     await runReminderCycle(new Date());
   } catch (error) {
-    const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
-      ? error.code
-      : "WORKER_ERROR";
-    console.error("Reminder worker cycle failed", { code });
+    console.warn("Reminder worker cycle skipped/failed:", error instanceof Error ? error.message : error);
   }
 
   try { await processFeedbackAttachmentCleanup(); }
   catch (error) {
-    const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "WORKER_ERROR";
-    console.error("Feedback attachment cleanup failed", { code });
+    console.warn("Feedback attachment cleanup skipped/failed:", error instanceof Error ? error.message : error);
   }
 
   try { await processUserUploadCleanup(); }
   catch (error) {
-    const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "WORKER_ERROR";
-    console.error("User upload cleanup cycle failed", { code });
+    console.warn("User upload cleanup skipped/failed:", error instanceof Error ? error.message : error);
   }
 
   try { await processDateMediaCleanup(); }
   catch (error) {
-    const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "WORKER_ERROR";
-    console.error("Date media cleanup cycle failed", { code });
+    console.warn("Date media cleanup skipped/failed:", error instanceof Error ? error.message : error);
   }
 
   if (!shutdown.signal.aborted) {

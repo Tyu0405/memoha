@@ -30,8 +30,12 @@ function applicationConfigs() {
 function workerConfig() {
   if (!process.env.WORKER_DATABASE_URL) throw new Error("Set WORKER_DATABASE_URL for the reminder worker");
   const worker = databaseConfig(process.env.WORKER_DATABASE_URL);
-  const { auth, crm } = applicationConfigs();
-  if ([auth, crm].some((config) => config.user!.toLowerCase() === worker.user!.toLowerCase()) || worker.user!.toLowerCase() === "sa") {
+  if (process.env.AUTH_DATABASE_URL && process.env.CRM_DATABASE_URL) {
+    const { auth, crm } = applicationConfigs();
+    if ([auth, crm].some((config) => config.user!.toLowerCase() === worker.user!.toLowerCase()) || worker.user!.toLowerCase() === "sa") {
+      throw new Error("Worker requires a distinct non-SA login");
+    }
+  } else if (worker.user!.toLowerCase() === "sa") {
     throw new Error("Worker requires a distinct non-SA login");
   }
   return worker;

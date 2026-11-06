@@ -53,7 +53,10 @@ export async function sendReminder(
         return { messageId: res.messageId };
       } finally { transport.close(); }
     }
-    if (!legacyMailConfigured()) throw new Error("MAIL_CONFIGURATION_UNAVAILABLE");
+    if (!legacyMailConfigured()) {
+      console.warn("[worker] Gmail sender not ready and legacy SMTP not configured. Skipping reminder email dispatch.");
+      return { messageId: "SKIPPED_UNCONFIGURED" };
+    }
     const transport = nodemailer.createTransport({
       host: process.env.SMTP_HOST || "127.0.0.1",
       port: Number(process.env.SMTP_PORT || 1025),

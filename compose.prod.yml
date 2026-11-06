@@ -83,6 +83,8 @@ services:
     environment:
       NODE_ENV: production
       BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN}
+      AUTH_DATABASE_URL_FILE: /run/secrets/auth_database_url
+      CRM_DATABASE_URL_FILE: /run/secrets/crm_database_url
       WORKER_DATABASE_URL_FILE: /run/secrets/worker_database_url
       SMTP_USER_FILE: /run/secrets/smtp_user
       SMTP_PASSWORD_FILE: /run/secrets/smtp_password
@@ -90,7 +92,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-true}
       SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
-    secrets: [worker_database_url, smtp_user, smtp_password]
+    secrets: [auth_database_url, crm_database_url, worker_database_url, smtp_user, smtp_password]
     volumes:
       - uploads-data:/app/uploads
     networks: [private]

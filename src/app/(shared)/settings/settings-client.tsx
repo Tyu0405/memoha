@@ -176,20 +176,23 @@ export default function SettingsClient({ actorRole, initialProfile }: { actorRol
       <div className="settings-section-heading"><span>02</span><div><h2 id="settings-reminders-title">Nhắc lịch & Gmail</h2><p>Chọn mốc nhắc và xem tình trạng dịch vụ gửi.</p></div></div>
       {actorRole === "USER" ? <>
         <label className="settings-toggle-row"><span><strong>Nhắc lịch qua email</strong><small>Bạn có thể bật hoặc tắt bất cứ lúc nào.</small></span><input type="checkbox" checked={Boolean(settings?.serviceRemindersEnabled)} disabled={!settings || privacySaving !== ""} onChange={event => void setReminderConsent(event.target.checked)} /></label>
-        <div className="settings-mail-status"><span aria-hidden="true" className={mailStatus === "ACTIVE" ? "status-dot active" : "status-dot"} /> Dịch vụ gửi thông báo Gmail: <strong>{mailStatus === "ACTIVE" ? "Đang hoạt động" : mailStatus === "PAUSED" ? "Đã tạm dừng" : "Đang kiểm tra"}</strong></div>
+        <div className="settings-mail-status"><span aria-hidden="true" className={mailStatus === "ACTIVE" ? "status-dot active" : "status-dot"} /> Dịch vụ gửi thông báo Gmail: <strong>{mailStatus === "ACTIVE" ? "Đang hoạt động" : "Tính năng gửi email tạm hoãn"}</strong></div>
         <div className="settings-offset-editor"><div><h3>Mốc nhắc trước</h3><p>Chọn tối đa 5 mốc từ 1 đến 90 ngày. Mặc định: 14, 7 và 1 ngày.</p></div>
           <div className="settings-offset-chips">{offsets.map(offset => <button key={offset} type="button" aria-label={`Xóa mốc ${offset} ngày`} onClick={() => setOffsets(current => current.filter(item => item !== offset))}>{offset} ngày <span aria-hidden="true">×</span></button>)}{!offsets.length && <span>Không có mốc nhắc tùy chỉnh.</span>}</div>
           <div className="settings-offset-add"><label htmlFor="reminder-offset">Thêm mốc ngày</label><input id="reminder-offset" type="number" min={1} max={90} step={1} value={offsetDraft} onChange={event => setOffsetDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addOffset(); } }} /><button type="button" onClick={addOffset} disabled={offsets.length >= 5}>Thêm</button><button type="button" onClick={() => void saveOffsets()} disabled={offsetSaving}>{offsetSaving ? "Đang lưu…" : "Lưu mốc nhắc"}</button></div>
           {offsetError && <p role="alert" className="settings-feedback alert">{offsetError}</p>}
         </div>
       </> : <form className="settings-sender-form" onSubmit={saveSender}>
-        <h3>Cấu hình Gmail Hệ thống (Admin)</h3>
-        <div className="settings-mail-status"><span aria-hidden="true" className={sender?.status === "ACTIVE" ? "status-dot active" : "status-dot"} /> Gmail hệ thống: <strong>{sender?.status === "ACTIVE" ? "Đang hoạt động" : sender?.configured ? "Đã tạm dừng" : "Chưa cấu hình"}</strong></div>
+        <h3>Cấu hình Gmail Hệ thống (Admin) <span className="settings-maintenance-badge" style={{ fontSize: "0.82em", color: "#b45309", backgroundColor: "#fef3c7", padding: "2px 8px", borderRadius: "4px", marginLeft: "8px", fontWeight: "normal" }}>(Đang bảo trì / Tính năng gửi email tạm hoãn)</span></h3>
+        <div className="settings-mail-status"><span aria-hidden="true" className={sender?.status === "ACTIVE" ? "status-dot active" : "status-dot"} /> Gmail hệ thống: <strong>{sender?.status === "ACTIVE" ? "Đang hoạt động" : sender?.configured ? "Đã tạm dừng" : "Chưa cấu hình"}</strong> (Tạm hoãn gửi mail)</div>
         <label>Địa chỉ email gửi<input type="email" required maxLength={255} value={senderEmail} onChange={event => setSenderEmail(event.target.value)} /></label>
         <label>Tên người gửi<input required maxLength={128} value={senderName} onChange={event => setSenderName(event.target.value)} /></label>
         <label>Mật khẩu ứng dụng Gmail<input type="password" autoComplete="new-password" value={appPassword} onChange={event => setAppPassword(event.target.value)} placeholder={sender?.hasAppPassword ? "Đã lưu an toàn · để trống để giữ nguyên" : "Nhập mật khẩu ứng dụng"} /></label>
         <p className="settings-secret-note">Mật khẩu được mã hóa ở máy chủ và không hiển thị lại. Chỉ nhập lại khi cần thay đổi.</p>
-        <div className="settings-inline-actions"><button type="submit" disabled={senderSaving}>{senderSaving ? "Đang lưu…" : "Lưu cấu hình Gmail"}</button><button type="button" onClick={() => void testSender()} disabled={!sender?.configured || sender?.status !== "ACTIVE" || testSending}>{testSending ? "Đang gửi thử…" : "Gửi email thử nghiệm"}</button></div>
+        <div className="settings-inline-actions">
+          <button type="submit" disabled={senderSaving}>{senderSaving ? "Đang lưu…" : "Lưu cấu hình Gmail"}</button>
+          {/* Nút gửi email thử nghiệm tạm ẩn theo yêu cầu */}
+        </div>
         {senderError && <p role="alert" className="settings-feedback alert">{senderError}</p>}{senderMessage && <p role="status" className="settings-feedback status">{senderMessage}</p>}
       </form>}
     </section>
