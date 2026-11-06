@@ -183,16 +183,13 @@ export default function SettingsClient({ actorRole, initialProfile }: { actorRol
           {offsetError && <p role="alert" className="settings-feedback alert">{offsetError}</p>}
         </div>
       </> : <form className="settings-sender-form" onSubmit={saveSender}>
-        <h3>Cấu hình Gmail Hệ thống (Admin) <span className="settings-maintenance-badge" style={{ fontSize: "0.82em", color: "#b45309", backgroundColor: "#fef3c7", padding: "2px 8px", borderRadius: "4px", marginLeft: "8px", fontWeight: "normal" }}>(Đang bảo trì / Tính năng gửi email tạm hoãn)</span></h3>
-        <div className="settings-mail-status"><span aria-hidden="true" className={sender?.status === "ACTIVE" ? "status-dot active" : "status-dot"} /> Gmail hệ thống: <strong>{sender?.status === "ACTIVE" ? "Đang hoạt động" : sender?.configured ? "Đã tạm dừng" : "Chưa cấu hình"}</strong> (Tạm hoãn gửi mail)</div>
+        <h3>Cấu hình Gmail Hệ thống (Admin)</h3>
+        <div className="settings-mail-status"><span aria-hidden="true" className={sender?.status === "ACTIVE" ? "status-dot active" : "status-dot"} /> Gmail hệ thống: <strong>{sender?.status === "ACTIVE" ? "Đang hoạt động" : sender?.configured ? "Đã tạm dừng" : "Chưa cấu hình"}</strong></div>
         <label>Địa chỉ email gửi<input type="email" required maxLength={255} value={senderEmail} onChange={event => setSenderEmail(event.target.value)} /></label>
         <label>Tên người gửi<input required maxLength={128} value={senderName} onChange={event => setSenderName(event.target.value)} /></label>
         <label>Mật khẩu ứng dụng Gmail<input type="password" autoComplete="new-password" value={appPassword} onChange={event => setAppPassword(event.target.value)} placeholder={sender?.hasAppPassword ? "Đã lưu an toàn · để trống để giữ nguyên" : "Nhập mật khẩu ứng dụng"} /></label>
         <p className="settings-secret-note">Mật khẩu được mã hóa ở máy chủ và không hiển thị lại. Chỉ nhập lại khi cần thay đổi.</p>
-        <div className="settings-inline-actions">
-          <button type="submit" disabled={senderSaving}>{senderSaving ? "Đang lưu…" : "Lưu cấu hình Gmail"}</button>
-          {/* Nút gửi email thử nghiệm tạm ẩn theo yêu cầu */}
-        </div>
+        <div className="settings-inline-actions"><button type="submit" disabled={senderSaving}>{senderSaving ? "Đang lưu…" : "Lưu cấu hình Gmail"}</button><button type="button" onClick={() => void testSender()} disabled={!sender?.configured || sender?.status !== "ACTIVE" || testSending}>{testSending ? "Đang gửi thử…" : "Gửi email thử nghiệm"}</button></div>
         {senderError && <p role="alert" className="settings-feedback alert">{senderError}</p>}{senderMessage && <p role="status" className="settings-feedback status">{senderMessage}</p>}
       </form>}
     </section>

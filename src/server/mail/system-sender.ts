@@ -88,12 +88,13 @@ export async function readSystemMailSender(executor: { request(): sql.Request })
 }
 
 export function safeSenderMetadata(record: SystemMailRecord | null, ready: boolean): SafeSenderMetadata {
+  const legacyReady = !record && legacyMailConfigured();
   return {
-    configured: Boolean(record),
-    senderEmail: record?.sender_email || null,
-    senderName: record?.sender_name || null,
-    hasAppPassword: Boolean(record?.app_password_ciphertext),
-    status: ready ? "ACTIVE" : "PAUSED",
+    configured: Boolean(record) || legacyReady,
+    senderEmail: record?.sender_email || (legacyReady ? (process.env.SMTP_FROM || null) : null),
+    senderName: record?.sender_name || (legacyReady ? "Hệ thống SMTP" : null),
+    hasAppPassword: Boolean(record?.app_password_ciphertext) || legacyReady,
+    status: (ready || legacyReady) ? "ACTIVE" : "PAUSED",
     configRevision: record?.config_revision || null,
     updatedAt: record?.updated_at ? new Date(record.updated_at).toISOString() : null,
     lastTestedAt: record?.last_tested_at ? new Date(record.last_tested_at).toISOString() : null,
@@ -160,14 +161,34 @@ export function createGmailTransport(record: SystemMailRecord): Transporter {
   });
 }
 
-export async function sendFixedAdminTestEmail(record: SystemMailRecord, verifiedAdminEmail: string, transportFactory = createGmailTransport): Promise<void> {
+export async function sendFixedAdminTestEmail(record: SystemMailRecord | null, verifiedAdminEmail: string, transportFactory = createGmailTransport): Promise<void> {
   const qaStub = process.env.NODE_ENV !== "production" && process.env.MAIL_SENDER_QA_TRANSPORT === "stub";
   if (qaStub && !/^[^@\s]+@[^@\s]+\.test$/i.test(verifiedAdminEmail)) throw new Error("MAIL_TEST_SINK_REJECTED");
   if (!qaStub && transportFactory === createGmailTransport && /@[^@\s]+\.test$/i.test(verifiedAdminEmail)) throw new Error("MAIL_TEST_SINK_NOT_ENABLED");
-  const transport = qaStub ? nodemailer.createTransport({ jsonTransport: true }) : transportFactory(record);
+  let transport: Transporter;
+  let from: { name: string; address: string } | string;
+  if (qaStub) {
+    transport = nodemailer.createTransport({ jsonTransport: true });
+    from = { name: record?.sender_name || "Memoha", address: record?.sender_email || "no-reply@example.test" };
+  } else if (record && isSystemSenderReady(record)) {
+    transport = transportFactory(record);
+    from = { name: record.sender_name, address: record.sender_email };
+  } else if (legacyMailConfigured()) {
+    transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || "127.0.0.1",
+      port: Number(process.env.SMTP_PORT || 1025),
+      secure: process.env.SMTP_SECURE === "true",
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD || "" } : undefined,
+      logger: false,
+      debug: false,
+    });
+    from = process.env.SMTP_FROM || "Memoha <noreply@giaiphapmktvn.id.vn>";
+  } else {
+    throw new Error("MAIL_CONFIGURATION_UNAVAILABLE");
+  }
   try {
     await transport.sendMail({
-      from: { name: record.sender_name, address: record.sender_email },
+      from,
       to: verifiedAdminEmail,
       subject: "Kiểm tra cấu hình email Memoha",
       text: "Đây là email kiểm tra cấu hình gửi thông báo của Memoha.",

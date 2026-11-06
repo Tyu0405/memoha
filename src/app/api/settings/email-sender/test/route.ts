@@ -17,16 +17,20 @@ export async function POST(request: Request) {
     }
     await limitAccount("/api/settings/email-sender/test", actor.userId);
     const sender = await withGlobalCrmTransaction(tx => readSystemMailSender(tx));
-    if (!sender || !isSystemSenderReady(sender)) {
-      return NextResponse.json({ code: "MAIL_CONFIGURATION_UNAVAILABLE", message: "Chưa có cấu hình Gmail sẵn sàng để gửi." }, { status: 503, headers: noStore });
+    if (!isSystemSenderReady(sender)) {
+      return NextResponse.json({ code: "MAIL_CONFIGURATION_UNAVAILABLE", message: "Chưa có cấu hình gửi email sẵn sàng." }, { status: 503, headers: noStore });
     }
     try {
       await sendFixedAdminTestEmail(sender, actor.email);
-      await withGlobalCrmTransaction(tx => recordSenderTest(tx, sender.config_revision, true));
+      if (sender) {
+        await withGlobalCrmTransaction(tx => recordSenderTest(tx, sender.config_revision, true));
+      }
       return NextResponse.json({ status: "SUCCEEDED", lastTestedAt: new Date().toISOString() }, { headers: noStore });
     } catch {
-      await withGlobalCrmTransaction(tx => recordSenderTest(tx, sender.config_revision, false));
-      return NextResponse.json({ code: "MAIL_TEST_FAILED", message: "Không gửi được email thử. Hãy kiểm tra cấu hình Gmail." }, { status: 502, headers: noStore });
+      if (sender) {
+        await withGlobalCrmTransaction(tx => recordSenderTest(tx, sender.config_revision, false));
+      }
+      return NextResponse.json({ code: "MAIL_TEST_FAILED", message: "Không gửi được email thử. Hãy kiểm tra cấu hình gửi email." }, { status: 502, headers: noStore });
     }
   } catch (error: any) {
     const status = error?.statusCode || 500;

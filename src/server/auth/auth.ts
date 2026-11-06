@@ -57,7 +57,7 @@ function configureAuth() {
     logger: { disabled: true },
     advanced: { database: { generateId: "uuid" }, ipAddress: { ipAddressHeaders: ["x-forwarded-for"] } },
     user: { additionalFields: {
-      account_status: { type: "string", required: true, defaultValue: "PENDING_CONSENT", input: false },
+      account_status: { type: "string", required: true, defaultValue: "PENDING_EMAIL", input: false },
       app_role: { type: "string", required: true, defaultValue: "USER", input: false },
     } },
     session: { cookieCache: { enabled: false } },
@@ -73,7 +73,9 @@ function configureAuth() {
       user: {
         create: {
           after: async user => {
-            await sql`UPDATE dbo.[user] SET emailVerified=1, account_status='PENDING_CONSENT' WHERE id=${user.id}`.execute(getAuthDatabase());
+            if (user.emailVerified && user.account_status === "PENDING_EMAIL") {
+              await sql`UPDATE dbo.[user] SET account_status='PENDING_CONSENT' WHERE id=${user.id}`.execute(getAuthDatabase());
+            }
           },
         },
       },
@@ -87,7 +89,7 @@ function configureAuth() {
       "/send-verification-email": { window: 60, max: 5 },
     } },
     emailAndPassword: {
-      enabled: true, autoSignIn: false, requireEmailVerification: false,
+      enabled: true, autoSignIn: false, requireEmailVerification: true,
       minPasswordLength: 6, maxPasswordLength: 64,
       password: { hash: password => hash(password, { type: argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 }), verify: ({ hash: encoded, password }) => verify(encoded, password) },
       resetPasswordTokenExpiresIn: 1800, revokeSessionsOnPasswordReset: true,
@@ -103,16 +105,12 @@ function configureAuth() {
       onPasswordReset: async ({ user }) => { await sendAuthEmail(user.email, "Mật khẩu đã thay đổi", "<p>Mật khẩu Memoha đã thay đổi. Mọi phiên cũ đã được thu hồi. Nếu bạn không thực hiện, hãy đặt lại mật khẩu ngay.</p>"); },
     },
     emailVerification: {
-      sendOnSignUp: false, autoSignInAfterVerification: false,
+      sendOnSignUp: true, autoSignInAfterVerification: false,
       sendVerificationEmail: async ({ user, url, token }) => {
-        try {
-          const identifier = `email-verification:${digest(token)}`;
-          // Better Auth email JWTs are replayable; this hashed marker makes our verification single-use.
-          await sql`INSERT dbo.verification (id,identifier,value,expiresAt) SELECT ${randomUUID()},${identifier},${user.id},DATEADD(hour,1,SYSUTCDATETIME()) WHERE NOT EXISTS (SELECT 1 FROM dbo.verification WHERE identifier=${identifier})`.execute(getAuthDatabase());
-          await sendAuthEmail(user.email, "Xác minh email Memoha", emailBody(url, "Xác minh email"));
-        } catch (err) {
-          console.warn("sendVerificationEmail suppressed:", err);
-        }
+        const identifier = `email-verification:${digest(token)}`;
+        // Better Auth email JWTs are replayable; this hashed marker makes our verification single-use.
+        await sql`INSERT dbo.verification (id,identifier,value,expiresAt) SELECT ${randomUUID()},${identifier},${user.id},DATEADD(hour,1,SYSUTCDATETIME()) WHERE NOT EXISTS (SELECT 1 FROM dbo.verification WHERE identifier=${identifier})`.execute(getAuthDatabase());
+        await sendAuthEmail(user.email, "Xác minh email Memoha", emailBody(url, "Xác minh email"));
       },
       afterEmailVerification: async user => { await sql`UPDATE dbo.[user] SET account_status='PENDING_CONSENT' WHERE id=${user.id} AND account_status='PENDING_EMAIL'`.execute(getAuthDatabase()); },
     },
