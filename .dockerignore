@@ -12,3 +12,5 @@ deploy/secrets.example
 tests
 docs
 *.tsbuildinfo
+
+data

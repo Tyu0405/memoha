@@ -1,0 +1,10 @@
+services:
+  web:
+    ports:
+      - '127.0.0.1:3000:3000'
+      - '100.74.43.13:3000:3000'
+    environment:
+      CATALOG_DATABASE_URL: ${CATALOG_DATABASE_URL}
+  proxy:
+    profiles:
+      - disabled
