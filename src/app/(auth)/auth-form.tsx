@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 
 const modes = {
   login: { title: "Đăng nhập", action: "Đăng nhập", intro: "Chào bạn trở lại. Một chút quan tâm bắt đầu từ đây.", endpoint: "sign-in/email" },
-  signup: { title: "Đăng ký", action: "Đăng ký", intro: "Tạo một không gian riêng cho những mối quan hệ của bạn.", endpoint: "sign-up/email", success: "Kiểm tra email để xác minh tài khoản trước khi đăng nhập." },
+  signup: { title: "Đăng ký", action: "Đăng ký", intro: "Tạo một không gian riêng cho những mối quan hệ của bạn.", endpoint: "sign-up/email", success: "Đăng ký thành công! Đang chuyển hướng đến đăng nhập..." },
   forgot: { title: "Quên mật khẩu?", action: "Gửi link đặt lại", intro: "Nhập email của bạn. Chúng tôi sẽ gửi hướng dẫn để bạn bắt đầu lại.", endpoint: "request-password-reset", success: "Nếu email có tài khoản, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu." },
   reset: { title: "Đặt mật khẩu mới", action: "Đổi mật khẩu", intro: "Chọn mật khẩu mới để tiếp tục hành trình của bạn.", endpoint: "reset-password", success: "Mật khẩu đã đổi. Vui lòng đăng nhập lại." },
 };
@@ -75,6 +75,12 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
         else setError("Tài khoản chưa thể sử dụng. Vui lòng liên hệ hỗ trợ.");
         return;
       }
+      if (mode === "signup") {
+        setMessage(modes.signup.success);
+        form.reset();
+        setTimeout(() => router.replace("/login"), 1200);
+        return;
+      }
       setMessage(modes[mode].success);
       if (mode !== "forgot") form.reset();
       if (mode === "reset") window.history.replaceState(null, "", "/reset-password");
@@ -135,7 +141,7 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
           <Link href="/forgot-password" aria-current={mode === "forgot" ? "page" : undefined}>Quên mật khẩu?</Link>
         </nav>
         {mode === "signup" && (
-          <p className="auth-help auth-age-note">Memoha dành cho người từ 16 tuổi. Sau khi xác minh email, bạn cần hoàn tất xác nhận tuổi và đồng ý trước khi sử dụng.</p>
+          <p className="auth-help auth-age-note">Memoha dành cho người từ 16 tuổi. Sau khi đăng ký, bạn cần hoàn tất đồng ý điều khoản trước khi sử dụng.</p>
         )}
       </section>
     </main>
