@@ -10,7 +10,7 @@ const blocked=(ip:string)=>{
 };
 export function checkedUrl(raw:string){const url=new URL(raw);if(!["http:","https:"].includes(url.protocol)||url.username||url.password||url.href.length>2048)throw new Error("URL không hợp lệ.");return url;}
 export async function assertPublicUrl(raw:string){const url=checkedUrl(raw);const addresses=await lookup(url.hostname,{all:true});if(!addresses.length||addresses.some(a=>blocked(a.address)))throw new Error("Địa chỉ mạng không được phép.");return url.href;}
-export async function safeFetch(raw:string,maxBytes=5_000_000){
+export async function safeFetch(raw:string,maxBytes=5_000_000,userAgent="Twitterbot/1.0"){
   let url=checkedUrl(raw);
   for(let hop=0;hop<5;hop++){
     const addresses=await lookup(url.hostname,{all:true});if(!addresses.length||addresses.some(a=>blocked(a.address)))throw new Error("Địa chỉ mạng không được phép.");
@@ -20,7 +20,7 @@ export async function safeFetch(raw:string,maxBytes=5_000_000){
       const req=transport.get(url,{timeout:5000,lookup:((_host: string, options: unknown, callback?: unknown)=>{
         const cb = (typeof options === "function" ? options : callback) as (error: Error | null, address: any, family?: number) => void;
         if ((options as {all?: boolean})?.all) cb(null, [address]); else cb(null, address.address, address.family);
-      }) as typeof lookup,headers:{"User-Agent":"MemohaCatalogBot/1.0","Accept":"text/html,image/jpeg,image/png,image/webp,application/json"}},res=>{
+      }) as typeof lookup,headers:{"User-Agent":userAgent,"Accept":"text/html,image/jpeg,image/png,image/webp,application/json"}},res=>{
         const chunks:Buffer[]=[];let total=0;
         res.on("data",chunk=>{total+=chunk.length;if(total>maxBytes){req.destroy(new Error("Tệp quá lớn."));return;}chunks.push(chunk);});
         res.on("end",()=>resolve({status:res.statusCode||0,headers:res.headers,bytes:Buffer.concat(chunks)}));

@@ -17,7 +17,7 @@ export async function resolveProductUrl(input: string): Promise<string> {
   const url = checkedUrl(input);
   await assertPublicUrl(url.href);
   if (!SHORT_HOSTS.has(url.hostname.toLowerCase())) return url.href;
-  return (await safeFetch(url.href, 500_000)).url;
+  return (await safeFetch(url.href, 500_000, "MemohaCatalogBot/1.0")).url;
 }
 
 function decode(text: string): string {
@@ -46,7 +46,7 @@ export function slugTitle(url: string): string {
   }
   return clean.charAt(0).toLocaleUpperCase("vi") + clean.slice(1);
 }
-function parsedPage(html: string): {title: string; description: string; image: string; provider: string} {
+export function parsedPage(html: string): {title: string; description: string; image: string; provider: string} {
   let product: Record<string, unknown> = {};
   for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { const raw = JSON.parse(match[1]); const list = Array.isArray(raw) ? raw : raw["@graph"] || [raw];
@@ -60,7 +60,7 @@ function parsedPage(html: string): {title: string; description: string; image: s
   return {title: decode(title),
     description: decode(meta(html, "og:description") || String(product.description || "")),
     image: meta(html, "og:image") || image,
-    provider: decode(meta(html, "product:brand") || String((product.brand as any)?.name || ""))};
+    provider: decode(meta(html, "product:brand") || String((product.brand as any)?.name || "") || meta(html, "og:site_name"))};
 }
 
 export function enrichGift(title: string, sourceDescription = "", occasion?: string | null, season?: string | null, group?: CatalogGroup | null) {
@@ -69,7 +69,7 @@ export function enrichGift(title: string, sourceDescription = "", occasion?: str
   const text = `${cleanTitle} ${cleanDescription}`.toLocaleLowerCase("vi");
   const rules: Array<[RegExp, CatalogGroup[], string, string?]> = [
     [/trà|thảo mộc|yến sào|dưỡng sinh/, ["Gia đình", "Người lớn tuổi"], "#cham_soc_suc_khoe"],
-    [/son|dưỡng da|mỹ phẩm|nước hoa/, ["Người thương", "Bạn thân", "Bản thân"], "#lam_dep", "#di_ung_huong_lieu"],
+    [/son|dưỡng da|mỹ phẩm|nước hoa|mặt nạ|mask|skincare/, ["Người thương", "Bạn thân", "Bản thân"], "#lam_dep", "#di_ung_huong_lieu"],
     [/lego|đồ chơi|ehon|trẻ em/, ["Trẻ em", "Gia đình"], "#do_choi", "#do_tuoi"],
     [/sách|sổ tay|bút/, ["Thầy cô / Mentor", "Đồng nghiệp"], "#sach_va_viet"],
     [/hoa|socola|trang sức/, ["Người thương", "Bạn thân"], "#lang_man", "#di_ung"],
@@ -127,11 +127,25 @@ async function accessTradeMetadata(url: string) {
 }
 
 export async function extractOne(input: string): Promise<DraftInput> {
-  const originalUrl = await resolveProductUrl(input);
+  const submitted = checkedUrl(input);
+  await assertPublicUrl(submitted.href);
   let metadata = {title:"", description:"", image:"", provider:""};
-  try { const page = await safeFetch(originalUrl);
-    if (page.contentType === "text/html") metadata = parsedPage(page.bytes.toString("utf8"));
-  } catch { /* some merchants block bots; use their URL only as a title fallback */ }
+  if (SHORT_HOSTS.has(submitted.hostname.toLowerCase())) {
+    try {
+      const preview = await safeFetch(submitted.href);
+      if (preview.contentType === "text/html") metadata = parsedPage(preview.bytes.toString("utf8"));
+    } catch { /* merchant preview may be unavailable; continue with destination */ }
+  }
+  const originalUrl = await resolveProductUrl(input);
+  if (!metadata.title || !metadata.image || !metadata.description) {
+    try { const page = await safeFetch(originalUrl);
+      if (page.contentType === "text/html") {
+        const destination = parsedPage(page.bytes.toString("utf8"));
+        metadata = {title:metadata.title || destination.title, description:metadata.description || destination.description,
+          image:metadata.image || destination.image, provider:metadata.provider || destination.provider};
+      }
+    } catch { /* some merchants block bots; use their URL only as a title fallback */ }
+  }
   if (!metadata.title || !metadata.image) {
     const upstream = await accessTradeMetadata(originalUrl);
     if (upstream) metadata = {title:metadata.title.length >= 10 ? metadata.title : upstream.title,
@@ -150,7 +164,8 @@ export async function extractOne(input: string): Promise<DraftInput> {
     catch { imageUrl = await mirrorCatalogImage(placeholder); }
   } else imageUrl = await mirrorCatalogImage(placeholder);
   const platform = platformFor(originalUrl);
-  const provider = metadata.provider || ({SHOPEE:"Shopee", LAZADA:"Lazada", TIKI:"Tiki", TIKTOK:"TikTok Shop"} as Record<string,string>)[platform] || null;
+  const titleBrand = title.match(/^([\p{L}][\p{L}'’.-]{1,28})\s+(?:mặt nạ|mask|son|kem|serum|nước hoa)(?:\s|$)/iu)?.[1];
+  const provider = metadata.provider && !/^Shopee$/i.test(metadata.provider) ? metadata.provider : titleBrand || metadata.provider || ({SHOPEE:"Shopee", LAZADA:"Lazada", TIKI:"Tiki", TIKTOK:"TikTok Shop"} as Record<string,string>)[platform] || null;
   return {title, description:enriched.description, imageUrl, platform, provider,
     affiliateUrl, originalUrl, tags:enriched.tags, groups:enriched.groups, occasionTag:null, seasonTag:null, sourceType:"MAGIC_URL"};
 }
