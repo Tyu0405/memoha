@@ -80,7 +80,7 @@ export function AiTrendRadarModal({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || "Quét xu hướng quà tặng thất bại.");
+        throw new Error(data.error?.message || data.message || "Quét xu hướng quà tặng thất bại.");
       }
 
       const created = data.createdCount ?? data.items?.length ?? 0;
@@ -117,7 +117,7 @@ export function AiTrendRadarModal({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || "Trích xuất link hàng loạt thất bại.");
+        throw new Error(data.error?.message || data.message || "Trích xuất link hàng loạt thất bại.");
       }
 
       const items = data.items || [];

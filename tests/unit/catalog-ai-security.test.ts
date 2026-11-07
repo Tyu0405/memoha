@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { checkedUrl, safeFetch } from "../../src/features/catalog/safe-fetch.ts";
-import { guard, fail } from "../../src/features/catalog/admin-api.ts";
+import { guard, isAllowedMutationOrigin } from "../../src/features/catalog/admin-api.ts";
+import { slugTitle } from "../../src/features/catalog/metadata-extractor.ts";
 
 test("external URL validation rejects credentials, bad schemes, and excessive lengths", () => {
   for (const url of [
@@ -87,4 +88,28 @@ test("Admin guard enforces authentication and same-origin CSRF on state-changing
   const postDenied = await guard(postReq);
   assert.ok(postDenied);
   assert.equal(postDenied.status, 401);
+});
+
+test("CSRF origin accepts configured public host behind Nginx and rejects forged hosts", () => {
+  const previous = process.env.CATALOG_ALLOWED_HOSTS;
+  process.env.CATALOG_ALLOWED_HOSTS = "giaiphapmktvn.id.vn,memoha.giaiphapmktvn.id.vn";
+  try {
+    const url = "http://127.0.0.1:3000/api/admin/catalog-ai/extract";
+    const request = (origin: string, forwarded: string) => new Request(url, {
+      method: "POST", headers: { origin, host: "127.0.0.1:3000", "x-forwarded-host": forwarded },
+    });
+    assert.equal(isAllowedMutationOrigin(request("https://memoha.giaiphapmktvn.id.vn", "memoha.giaiphapmktvn.id.vn")), true);
+    assert.equal(isAllowedMutationOrigin(request("https://evil.example", "memoha.giaiphapmktvn.id.vn")), false);
+    assert.equal(isAllowedMutationOrigin(request("https://evil.example", "evil.example")), false);
+    assert.equal(isAllowedMutationOrigin(request("https://giaiphapmktvn.id.vn", "memoha.giaiphapmktvn.id.vn")), false);
+    assert.equal(isAllowedMutationOrigin(request("javascript:alert(1)", "memoha.giaiphapmktvn.id.vn")), false);
+  } finally {
+    if (previous === undefined) delete process.env.CATALOG_ALLOWED_HOSTS;
+    else process.env.CATALOG_ALLOWED_HOSTS = previous;
+  }
+});
+
+test("numeric Shopee product path has a readable fallback title", () => {
+  assert.equal(slugTitle("https://shopee.vn/opaanlp/1806348695/55913200112"), "Sản phẩm Shopee #55913200112");
+  assert.equal(slugTitle("https://shopee.vn/Nen-thom-tinh-dau-thien-nhien-i.123.456"), "Nen thom tinh dau thien nhien");
 });

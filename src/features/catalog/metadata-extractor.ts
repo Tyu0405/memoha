@@ -31,12 +31,19 @@ function meta(html: string, property: string): string {
   return decode(tag?.match(/content\s*=\s*["']([^"']*)["']/i)?.[1] || "");
 }
 export function slugTitle(url: string): string {
-  const segment = new URL(url).pathname.split("/").filter(Boolean).at(-1) || "";
+  const parsed = new URL(url);
+  const segment = parsed.pathname.split("/").filter(Boolean).at(-1) || "";
   let value = segment;
   try { value = decodeURIComponent(segment); } catch { /* use raw segment */ }
   const clean = value.replace(/-i\.\d+\.\d+$/i, "").replace(/-p\d+(?:\.html?)?$/i, "")
     .replace(/\.(?:html?|php)$/i, "").replace(/[-_]+/g, " ")
     .replace(/\b\d{8,}\b/g, "").replace(/\s+/g, " ").trim().slice(0, 255);
+  if (!clean || /^\d+$/.test(clean)) {
+    const platform = platformFor(url);
+    const itemId = segment.match(/\d{5,}/)?.[0];
+    const label = platform === "OTHER" ? parsed.hostname : platform === "TIKTOK" ? "TikTok" : platform === "SHOPEE" ? "Shopee" : platform === "LAZADA" ? "Lazada" : "Tiki";
+    return `Sản phẩm ${label}${itemId ? ` #${itemId}` : ""}`;
+  }
   return clean.charAt(0).toLocaleUpperCase("vi") + clean.slice(1);
 }
 function parsedPage(html: string): {title: string; description: string; image: string; provider: string} {
