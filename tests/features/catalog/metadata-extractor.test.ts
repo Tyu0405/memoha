@@ -12,8 +12,8 @@ test("Shopee shortlink OpenGraph decodes product details", () => {
   assert.match(page.image, /img\.susercontent\.com/);
   assert.equal(page.provider, "Shopee");
   const enriched = enrichGift(page.title, page.description);
-  assert.ok(enriched.tags.some(tag => tag.text === "#lam_dep"));
-  assert.ok(enriched.tags.some(tag => tag.text === "#di_ung_huong_lieu"));
+  assert.ok(enriched.tags.some(tag => tag.text === "#cham_soc_da"));
+  assert.ok(enriched.tags.some(tag => tag.text === "#di_ung_my_pham"));
   assert.ok(enriched.groups.includes("Người thương"));
   assert.ok(enriched.groups.includes("Bản thân"));
 });
@@ -43,7 +43,7 @@ test("real Shopee shortlink extracts title and mirrors source image to S3", {ski
     assert.ok(bytes && bytes.subarray(0, 4).toString() === "RIFF", "S3 must contain a WebP image");
     assert.deepEqual(bytes, expectedWebp, "S3 image must come from Shopee CDN, not a placeholder");
     assert.equal(item.provider, "d'Alba");
-    assert.ok(item.tags.some(tag => tag.text === "#lam_dep"));
+    assert.ok(item.tags.some(tag => tag.text === "#cham_soc_da"));
   } finally {
     await deleteUploadedObject(catalogStorageKey(item.imageUrl.split("/").at(-1)!));
   }

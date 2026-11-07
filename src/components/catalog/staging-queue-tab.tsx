@@ -1,7 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, CheckCheck, Trash2, Pencil, ExternalLink, Gift, Sparkles, Flame, Link2, Loader2, AlertCircle } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  Trash2,
+  Pencil,
+  ExternalLink,
+  Gift,
+  Sparkles,
+  Flame,
+  Link2,
+  Loader2,
+  AlertCircle,
+  ShieldCheck,
+} from "lucide-react";
 import { CATALOG_GROUPS, type CatalogGroup } from "../../features/catalog/types.ts";
 import { BulkActionBar } from "./bulk-action-bar.tsx";
 
@@ -23,6 +36,15 @@ export interface DraftItem {
   approvedCatalogItemId: string | null;
   createdAt: string;
   updatedAt: string;
+  merchantTier?: number;
+  ratingScore?: number;
+  salesCount?: number;
+  priceVnd?: number;
+  priceRange?: string;
+  qualityScore?: number;
+  qualityReasons?: string[];
+  rawTitle?: string;
+  titleReviewRequired?: boolean;
 }
 
 interface StagingQueueTabProps {
@@ -109,7 +131,12 @@ export function StagingQueueTab({
 
   async function handleBulkApprove() {
     if (selectedIds.size === 0) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn duyệt và xuất bản ${selectedIds.size} món quà này vào Danh mục chính thức?`)) return;
+    if (
+      !window.confirm(
+        `Bạn có chắc chắn muốn duyệt và xuất bản ${selectedIds.size} món quà này vào Danh mục chính thức?`
+      )
+    )
+      return;
     setBulkLoading(true);
     try {
       await onApproveSelected(Array.from(selectedIds));
@@ -150,7 +177,9 @@ export function StagingQueueTab({
           Hàng đợi duyệt nháp đang trống
         </h3>
         <p className="text-xs text-stone-600 max-w-md mb-4 leading-relaxed">
-          Tất cả các bản nháp đã được duyệt hoặc chưa có đợt quét nào. Bấm <strong>Quét Quà Trending AI & Nhập Hàng Loạt</strong> để tạo các ý tưởng quà tặng mới cho mùa lễ.
+          Tất cả các bản nháp đã được duyệt hoặc chưa có đợt quét nào. Bấm{" "}
+          <strong>Quét Quà Trending AI & Nhập Hàng Loạt</strong> để tạo các ý tưởng quà tặng mới cho
+          mùa lễ.
         </p>
       </div>
     );
@@ -190,6 +219,12 @@ export function StagingQueueTab({
           const isApproving = approvingId === draft.draftId;
           const isDeleting = deletingId === draft.draftId;
 
+          const isOfficial =
+            draft.merchantTier === 1 ||
+            draft.provider?.toLowerCase().includes("mall") ||
+            draft.provider?.toLowerCase().includes("official") ||
+            draft.platform?.toLowerCase().includes("mall");
+
           return (
             <div
               key={draft.draftId}
@@ -226,11 +261,13 @@ export function StagingQueueTab({
                   <Gift size={28} className="text-stone-400" />
                 )}
                 {/* S3 indicator */}
-                {draft.imageUrl && (draft.imageUrl.includes("s3.") || draft.imageUrl.includes("/api/uploads/catalog/")) && (
-                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-stone-900/80 backdrop-blur-xs text-[9px] font-semibold text-emerald-300">
-                    S3 ✓
-                  </span>
-                )}
+                {draft.imageUrl &&
+                  (draft.imageUrl.includes("s3.") ||
+                    draft.imageUrl.includes("/api/uploads/catalog/")) && (
+                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-stone-900/80 backdrop-blur-xs text-[9px] font-semibold text-emerald-300">
+                      S3 ✓
+                    </span>
+                  )}
               </div>
 
               {/* Main Info */}
@@ -240,21 +277,72 @@ export function StagingQueueTab({
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-stone-100 text-stone-700 border border-stone-200">
                       {draft.platform}
                     </span>
+
+                    {/* Official Mall Badge */}
+                    {isOfficial && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold text-white inline-flex items-center gap-0.5 ${
+                          draft.platform.toUpperCase() === "SHOPEE"
+                            ? "bg-[#EE4D2D]"
+                            : draft.platform.toUpperCase() === "LAZADA"
+                            ? "bg-[#0F1568]"
+                            : "bg-emerald-700"
+                        }`}
+                      >
+                        <ShieldCheck size={10} />
+                        <span>{draft.platform.toUpperCase() === "LAZADA" ? "LazMall" : "Mall"}</span>
+                      </span>
+                    )}
+
                     {draft.provider && (
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 text-amber-900 border border-amber-200/80">
                         Shop: {draft.provider}
                       </span>
                     )}
+
+                    {/* Rating & Sales Social Proof */}
+                    {typeof draft.ratingScore === "number" && draft.ratingScore > 0 && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200/80 inline-flex items-center gap-0.5">
+                        ⭐ {draft.ratingScore.toFixed(1)}
+                      </span>
+                    )}
+
+                    {typeof draft.salesCount === "number" && draft.salesCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-stone-100 text-stone-700 border border-stone-200">
+                        Đã bán{" "}
+                        {draft.salesCount >= 1000
+                          ? `${(draft.salesCount / 1000).toFixed(1)}k+`
+                          : draft.salesCount}
+                      </span>
+                    )}
+
+                    {typeof draft.priceVnd === "number" && draft.priceVnd > 0 && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono text-emerald-800 bg-emerald-50 border border-emerald-200">
+                        {new Intl.NumberFormat("vi-VN", {
+                          style: "currency",
+                          currency: "VND",
+                        }).format(draft.priceVnd)}
+                      </span>
+                    )}
+
+                    {draft.titleReviewRequired && (
+                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-medium bg-amber-100 text-amber-800 border border-amber-300">
+                        Cần soát tên
+                      </span>
+                    )}
+
                     {draft.occasionTag && (
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-rose-50 text-rose-800 border border-rose-200">
                         🌸 {draft.occasionTag}
                       </span>
                     )}
+
                     {draft.seasonTag && (
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-blue-800 border border-blue-200">
                         ☀️ {draft.seasonTag}
                       </span>
                     )}
+
                     {draft.sourceType && (
                       <span className="px-2 py-0.5 rounded-md text-[10px] text-stone-500">
                         {draft.sourceType === "AI_TREND"
@@ -302,12 +390,12 @@ export function StagingQueueTab({
                   )}
                 </div>
 
-                {/* Groups & Tags */}
+                {/* Groups & Smart Tags */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   {draft.groups.map((group) => (
                     <span
                       key={group}
-                      className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-[10px]"
+                      className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-[10px] font-medium"
                     >
                       {group}
                     </span>
@@ -315,10 +403,10 @@ export function StagingQueueTab({
                   {draft.tags.map((tag, idx) => (
                     <span
                       key={idx}
-                      className={`px-2 py-0.5 rounded-md text-[10px] ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-all ${
                         tag.type === "TABOO"
-                          ? "bg-rose-50 text-rose-700 border border-rose-200"
-                          : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          ? "bg-rose-50 text-rose-800 border border-rose-200 shadow-2xs"
+                          : "bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs"
                       }`}
                     >
                       {tag.type === "TABOO" ? `!${tag.text}` : `#${tag.text}`}

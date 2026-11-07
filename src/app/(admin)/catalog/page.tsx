@@ -1145,8 +1145,22 @@ function GiftDrawer({
               </div>
             </fieldset>
 
-            <TagField label="Thẻ sở thích (gõ từ khóa và bấm Enter)" tone="like" tags={likeTags} onChange={setLikeTags} placeholder="Nhập thêm thẻ sở thích…" />
-            <TagField label="Thẻ cần tránh / kiêng kỵ (gõ từ khóa và bấm Enter)" tone="taboo" tags={tabooTags} onChange={setTabooTags} placeholder="Nhập thêm thẻ kiêng kỵ…" />
+            <TagField
+              label="Thẻ sở thích (gõ từ khóa và bấm Enter)"
+              tone="like"
+              tags={likeTags}
+              onChange={setLikeTags}
+              placeholder="Nhập thêm thẻ sở thích…"
+              suggestedTags={SUGGESTED_LIKE_TAGS}
+            />
+            <TagField
+              label="Thẻ cần tránh / kiêng kỵ (gõ từ khóa và bấm Enter)"
+              tone="taboo"
+              tags={tabooTags}
+              onChange={setTabooTags}
+              placeholder="Nhập thêm thẻ kiêng kỵ…"
+              suggestedTags={SUGGESTED_TABOO_TAGS}
+            />
 
             <label className="catalog-field">
               <span>Mô tả ngắn gọn về sản phẩm</span>
@@ -1166,18 +1180,40 @@ function GiftDrawer({
   );
 }
 
+const SUGGESTED_LIKE_TAGS = [
+  "quà_tinh_tế",
+  "ấm_cúng",
+  "sức_khỏe",
+  "thủ_công",
+  "trà_đạo",
+  "thư_giãn",
+  "công_nghệ",
+  "lãng_mạn",
+];
+
+const SUGGESTED_TABOO_TAGS = [
+  "dễ_vỡ",
+  "vận_chuyển_cẩn_thận",
+  "dị_ứng_mùi",
+  "hàng_nhái",
+  "mùi_nồng",
+  "hết_hạn",
+];
+
 function TagField({
   label,
   tone,
   tags,
   onChange,
   placeholder,
+  suggestedTags,
 }: {
   label: string;
   tone: "like" | "taboo";
   tags: string[];
   onChange: (tags: string[]) => void;
   placeholder?: string;
+  suggestedTags?: string[];
 }) {
   const [input, setInput] = useState("");
 
@@ -1194,7 +1230,7 @@ function TagField({
   }
 
   return (
-    <label className="catalog-field">
+    <div className="catalog-field">
       <span>{label}</span>
       <div className="catalog-tags-field flex flex-wrap gap-1.5 p-2 border rounded-xl bg-background">
         {tags.map(tag => (
@@ -1213,6 +1249,55 @@ function TagField({
           className="border-none bg-transparent outline-none text-xs flex-1 min-w-[120px]"
         />
       </div>
-    </label>
+      {suggestedTags && suggestedTags.length > 0 && (
+        <div className="mt-1.5 p-2 rounded-xl bg-stone-50/70 border border-stone-200/60">
+          <div className="flex items-center gap-1.5 mb-1 text-[11px] font-semibold text-stone-600">
+            {tone === "like" ? (
+              <>
+                <Sparkles size={12} className="text-[#6C896F]" />
+                <span>Gợi ý thẻ sở thích thịnh hành:</span>
+              </>
+            ) : (
+              <>
+                <ShieldCheck size={12} className="text-rose-600" />
+                <span>Gợi ý thẻ kiêng kỵ cần lưu ý:</span>
+              </>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {suggestedTags.map(tag => {
+              const isAdded = tags.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  disabled={isAdded}
+                  onClick={() => onChange([...tags, tag])}
+                  className={`h-6 px-2 rounded-lg text-[11px] font-medium transition-all inline-flex items-center gap-1 cursor-pointer ${
+                    isAdded
+                      ? "bg-stone-100 text-stone-400 border border-stone-200/50 cursor-default opacity-60"
+                      : tone === "like"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100 active:scale-95"
+                      : "bg-rose-50 text-rose-800 border border-rose-200/80 hover:bg-rose-100 active:scale-95"
+                  }`}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check size={11} className="text-stone-400" />
+                      <span>{tag}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={11} className={tone === "like" ? "text-emerald-700" : "text-rose-700"} />
+                      <span>{tag}</span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

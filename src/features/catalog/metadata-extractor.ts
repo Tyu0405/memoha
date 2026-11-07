@@ -66,28 +66,64 @@ export function parsedPage(html: string): {title: string; description: string; i
 export function enrichGift(title: string, sourceDescription = "", occasion?: string | null, season?: string | null, group?: CatalogGroup | null) {
   const cleanTitle = title.replace(/<[^>]*>/g," ").replace(/[\u0000-\u001f]/g," ").trim();
   const cleanDescription = sourceDescription.replace(/<[^>]*>/g," ").replace(/[\u0000-\u001f]/g," ").trim();
-  const text = `${cleanTitle} ${cleanDescription}`.toLocaleLowerCase("vi");
-  const rules: Array<[RegExp, CatalogGroup[], string, string?]> = [
-    [/trà|thảo mộc|yến sào|dưỡng sinh/, ["Gia đình", "Người lớn tuổi"], "#cham_soc_suc_khoe"],
-    [/son|dưỡng da|mỹ phẩm|nước hoa|mặt nạ|mask|skincare/, ["Người thương", "Bạn thân", "Bản thân"], "#lam_dep", "#di_ung_huong_lieu"],
-    [/lego|đồ chơi|ehon|trẻ em/, ["Trẻ em", "Gia đình"], "#do_choi", "#do_tuoi"],
-    [/sách|sổ tay|bút/, ["Thầy cô / Mentor", "Đồng nghiệp"], "#sach_va_viet"],
-    [/hoa|socola|trang sức/, ["Người thương", "Bạn thân"], "#lang_man", "#di_ung"],
-    [/công nghệ|tai nghe|đồng hồ|điện thoại/, ["Bạn bè", "Bản thân"], "#cong_nghe"],
-    [/bánh|kẹo|mứt|socola/, ["Gia đình", "Bạn bè"], "#am_thuc", "#nguoi_tieu_duong"],
-    [/dao|kéo|vật sắc/, ["Gia đình"], "#gia_dung", "#vat_sac_nhon"],
+  const TAXONOMY: Array<[string[], string, string?, CatalogGroup[]?]> = [
+    [["nồi chiên","máy hút bụi"],"#gia_dung","#khong_thich_qua_gia_dung",["Gia đình"]],
+    [["chảo","nồi inox"],"#nau_an","#khong_thich_qua_gia_dung",["Gia đình"]],
+    [["bát đĩa","bộ ấm chén"],"#do_dung_ban_an",undefined,["Gia đình"]],
+    [["hộp đựng","kệ đựng"],"#sap_xep_nha_cua"],
+    [["chăn","gối ngủ","ga giường"],"#noi_that"],
+    [["khăn giấy","giấy ăn"],"#khan_giay"],
+    [["nước lau","bộ vệ sinh"],"#don_dep"],
+    [["áo","váy","quần"],"#thoi_trang","#khong_thich_thoi_trang"],
+    [["túi xách","balo"],"#phu_kien","#khong_thich_phu_kien"],
+    [["vòng cổ","nhẫn bạc","hoa tai"],"#trang_suc"],
+    [["đồng hồ đeo tay"],"#dong_ho"],
+    [["giày","dép"],"#giay_dep"],
+    [["khăn lụa","khăn choàng"],"#khan_choang"],
+    [["serum","kem dưỡng","dưỡng da","mặt nạ ngủ","mặt nạ dưỡng"],"#cham_soc_da","#di_ung_my_pham",["Người thương","Bản thân"]],
+    [["son môi","phấn trang điểm","mỹ phẩm"],"#my_pham","#di_ung_my_pham",["Người thương","Bản thân"]],
+    [["nước hoa","tinh dầu","nến thơm"],"#huong_thom","#di_ung_huong_lieu",["Người thương"]],
+    [["máy massage","gói spa"],"#thu_gian"],
+    [["trà","thảo mộc"],"#tra",undefined,["Gia đình","Người lớn tuổi"]],
+    [["cà phê","phin cà phê"],"#ca_phe"],
+    [["hạt dinh dưỡng","hạnh nhân","macca"],"#hat_dinh_duong","#di_ung_hat"],
+    [["socola","chocolate"],"#socola"],
+    [["bánh ngọt","bánh trung thu","kẹo","mứt"],"#am_thuc"],
+    [["đặc sản","đồ ăn"],"#am_thuc"],
+    [["giỏ trái cây","hoa quả"],"#trai_cay"],
+    [["bó hoa","hoa tươi"],"#hoa_tuoi","#di_ung_phan_hoa"],
+    [["sách","tiểu thuyết"],"#doc_sach",undefined,["Thầy cô / Mentor"]],
+    [["bút","sổ tay"],"#van_phong_pham",undefined,["Đồng nghiệp"]],
+    [["tranh","màu vẽ"],"#nghe_thuat"],
+    [["gốm","đồ thủ công"],"#thu_cong"],
+    [["đồ chơi","mô hình"],"#do_choi",undefined,["Trẻ em"]],
+    [["bàn cờ","board game"],"#tro_choi"],
+    [["đàn","tai nghe nhạc"],"#am_nhac"],
+    [["tai nghe","loa bluetooth"],"#am_thanh"],
+    [["ốp lưng","sạc dự phòng"],"#cong_nghe"],
+    [["máy ảnh","ống kính"],"#nhiep_anh"],
+    [["tạ tập","thảm yoga"],"#the_thao"],
+    [["vali","gối du lịch"],"#du_lich"],
+    [["cây cảnh","dụng cụ trồng"],"#cay_canh"],
+    [["thú cưng","bát ăn thú"],"#thu_cung"],
+    [["máy đo huyết áp"],"#cham_soc_suc_khoe",undefined,["Người lớn tuổi"]],
   ];
   const groups: CatalogGroup[] = group && CATALOG_GROUPS.includes(group) ? [group] : [];
   const tags: Array<{type:"LIKE"|"TABOO";text:string}> = [];
-  for (const [match, targets, like, taboo] of rules) if (match.test(text)) {
-    for (const target of targets) if (!groups.includes(target) && groups.length < 4) groups.push(target);
-    tags.push({type:"LIKE", text:like}); if (taboo) tags.push({type:"TABOO", text:taboo});
+  const matches = (value: string, phrase: string) => {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|[^\\p{L}])${escaped}(?=$|[^\\p{L}])`, "iu").test(value);
+  };
+  const selected = TAXONOMY.filter(([phrases]) => phrases.some(phrase => matches(cleanTitle.toLocaleLowerCase("vi"), phrase)));
+  const categories = selected.length ? selected : TAXONOMY.filter(([phrases]) => phrases.some(phrase => matches(cleanDescription.toLocaleLowerCase("vi"), phrase))).slice(0, 2);
+  for (const [, like, taboo, targets] of categories) {
+    if (!tags.some(tag => tag.type === "LIKE" && tag.text === like) && tags.filter(tag => tag.type === "LIKE").length < 4) tags.push({type:"LIKE",text:like});
+    if (taboo && !tags.some(tag => tag.type === "TABOO" && tag.text === taboo) && tags.filter(tag => tag.type === "TABOO").length < 3) tags.push({type:"TABOO",text:taboo});
+    for (const target of targets || []) if (!groups.includes(target) && groups.length < 4) groups.push(target);
   }
+  if (categories.some(([, like]) => like === "#trang_suc") && /bạc|vàng|kim loại/i.test(cleanTitle)) tags.push({type:"TABOO",text:"#di_ung_kim_loai"});
   if (!groups.length) groups.push("Chung");
-  if (!tags.some(tag => tag.type === "LIKE")) tags.push({type:"LIKE", text:"#qua_tang"});
-  if (tags.filter(tag => tag.type === "LIKE").length < 2) tags.push({type:"LIKE", text:"#qua_tang_tinh_te"});
-  if (!tags.some(tag => tag.type === "TABOO")) tags.push({type:"TABOO", text:"#can_kiem_tra_so_thich"});
-  const unique = [...new Map(tags.map(tag => [`${tag.type}:${tag.text}`, tag])).values()].slice(0, 8);
+  const unique = tags.slice(0, 8);
   const hint = occasion ? OCCASION_HINTS[occasion] || occasion : null;
   const description = `Một gợi ý quà tặng ${hint ? `cho dịp ${hint}` : "chu đáo"}${season ? ` vào mùa ${season}` : ""}: ${cleanTitle}. ${cleanDescription.slice(0, 500)}`.trim().slice(0, 1000);
   return {description, groups, tags: unique};
