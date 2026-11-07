@@ -216,7 +216,7 @@ export function GiftDrawer({
     }
 
     const trimmedName = giftName.trim();
-    if (!trimmedName && !productUrl.trim()) {
+    if (!editingGift && !trimmedName && !productUrl.trim()) {
       errors.giftName = "Tên món quà không được để trống (hoặc cần cung cấp link sản phẩm).";
     }
 
@@ -327,22 +327,24 @@ export function GiftDrawer({
                 className="flex-1 overflow-y-auto p-6 space-y-4"
               >
                 {/* 1. Tên quà * */}
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1.5">
-                    Tên quà <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={giftName}
-                    onChange={(e) => setGiftName(e.target.value)}
-                    placeholder="Ví dụ: Một bó cúc trắng"
-                    maxLength={255}
-                    className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
-                  />
-                  {fieldErrors.giftName && (
-                    <p className="mt-1 text-xs text-rose-600">{fieldErrors.giftName}</p>
-                  )}
-                </div>
+                {!editingGift && (
+                  <div>
+                    <label className="block text-xs font-semibold text-foreground mb-1.5">
+                      Tên quà <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={giftName}
+                      onChange={(e) => setGiftName(e.target.value)}
+                      placeholder="Ví dụ: Một bó cúc trắng"
+                      maxLength={255}
+                      className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
+                    />
+                    {fieldErrors.giftName && (
+                      <p className="mt-1 text-xs text-rose-600">{fieldErrors.giftName}</p>
+                    )}
+                  </div>
+                )}
 
                 {/* 2. Người nhận */}
                 <div>
@@ -370,19 +372,21 @@ export function GiftDrawer({
                 </div>
 
                 {/* 3. Nguồn */}
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1.5">
-                    Nguồn
-                  </label>
-                  <input
-                    type="text"
-                    value={source}
-                    onChange={(e) => setSource(e.target.value)}
-                    placeholder="Cửa hàng, thương hiệu hoặc tự làm"
-                    maxLength={255}
-                    className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
-                  />
-                </div>
+                {!editingGift && (
+                  <div>
+                    <label className="block text-xs font-semibold text-foreground mb-1.5">
+                      Nguồn
+                    </label>
+                    <input
+                      type="text"
+                      value={source}
+                      onChange={(e) => setSource(e.target.value)}
+                      placeholder="Cửa hàng, thương hiệu hoặc tự làm"
+                      maxLength={255}
+                      className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
+                    />
+                  </div>
+                )}
 
                 {/* 4. Giá tiền (VND) */}
                 <div>
@@ -453,7 +457,7 @@ export function GiftDrawer({
                 </div>
 
                 {/* Duplicate warning banner */}
-                {duplicateWarnings.length > 0 && (
+                {!editingGift && duplicateWarnings.length > 0 && (
                   <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
                     <strong className="block font-semibold">⚠️ Lưu ý: Quà có thể bị trùng lặp</strong>
                     {duplicateWarnings.map((w, idx) => (
@@ -469,7 +473,7 @@ export function GiftDrawer({
                 )}
 
                 {/* 6. Khối sở thích & sponsor mini cards */}
-                {activeRelative && preferenceSummary && (
+                {!editingGift && activeRelative && preferenceSummary && (
                   <div className="rounded-2xl border border-border/70 bg-[#fefcfb] p-4 space-y-3">
                     <div>
                       <p className="text-xs font-semibold text-foreground">
@@ -484,6 +488,7 @@ export function GiftDrawer({
                 )}
 
                 {/* 7. Khối hình ảnh */}
+                {!editingGift && (
                 <div>
                   <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Hình ảnh
@@ -569,24 +574,27 @@ export function GiftDrawer({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* 8. Link sản phẩm (tùy chọn) */}
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1.5">
-                    Link sản phẩm (tùy chọn)
-                  </label>
-                  <input
-                    type="url"
-                    value={productUrl}
-                    onChange={(e) => setProductUrl(e.target.value)}
-                    placeholder="https://shopee.vn/... hoặc https://tiki.vn/..."
-                    maxLength={2048}
-                    className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
-                  />
-                  {fieldErrors.productUrl && (
-                    <p className="mt-1 text-xs text-rose-600">{fieldErrors.productUrl}</p>
-                  )}
-                </div>
+                {!editingGift && (
+                  <div>
+                    <label className="block text-xs font-semibold text-foreground mb-1.5">
+                      Link sản phẩm (tùy chọn)
+                    </label>
+                    <input
+                      type="url"
+                      value={productUrl}
+                      onChange={(e) => setProductUrl(e.target.value)}
+                      placeholder="https://shopee.vn/... hoặc https://tiki.vn/..."
+                      maxLength={2048}
+                      className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
+                    />
+                    {fieldErrors.productUrl && (
+                      <p className="mt-1 text-xs text-rose-600">{fieldErrors.productUrl}</p>
+                    )}
+                  </div>
+                )}
 
                 {/* 9. Ghi chú thêm (tùy chọn) */}
                 <div>

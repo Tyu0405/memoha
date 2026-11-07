@@ -58,8 +58,13 @@ export function parseGiftMeta(rawNotes?: string | null): ParsedMeta {
     if (rawNotes.startsWith("{") && rawNotes.endsWith("}")) {
       const parsed = JSON.parse(rawNotes);
       const rawPrice = parsed.price ? String(parsed.price).trim() : "";
+      let source = parsed.source ? String(parsed.source).trim() : "Tiệm quà";
+      if (source.includes(" · ")) {
+        const parts = source.split(" · ");
+        source = parts[1]?.trim() || parts[0]?.trim() || source;
+      }
       return {
-        source: parsed.source || "Tiệm quà",
+        source,
         price: formatGiftPrice(rawPrice),
         rawPrice: getRawGiftPrice(rawPrice),
         notes: parsed.notes || "",
@@ -294,17 +299,17 @@ export function GiftCard({
             <div className="overflow-y-auto flex-1 my-4 space-y-4 pr-1">
               {/* Product Image */}
               {gift.imageUrl ? (
-                <div className="w-full max-h-64 rounded-2xl overflow-hidden bg-[#f7f0ea] flex items-center justify-center border border-border/50">
+                <div className="h-72 sm:h-80 max-h-[340px] w-full rounded-2xl overflow-hidden bg-[#F8F3EC] flex items-center justify-center p-2">
                   <img
                     src={gift.imageUrl}
                     alt={gift.giftNameSnapshot}
-                    className="w-full h-full object-cover max-h-64"
+                    className="max-h-full max-w-full object-contain"
                     loading="lazy"
                     referrerPolicy="no-referrer"
                   />
                 </div>
               ) : (
-                <div className="w-full h-32 rounded-2xl bg-[#f7f0ea] flex items-center justify-center text-[#83766b]/80 border border-border/50">
+                <div className="h-48 w-full rounded-2xl bg-[#F8F3EC] flex items-center justify-center text-[#83766b]/80 border border-border/50">
                   <Gift className="h-12 w-12 stroke-[1.5]" />
                 </div>
               )}

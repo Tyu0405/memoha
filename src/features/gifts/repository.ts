@@ -21,9 +21,7 @@ function validateUrl(value: string | null) {
 function mapGift(row: any): UserGift {
   const isCustom = true;
   const imageUrl = row.image_url || row.catalog_image_url || null;
-  const catalogSource = row.catalog_platform && row.catalog_provider
-    ? `${row.catalog_platform} · ${row.catalog_provider}`
-    : (row.catalog_provider || row.catalog_platform || null);
+  const catalogSource = row.catalog_source?.trim() || row.catalog_provider?.trim() || row.catalog_platform?.trim() || null;
 
   let notes = row.notes ?? null;
   if (catalogSource) {
@@ -32,13 +30,24 @@ function mapGift(row: any): UserGift {
     } else if (notes.startsWith("{") && notes.endsWith("}")) {
       try {
         const parsed = JSON.parse(notes);
-        if (!parsed.source || parsed.source === "Tiệm quà") {
+        if (!parsed.source || parsed.source === "Tiệm quà" || (typeof parsed.source === "string" && parsed.source.includes(" · "))) {
           parsed.source = catalogSource;
           notes = JSON.stringify(parsed);
         }
       } catch {
         // keep as is
       }
+    }
+  } else if (notes && notes.startsWith("{") && notes.endsWith("}")) {
+    try {
+      const parsed = JSON.parse(notes);
+      if (typeof parsed.source === "string" && parsed.source.includes(" · ")) {
+        const parts = parsed.source.split(" · ");
+        parsed.source = parts[1]?.trim() || parts[0]?.trim();
+        notes = JSON.stringify(parsed);
+      }
+    } catch {
+      // keep as is
     }
   }
 
@@ -57,6 +66,7 @@ function mapGift(row: any): UserGift {
 const fields = `i.gift_id,d.delivery_id,d.user_id,d.relative_id,e.event_id,d.recipient_name_snapshot,
   i.catalog_item_id,i.gift_name_snapshot,d.status,i.target_occasion,i.direct_product_url,i.notes,i.image_url,
   CONVERT(varchar(10),d.given_at,23) given_at,d.reaction,d.reaction_note,d.archived_at,d.created_at,d.updated_at,
+  COALESCE(NULLIF(LTRIM(RTRIM(cg.provider)), N''), NULLIF(LTRIM(RTRIM(cg.platform)), N'')) AS catalog_source,
   cg.platform AS catalog_platform, cg.provider AS catalog_provider, cg.image_url AS catalog_image_url`;
 
 export async function saveGift(tx: sql.Transaction, userId: string, input: GiftInput): Promise<UserGift> {

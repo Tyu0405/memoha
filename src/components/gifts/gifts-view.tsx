@@ -545,7 +545,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     const giftName = item.title;
     const directProductUrl = item.catalogItemId ? `/go/${item.catalogItemId}` : (item.affiliateUrl || null);
     const imageUrl = item.imageUrl || null;
-    const source = item.platform && item.provider ? `${item.platform} · ${item.provider}` : (item.provider || item.platform || "Tiệm quà");
+    const source = item.provider?.trim() || item.platform?.trim() || "Tiệm quà";
     const notes = JSON.stringify({ source });
 
     try {
@@ -850,7 +850,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                               {item.title}
                             </div>
                             <div className="mt-0.5 text-xs text-muted-foreground truncate">
-                              {item.platform}{item.provider ? ` · ${item.provider}` : ""}
+                              {item.provider?.trim() || item.platform?.trim() || ""}
                             </div>
                           </div>
                         </a>
@@ -1176,7 +1176,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                         </h3>
 
                         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                          {item.provider && <span>{item.provider}</span>}
+                          {(item.provider?.trim() || item.platform?.trim()) && (
+                            <span>{item.provider?.trim() || item.platform?.trim()}</span>
+                          )}
                           {item.reason && (
                             <span className="text-primary font-medium">· {item.reason}</span>
                           )}
@@ -1360,7 +1362,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                         </h4>
 
                         <div className="mt-1 flex items-center gap-2 text-xs text-stone-500">
-                          {item.provider && <span>{item.provider}</span>}
+                          {(item.provider?.trim() || item.platform?.trim()) && (
+                            <span>{item.provider?.trim() || item.platform?.trim()}</span>
+                          )}
                           {item.reason && (
                             <span className="text-primary font-medium">· {item.reason}</span>
                           )}
@@ -1429,15 +1433,15 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
             {/* Ảnh sản phẩm */}
             {viewingGift.imageUrl ? (
-              <div className="aspect-video w-full rounded-2xl overflow-hidden bg-stone-100 mb-4">
+              <div className="h-72 sm:h-80 max-h-[340px] w-full rounded-2xl overflow-hidden bg-[#F8F3EC] flex items-center justify-center p-2 mb-4">
                 <img
                   src={viewingGift.imageUrl}
                   alt={viewingGift.giftNameSnapshot}
-                  className="size-full object-cover"
+                  className="max-h-full max-w-full object-contain"
                 />
               </div>
             ) : (
-              <div className="aspect-video w-full rounded-2xl bg-[#fbf6f0] flex items-center justify-center mb-4 text-stone-400">
+              <div className="h-48 w-full rounded-2xl bg-[#F8F3EC] flex items-center justify-center mb-4 text-stone-400">
                 <Gift className="size-16 stroke-1 text-primary/70" />
               </div>
             )}
@@ -1669,7 +1673,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                             {item.title}
                           </h4>
                           <p className="text-xs text-muted-foreground mt-0.5">
-                            {item.platform}{item.provider ? ` · ${item.provider}` : ""}
+                            {item.provider?.trim() || item.platform?.trim() || ""}
                           </p>
                           {item.reason && (
                             <p className="text-[11px] text-[#c2410c] mt-0.5 font-medium line-clamp-1">
