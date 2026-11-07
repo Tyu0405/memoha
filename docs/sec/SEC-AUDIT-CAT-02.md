@@ -274,3 +274,82 @@
   ℹ fail 0
   ```
 - Kiểm tra tính sẵn sàng của hệ thống: Endpoint `http://127.0.0.1:3000/api/health` phản hồi `HTTP 200 OK {"status":"ok"}`.
+
+---
+
+## 7. Phụ Lục Bổ Sung: Kiểm Toán Bảo Mật NHA-79 & NHA-80 (Commit `d2ee8a6`)
+### Ngày kiểm toán: 2026-11-07 10:50 UTC
+### Module: Quét Quà Trending AI Nâng Cao (Backend Quality Pipeline & Frontend Modal Bộ Lọc Mall & Phân Khúc Giá)
+
+### 7.1. Khử Nhiễm Tiêu Đề (Sanitize Title) & Chống ReDoS / XSS / Trojan Source — PASS
+- **Quy trình khử nhiễm đa tầng (`sanitizeTitle` trong `src/features/catalog/ai-trend-engine.ts`)**:
+  - **Chuẩn hóa Unicode & Chống ReDoS**: Tiêu đề được chuẩn hóa NFC `normalize("NFC")` và khống chế độ dài tức thì `.slice(0, 500)` trước khi duyệt qua các biểu thức chính quy phức tạp, loại bỏ hoàn toàn nguy cơ Regular Expression Denial of Service (ReDoS).
+  - **Tẩy sạch XSS & Thẻ HTML**: Loại bỏ triệt để các thẻ `<script>`, `<img>`, `<iframe>`, `<style>` bằng `.replace(/<[^>]*>/g, " ")`.
+  - **Khử nhiễm Ký tự Điều khiển & Trojan Source (Bidi Spoofing)**: Loại bỏ toàn bộ dải ký tự điều khiển ASCII, C1 controls (`\u0000-\u001f\u007f-\u009f`) và đặc biệt là các ký tự điều hướng Unicode nguy hiểm (`\u202a-\u202e\u2066-\u2069` bao gồm LRO, RLO, LRE, RLE, PDF, LRI, RLI, FSI, PDI) - các ký tự thường được kẻ tấn công sử dụng để che giấu mã độc hoặc làm đảo lộn chuỗi hiển thị.
+  - **Tẩy sạch Emojis & Spam từ khóa quảng cáo**: Loại bỏ icon emoji (`[\u{1F000}-\u{1FAFF}\u2600-\u27BF]`), mã giảm giá voucher (`[NHẬP MÃ ...]`), nhãn khuyến mãi rác (`GIẢM SỐC`, `FREESHIP XTRA`, `HOT SALE`, `#sale`, `#shopee`...).
+  - **Cắt ngắn an toàn Unicode Code Points**: Cắt chuỗi an toàn qua `Array.from(value).slice(0, 255).join("")`, không làm vỡ các cặp surrogate pair của ký tự tiếng Việt / UTF-8 mở rộng, khớp hoàn hảo với kiểu cột `NVarChar(255)` của cơ sở dữ liệu.
+- **An toàn Regex Injection trong Phân loại Danh mục (`enrichGift` trong `metadata-extractor.ts`)**:
+  - Toàn bộ từ khóa taxonomy được escape bằng `phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")` trước khi đưa vào `new RegExp(...)`, bảo đảm không phát sinh lỗi cú pháp hay Regex Injection khi chuỗi đầu vào chứa các ký tự đặc biệt như `[`, `(`, `*`, `+`, `?`, `\`, `|`.
+
+### 7.2. Kiểm Thẩm Định Tham Số Truy Vấn (Query Parameter Validation) — PASS
+- **Chốt chặn đầu vào tại `scanTrends(input)` (`src/features/catalog/ai-trend-engine.ts`)**:
+  - Bắt buộc kiểm tra kiểu dữ liệu gốc: `!input || typeof input !== "object" || Array.isArray(input)` -> từ chối ngay payload null, undefined, primitive hoặc mảng rỗng.
+  - Tham số `count`: Ràng buộc kiểu số nguyên `Number.isInteger(count)` trong phạm vi an toàn từ `1` đến `20`.
+  - Tham số `onlyMall` / `onlyOfficial`: Thẩm định kiểu boolean `typeof onlyMall === "boolean"`, đồng thời kiểm tra tính nhất quán nếu client truyền cả 2 cờ.
+  - Tham số `priceRange`: Khống chế nghiêm ngặt trong danh sách whitelist enum `["ALL", "UNDER_300K", "FROM_300K_TO_1M", "OVER_1M"]`, loại trừ mọi nỗ lực SQLi hoặc parameter injection.
+  - Tham số `group`: Khống chế theo whitelist `CATALOG_GROUPS`.
+  - Tham số `occasion` & `season`: Khống chế kiểu chuỗi và độ dài tối đa không quá 128 ký tự.
+  - Khi tham số không hợp lệ, hệ thống ném lỗi `"Bộ lọc không hợp lệ."` và trả về `HTTP 400 Validation Error`.
+
+### 7.3. Kiểm Soát Quyền Hạn Admin (RBAC) & Chống CSRF — PASS
+- **Chốt chặn tập trung trên endpoint `POST /api/admin/catalog-ai/trending`**:
+  - Dòng thực thi đầu tiên: `const denied = await guard(request); if (denied) return denied;`.
+  - **Kiểm tra RBAC (`requireCatalogAdmin`)**: Yêu cầu quyền quản trị hợp lệ; request chưa đăng nhập nhận phản hồi `HTTP 401 Unauthorized` (`{"code":"UNAUTHORIZED","message":"Vui lòng đăng nhập."}`).
+  - **Kiểm tra CSRF Same-Origin Guard (`isAllowedMutationOrigin`)**: Kiểm tra nghiêm ngặt `origin` trên request POST, từ chối origin lạ / giả mạo với `HTTP 403 Forbidden` (`{"error":{"code":"FORBIDDEN","message":"Origin không hợp lệ."}}`).
+  - **Chống lưu vết bộ đệm**: Response header luôn thiết lập `Cache-Control: no-store`.
+
+### 7.4. Phòng Chống SQL Injection (SQLi) & Tính Toàn Vẹn Dữ Liệu — PASS
+- **100% Tham số hóa truy vấn SQL**:
+  - Hàm kiểm tra trùng lặp `exists(url)`: Sử dụng `pool.request().input("url", sql.NVarChar(2048), url)`.
+  - Hàm tạo bản ghi nháp `createDraft`: 100% trường dữ liệu được gán kiểu tham số rõ ràng (`sql.UniqueIdentifier`, `sql.NVarChar`, `sql.VarChar`, `sql.DateTime2`), hoàn toàn không sử dụng phép nối chuỗi trong truy vấn SQL.
+- **Dọn dẹp tài nguyên ảnh S3 khi xảy ra lỗi**: Khi thao tác tạo nháp gặp sự cố, ảnh đã tải lên S3 được xóa ngay lập tức qua `deleteUploadedObject` nhằm ngăn chặn tích tụ rác storage.
+
+### 7.5. Bằng Chứng Kiểm Thử Tự Động (Automated Security Tests) — PASS
+- **Bộ kiểm thử bảo mật chuyên biệt `tests/features/catalog/trend-security.test.ts` (5/5 PASS)**:
+  ```
+  ✔ sanitizeTitle strips XSS tags, control characters, bidi overrides, and promo spam (1.336432ms)
+  ✔ sanitizeTitle caps long input safely without throwing ReDoS (0.175149ms)
+  ✔ scanTrends rejects invalid query parameters with validation error (0.979157ms)
+  ✔ enrichGift handles regex special characters in titles without throwing (129.821302ms)
+  ✔ Admin guard protects trending endpoint against unauthenticated and CSRF requests (379.865519ms)
+  ℹ tests 5
+  ℹ pass 5
+  ℹ fail 0
+  ```
+- **Bộ kiểm thử chất lượng phân loại & bộ lọc `tests/features/catalog/trend-quality.test.ts` (4/4 PASS)**:
+  ```
+  ✔ title sanitizer removes only promo material (1.414236ms)
+  ✔ quality gate uses evidenced merchant, sales, rating and price boundaries (0.436006ms)
+  ✔ 105 editorial gifts are complete reference data, not fabricated quality evidence (0.234488ms)
+  ✔ 40 category corpus emits canonical tags without generic filler (138.544987ms)
+  ℹ tests 4
+  ℹ pass 4
+  ℹ fail 0
+  ```
+- **Bộ kiểm thử hồi quy an ninh `tests/unit/catalog-ai-security.test.ts` (9/9 PASS)**:
+  ```
+  ✔ external URL validation rejects credentials, bad schemes, and excessive lengths
+  ✔ safe fetch rejects loopback, private RFC1918, link-local IMDS, and IPv6
+  ✔ AES-256-GCM encryption seals, authenticates, and detects tampering
+  ✔ API key masking displays only last 4 characters with bullet prefix
+  ✔ Admin guard enforces authentication and same-origin CSRF on state-changing requests
+  ✔ CSRF origin accepts configured public host behind Nginx and rejects forged hosts
+  ✔ numeric Shopee product path has a readable fallback title
+  ✔ safeFetch preserves SSRF protection with custom User-Agent headers
+  ✔ metadata extraction sanitizes XSS tags and control characters in OpenGraph metadata
+  ℹ tests 9
+  ℹ pass 9
+  ℹ fail 0
+  ```
+- **Kiểm tra trạng thái live server**:
+  - `curl -s -i http://127.0.0.1:3000/api/health` trả về `HTTP 200 OK {"status":"ok"}`.
