@@ -244,7 +244,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           directProductUrl: payload.productUrl || null,
           imageUrl: payload.imageUrl || null,
           notes: formattedNotes,
-          targetOccasion: selectedEvent?.title || null,
+          targetOccasion: payload.targetOccasion || selectedEvent?.title || null,
+          relativeId: payload.relativeId || null,
+          eventIds: payload.selectedEventId ? [payload.selectedEventId] : [],
         }),
       });
 
@@ -310,7 +312,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           directProductUrl: payload.productUrl || null,
           imageUrl: payload.imageUrl || null,
           notes: formattedNotes,
-          targetOccasion: selectedEvent?.title || null,
+          targetOccasion: payload.targetOccasion || selectedEvent?.title || null,
           eventIds: payload.selectedEventId ? [payload.selectedEventId] : [],
         }),
       });
@@ -455,8 +457,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     }
 
     try {
+      const source = item.platform && item.provider ? `${item.platform} · ${item.provider}` : (item.provider || item.platform || "Tiệm quà");
       const notes = JSON.stringify({
-        source: item.provider || item.platform || "Tiệm quà",
+        source,
       });
       const response = await fetch("/api/gift-items", {
         method: "POST",

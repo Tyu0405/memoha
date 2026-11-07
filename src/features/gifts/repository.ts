@@ -19,14 +19,36 @@ function validateUrl(value: string | null) {
 }
 
 function mapGift(row: any): UserGift {
-  const isCustom = !isSuggestedGift({ catalogItemId: row.catalog_item_id, giftNameSnapshot: row.gift_name_snapshot, directProductUrl: row.direct_product_url, notes: row.notes });
+  const isCustom = true;
+  const imageUrl = row.image_url || row.catalog_image_url || null;
+  const catalogSource = row.catalog_platform && row.catalog_provider
+    ? `${row.catalog_platform} · ${row.catalog_provider}`
+    : (row.catalog_provider || row.catalog_platform || null);
+
+  let notes = row.notes ?? null;
+  if (catalogSource) {
+    if (!notes) {
+      notes = JSON.stringify({ source: catalogSource });
+    } else if (notes.startsWith("{") && notes.endsWith("}")) {
+      try {
+        const parsed = JSON.parse(notes);
+        if (!parsed.source || parsed.source === "Tiệm quà") {
+          parsed.source = catalogSource;
+          notes = JSON.stringify(parsed);
+        }
+      } catch {
+        // keep as is
+      }
+    }
+  }
+
   return {
     giftId: row.delivery_id, itemId: row.gift_id, userId: row.user_id, relativeId: row.relative_id,
     eventId: row.event_id ?? null, relativeName: row.recipient_name_snapshot,
     catalogItemId: row.catalog_item_id ?? null, isCustom, giftNameSnapshot: row.gift_name_snapshot,
     status: row.status === "PREPARING" ? "READY" : row.status === "GIFTED" ? "GIVEN" : row.status,
-    targetOccasion: row.target_occasion ?? null, directProductUrl: row.direct_product_url ?? null, imageUrl: row.image_url ?? null,
-    notes: row.notes ?? null, reaction: row.reaction ?? null, archivedAt: row.archived_at ?? null,
+    targetOccasion: row.target_occasion ?? null, directProductUrl: row.direct_product_url ?? null, imageUrl,
+    notes, reaction: row.reaction ?? null, archivedAt: row.archived_at ?? null,
     givenAt: row.given_at ?? null, reactionNote: row.reaction_note ?? null,
     createdAt: new Date(row.created_at), updatedAt: new Date(row.updated_at),
   };
@@ -34,7 +56,8 @@ function mapGift(row: any): UserGift {
 
 const fields = `i.gift_id,d.delivery_id,d.user_id,d.relative_id,e.event_id,d.recipient_name_snapshot,
   i.catalog_item_id,i.gift_name_snapshot,d.status,i.target_occasion,i.direct_product_url,i.notes,i.image_url,
-  CONVERT(varchar(10),d.given_at,23) given_at,d.reaction,d.reaction_note,d.archived_at,d.created_at,d.updated_at`;
+  CONVERT(varchar(10),d.given_at,23) given_at,d.reaction,d.reaction_note,d.archived_at,d.created_at,d.updated_at,
+  cg.platform AS catalog_platform, cg.provider AS catalog_provider, cg.image_url AS catalog_image_url`;
 
 export async function saveGift(tx: sql.Transaction, userId: string, input: GiftInput): Promise<UserGift> {
   const allowed = new Set(["relativeId", "giftName", "catalogItemId", "targetOccasion", "directProductUrl", "eventId", "notes"]);
@@ -62,7 +85,7 @@ export async function saveGift(tx: sql.Transaction, userId: string, input: GiftI
   const giftId = item.recordset[0].gift_id;
   const delivery = await tx.request().input("u", userId).input("g", giftId).input("r", input.relativeId).input("name", relative.recordset[0].full_name).query(`INSERT dbo.GiftDeliveries(user_id,gift_id,relative_id,recipient_name_snapshot) OUTPUT INSERTED.delivery_id VALUES(@u,@g,@r,@name)`);
   if (eventId) await tx.request().input("u", userId).input("d", delivery.recordset[0].delivery_id).input("r", input.relativeId).input("e", eventId).query("INSERT dbo.GiftDeliveryEvents(user_id,delivery_id,relative_id,event_id) VALUES(@u,@d,@r,@e)");
-  const saved = await tx.request().input("u", userId).input("d", delivery.recordset[0].delivery_id).query(`SELECT ${fields} FROM dbo.GiftDeliveries d JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id LEFT JOIN dbo.GiftDeliveryEvents e ON e.user_id=d.user_id AND e.delivery_id=d.delivery_id WHERE d.user_id=@u AND d.delivery_id=@d`);
+  const saved = await tx.request().input("u", userId).input("d", delivery.recordset[0].delivery_id).query(`SELECT ${fields} FROM dbo.GiftDeliveries d JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id LEFT JOIN dbo.GiftDeliveryEvents e ON e.user_id=d.user_id AND e.delivery_id=d.delivery_id LEFT JOIN dbo.CatalogGifts cg ON cg.catalog_item_id = i.catalog_item_id WHERE d.user_id=@u AND d.delivery_id=@d`);
   return mapGift(saved.recordset[0]);
 }
 
@@ -94,12 +117,12 @@ export async function transitionGift(tx: sql.Transaction, userId: string, giftId
 }
 
 async function getGift(tx: sql.Transaction, userId: string, giftId: string): Promise<UserGift | null> {
-  const result = await tx.request().input("u", userId).input("g", giftId).query(`SELECT TOP 1 ${fields} FROM dbo.GiftDeliveries d JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id LEFT JOIN dbo.GiftDeliveryEvents e ON e.user_id=d.user_id AND e.delivery_id=d.delivery_id WHERE d.user_id=@u AND d.delivery_id=@g AND d.is_archived=0 AND i.is_archived=0`);
+  const result = await tx.request().input("u", userId).input("g", giftId).query(`SELECT TOP 1 ${fields} FROM dbo.GiftDeliveries d JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id LEFT JOIN dbo.GiftDeliveryEvents e ON e.user_id=d.user_id AND e.delivery_id=d.delivery_id LEFT JOIN dbo.CatalogGifts cg ON cg.catalog_item_id = i.catalog_item_id WHERE d.user_id=@u AND d.delivery_id=@g AND d.is_archived=0 AND i.is_archived=0`);
   return result.recordset[0] ? mapGift(result.recordset[0]) : null;
 }
 
 export async function listGifts(tx: sql.Transaction, userId: string, eventId?: string | null, includeArchived = false): Promise<UserGift[]> {
-  const result = await tx.request().input("u", userId).input("e", eventId || null).input("archived", includeArchived ? 1 : 0).query(`SELECT ${fields} FROM dbo.GiftDeliveries d JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id OUTER APPLY (SELECT TOP 1 event_id FROM dbo.GiftDeliveryEvents l WHERE l.user_id=d.user_id AND l.delivery_id=d.delivery_id AND (@e IS NULL OR l.event_id=@e) ORDER BY l.created_at DESC) e WHERE d.user_id=@u AND (@archived=1 OR (d.is_archived=0 AND i.is_archived=0)) AND d.status<>'CANCELLED' AND (@e IS NULL OR e.event_id=@e) ORDER BY d.created_at DESC,d.delivery_id DESC`);
+  const result = await tx.request().input("u", userId).input("e", eventId || null).input("archived", includeArchived ? 1 : 0).query(`SELECT ${fields} FROM dbo.GiftDeliveries d JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id LEFT JOIN dbo.CatalogGifts cg ON cg.catalog_item_id = i.catalog_item_id OUTER APPLY (SELECT TOP 1 event_id FROM dbo.GiftDeliveryEvents l WHERE l.user_id=d.user_id AND l.delivery_id=d.delivery_id AND (@e IS NULL OR l.event_id=@e) ORDER BY l.created_at DESC) e WHERE d.user_id=@u AND (@archived=1 OR (d.is_archived=0 AND i.is_archived=0)) AND d.status<>'CANCELLED' AND (@e IS NULL OR e.event_id=@e) ORDER BY d.created_at DESC,d.delivery_id DESC`);
   const links = (await tx.request().input("u", userId).query("SELECT delivery_id,event_id FROM dbo.GiftDeliveryEvents WHERE user_id=@u")).recordset;
   const byDelivery = new Map<string, string[]>();
   for (const link of links) {
@@ -110,7 +133,7 @@ export async function listGifts(tx: sql.Transaction, userId: string, eventId?: s
 }
 
 export async function listEventGifts(tx: sql.Transaction, userId: string): Promise<UserGift[]> {
-  const result = await tx.request().input("u", userId).query(`SELECT ${fields} FROM dbo.GiftDeliveryEvents e JOIN dbo.GiftDeliveries d ON d.user_id=e.user_id AND d.delivery_id=e.delivery_id JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id WHERE e.user_id=@u AND d.is_archived=0 AND i.is_archived=0 AND d.status<>'CANCELLED' ORDER BY d.created_at DESC`);
+  const result = await tx.request().input("u", userId).query(`SELECT ${fields} FROM dbo.GiftDeliveryEvents e JOIN dbo.GiftDeliveries d ON d.user_id=e.user_id AND d.delivery_id=e.delivery_id JOIN dbo.GiftItems i ON i.user_id=d.user_id AND i.gift_id=d.gift_id LEFT JOIN dbo.CatalogGifts cg ON cg.catalog_item_id = i.catalog_item_id WHERE e.user_id=@u AND d.is_archived=0 AND i.is_archived=0 AND d.status<>'CANCELLED' ORDER BY d.created_at DESC`);
   return result.recordset.map(mapGift);
 }
 

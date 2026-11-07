@@ -37,6 +37,7 @@ export interface AddGiftPayload {
   source: string;
   price: string;
   selectedEventId: string;
+  targetOccasion?: string;
   productUrl: string;
   imageUrl: string;
   extraNotes: string;
@@ -83,6 +84,7 @@ export function GiftDrawer({
   const [source, setSource] = useState("");
   const [price, setPrice] = useState("");
   const [selectedEventId, setSelectedEventId] = useState(initialEventId);
+  const [targetOccasion, setTargetOccasion] = useState("");
   const [productUrl, setProductUrl] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [extraNotes, setExtraNotes] = useState("");
@@ -104,6 +106,7 @@ export function GiftDrawer({
         setSource(meta.source && meta.source !== "Tiệm quà" ? meta.source : "");
         setPrice(meta.rawPrice || "");
         setSelectedEventId(editingGift.eventId || "");
+        setTargetOccasion(editingGift.targetOccasion || "");
         setProductUrl(editingGift.directProductUrl || "");
         setImageUrl(editingGift.imageUrl || "");
         setExtraNotes(meta.notes || "");
@@ -113,25 +116,35 @@ export function GiftDrawer({
         setPrice(getRawGiftPrice(initialItem.price));
         setProductUrl(initialItem.url || "");
         setImageUrl(initialItem.imageUrl || "");
+        setTargetOccasion("");
         setExtraNotes("");
         if (initialRelativeId) setRelativeId(initialRelativeId);
         else if (!relativeId && relatives.length > 0) setRelativeId(relatives[0].relativeId);
-        if (initialEventId) setSelectedEventId(initialEventId);
+        if (initialEventId) {
+          setSelectedEventId(initialEventId);
+          const ev = events.find(e => e.eventId === initialEventId);
+          if (ev) setTargetOccasion(ev.title);
+        }
       } else {
         setGiftName("");
         setSource("");
         setPrice("");
         setProductUrl("");
         setImageUrl("");
+        setTargetOccasion("");
         setExtraNotes("");
         if (initialRelativeId) setRelativeId(initialRelativeId);
         else if (!relativeId && relatives.length > 0) setRelativeId(relatives[0].relativeId);
-        if (initialEventId) setSelectedEventId(initialEventId);
+        if (initialEventId) {
+          setSelectedEventId(initialEventId);
+          const ev = events.find(e => e.eventId === initialEventId);
+          if (ev) setTargetOccasion(ev.title);
+        }
       }
       setFieldErrors({});
       setShowImagePicker(false);
     }
-  }, [isOpen, editingGift, initialItem, initialRelativeId, initialEventId, relatives]);
+  }, [isOpen, editingGift, initialItem, initialRelativeId, initialEventId, relatives, events]);
 
   // Load recipient tags when relative changes
   useEffect(() => {
@@ -233,6 +246,7 @@ export function GiftDrawer({
       source: source.trim(),
       price: price.trim(),
       selectedEventId,
+      targetOccasion: targetOccasion.trim(),
       productUrl: productUrl.trim(),
       imageUrl: imageUrl.trim(),
       extraNotes: extraNotes.trim(),
@@ -338,9 +352,8 @@ export function GiftDrawer({
                   <div className="relative">
                     <select
                       value={relativeId}
-                      disabled={Boolean(editingGift)}
                       onChange={(e) => setRelativeId(e.target.value)}
-                      className="w-full appearance-none rounded-2xl border border-input/80 bg-background px-4 py-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all disabled:opacity-75 disabled:cursor-not-allowed"
+                      className="w-full appearance-none rounded-2xl border border-input/80 bg-background px-4 py-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all"
                     >
                       <option value="">Chọn người nhận...</option>
                       {relatives.map((rel) => (
@@ -403,7 +416,14 @@ export function GiftDrawer({
                   <div className="relative">
                     <select
                       value={selectedEventId}
-                      onChange={(e) => setSelectedEventId(e.target.value)}
+                      onChange={(e) => {
+                        const evId = e.target.value;
+                        setSelectedEventId(evId);
+                        const matched = events.find((ev) => ev.eventId === evId);
+                        if (matched && (!targetOccasion || events.some((ev) => ev.title === targetOccasion))) {
+                          setTargetOccasion(matched.title);
+                        }
+                      }}
                       className="w-full appearance-none rounded-2xl border border-input/80 bg-background px-4 py-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all"
                     >
                       <option value="">Không gắn sự kiện</option>
@@ -415,6 +435,21 @@ export function GiftDrawer({
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   </div>
+                </div>
+
+                {/* 5b. Dịp tặng */}
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
+                    Dịp tặng
+                  </label>
+                  <input
+                    type="text"
+                    value={targetOccasion}
+                    onChange={(e) => setTargetOccasion(e.target.value)}
+                    placeholder="Ví dụ: Sinh nhật, Kỷ niệm, Giáng sinh..."
+                    maxLength={255}
+                    className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
+                  />
                 </div>
 
                 {/* Duplicate warning banner */}

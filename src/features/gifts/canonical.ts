@@ -215,14 +215,40 @@ export async function findDuplicateGifts(tx: sql.Transaction, userId: string, re
   return { nameMatches, categoryCount };
 }
 
-export async function updateGiftItem(tx: sql.Transaction, userId: string, giftId: string, input: { giftName?: string; directProductUrl?: string | null; targetOccasion?: string | null; notes?: string | null; imageUrl?: string | null }) {
-  if (!giftUuid.test(giftId) || !input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !["giftName", "directProductUrl", "targetOccasion", "notes", "imageUrl"].includes(key))) throw fail("Dữ liệu quà không hợp lệ.");
+export async function updateGiftItem(tx: sql.Transaction, userId: string, giftId: string, input: { giftName?: string; directProductUrl?: string | null; targetOccasion?: string | null; notes?: string | null; imageUrl?: string | null; relativeId?: string | null; eventIds?: string[] }) {
+  if (!giftUuid.test(giftId) || !input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !["giftName", "directProductUrl", "targetOccasion", "notes", "imageUrl", "relativeId", "eventIds"].includes(key))) throw fail("Dữ liệu quà không hợp lệ.");
   const current = (await tx.request().input("u", userId).input("g", giftId).query("SELECT gift_name_snapshot,direct_product_url,target_occasion,notes,image_url,catalog_item_id FROM dbo.GiftItems WITH (UPDLOCK,HOLDLOCK) WHERE user_id=@u AND gift_id=@g AND is_archived=0")).recordset[0];
   if (!current) throw fail("Không tìm thấy quà.", 404);
   const value = { giftName: input.giftName ?? current.gift_name_snapshot, directProductUrl: "directProductUrl" in input ? input.directProductUrl : current.direct_product_url, targetOccasion: "targetOccasion" in input ? input.targetOccasion : current.target_occasion, notes: "notes" in input ? input.notes : current.notes, imageUrl: "imageUrl" in input ? input.imageUrl : current.image_url, relativeIds: [giftId] };
   const { name, url } = validateGiftItem(value);
   await tx.request().input("u", userId).input("g", giftId).input("n", name || url).input("url", url || null).input("o", value.targetOccasion?.trim() || null).input("notes", value.notes?.trim() || null).input("img", value.imageUrl?.trim() || null)
     .query("UPDATE dbo.GiftItems SET gift_name_snapshot=@n,direct_product_url=@url,target_occasion=@o,notes=@notes,image_url=@img,updated_at=SYSUTCDATETIME() WHERE user_id=@u AND gift_id=@g");
+
+  if ("relativeId" in input && input.relativeId) {
+    if (typeof input.relativeId !== "string" || !giftUuid.test(input.relativeId)) throw fail("Mã người nhận không hợp lệ.");
+    const relRow = (await tx.request().input("u", userId).input("r", input.relativeId).query("SELECT full_name FROM dbo.Relatives WHERE user_id=@u AND relative_id=@r AND is_hidden=0")).recordset[0];
+    if (!relRow) throw fail("Không tìm thấy người nhận.", 404);
+    await tx.request().input("u", userId).input("g", giftId).input("r", input.relativeId).input("rName", relRow.full_name)
+      .query("UPDATE dbo.GiftDeliveries SET relative_id=@r, recipient_name_snapshot=@rName, updated_at=SYSUTCDATETIME() WHERE user_id=@u AND gift_id=@g AND is_archived=0");
+  }
+
+  if ("eventIds" in input && input.eventIds !== undefined) {
+    if (!Array.isArray(input.eventIds) || input.eventIds.some(id => typeof id !== "string" || !giftUuid.test(id))) {
+      throw fail("Danh sách sự kiện không hợp lệ.");
+    }
+    await tx.request().input("u", userId).input("g", giftId)
+      .query("DELETE l FROM dbo.GiftDeliveryEvents l JOIN dbo.GiftDeliveries d ON d.user_id=l.user_id AND d.delivery_id=l.delivery_id WHERE d.user_id=@u AND d.gift_id=@g");
+    if (input.eventIds.length > 0) {
+      const dRow = (await tx.request().input("u", userId).input("g", giftId).query("SELECT delivery_id, relative_id FROM dbo.GiftDeliveries WHERE user_id=@u AND gift_id=@g AND is_archived=0")).recordset[0];
+      if (dRow) {
+        for (const evId of input.eventIds) {
+          await tx.request().input("u", userId).input("d", dRow.delivery_id).input("e", evId).input("r", dRow.relative_id)
+            .query("INSERT INTO dbo.GiftDeliveryEvents(user_id, delivery_id, event_id, relative_id) VALUES(@u, @d, @e, @r)");
+        }
+      }
+    }
+  }
+
   return { giftId };
 }
 
