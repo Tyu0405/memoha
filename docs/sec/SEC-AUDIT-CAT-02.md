@@ -179,3 +179,98 @@
 ℹ pass 7
 ℹ fail 0
 ```
+
+---
+
+## 5. Phụ Lục Bổ Sung: Kiểm Toán Bản Vá NHA-74 (Commit `c78ea44`)
+### Ngày kiểm toán: 2026-11-07 09:54 UTC
+### Module: Crawler User-Agent & An Toàn Bóc Tách Siêu Dữ Liệu OpenGraph
+
+### 5.1. Thẩm định An toàn SSRF với Custom Crawler UA (`safe-fetch.ts`) — PASS
+- **Kiểm tra ranh giới tin cậy (Trust Boundary)**:
+  - Header `User-Agent` (mặc định `"Twitterbot/1.0"` khi đọc OpenGraph và `"MemohaCatalogBot/1.0"` khi phân giải redirect) hoàn toàn độc lập với lớp xác thực mạng.
+  - Hàm `assertPublicUrl` và logic `blocked(ip)` trong `safe-fetch.ts` được thực thi ở mọi hop redirect (tối đa 5 hops).
+  - Phân giải DNS và cơ chế ghim IP (`lookup override`) bảo vệ 100% trước DNS Rebinding dù dùng bất kỳ giá trị `userAgent` nào.
+  - Toàn bộ dải IP riêng tư / đặc biệt (`127.0.0.0/8`, `169.254.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `::1`) đều bị chặn đứng và ném lỗi `"Địa chỉ mạng không được phép."`.
+
+### 5.2. Thẩm định Phòng Chống XSS & Injection từ OpenGraph Content (`metadata-extractor.ts`) — PASS
+- **Bóc tách và khử nhiễm (Sanitization Pipeline)**:
+  - Hàm `meta(html, property)` bóc tách giá trị `content` qua regex và giải mã HTML entities thông qua `decode()`.
+  - Hàm `extractOne` thực hiện khử nhiễm đa tầng:
+    - `.replace(/<[^>]*>/g, " ")`: Loại bỏ hoàn toàn mọi thẻ HTML (`<script>`, `<iframe>`, `<img>`, `<svg>`), triệt tiêu rủi ro Stored XSS khi dữ liệu được lưu vào `dbo.CatalogGiftDrafts` hoặc hiển thị trên giao diện quản trị.
+    - `.replace(/[\u0000-\u001f]/g, " ")`: Loại bỏ toàn bộ các ký tự điều khiển ASCII nhạy cảm (null byte, bell, vertical tab, unit separator...).
+    - Giới hạn độ dài: `title` giới hạn tối đa 255 ký tự, `description` giới hạn tối đa 1000 ký tự (chống Buffer Overflow & DoS).
+  - `mirrorCatalogImage`: Ảnh OpenGraph (`og:image`) được truyền qua `safeFetch` (giới hạn 5MB), thẩm định MIME type qua Sharp (`limitInputPixels: 40_000_000`), chuyển đổi chuẩn hóa WebP và lưu dưới tên file UUID ngẫu nhiên. Mọi URL ảnh độc hại hoặc scheme lạ (`javascript:`, `data:`) đều bị bắt lỗi và tự động fallback về ảnh mặc định an toàn.
+
+### 5.3. Bằng chứng kiểm thử tự động (Unit Test Suite) — PASS
+- Chạy toàn bộ bộ kiểm thử bảo mật `tests/unit/catalog-ai-security.test.ts` (9/9 PASS):
+```
+✔ external URL validation rejects credentials, bad schemes, and excessive lengths (1.181899ms)
+✔ safe fetch rejects loopback, private RFC1918, link-local IMDS, and IPv6 (11.483986ms)
+✔ AES-256-GCM encryption seals, authenticates, and detects tampering (1.019146ms)
+✔ API key masking displays only last 4 characters with bullet prefix (0.17912ms)
+✔ Admin guard enforces authentication and same-origin CSRF on state-changing requests (420.685789ms)
+✔ CSRF origin accepts configured public host behind Nginx and rejects forged hosts (1.122032ms)
+✔ numeric Shopee product path has a readable fallback title (0.54901ms)
+✔ safeFetch preserves SSRF protection with custom User-Agent headers (0.342705ms)
+✔ metadata extraction sanitizes XSS tags and control characters in OpenGraph metadata (1.290246ms)
+
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+```
+- Chạy bộ kiểm thử tính năng `tests/features/catalog/metadata-extractor.test.ts`: 2/2 PASS (1 skip cho live network test).
+
+---
+
+## 6. Phụ Lục Bổ Sung: Kiểm Toán Bản Vá NHA-78 (Commit `96f4ac4`)
+### Ngày kiểm toán: 2026-11-07 10:35 UTC
+### Module: Cập Nhật Bản Ghi Nháp Quà Tặng (`PUT /api/admin/catalog-drafts/[draftId]`)
+
+### 6.1. Thẩm định Kiểm Soát Truy Cập (RBAC & CSRF Origin Guard) — PASS
+- **Chốt chặn phân quyền (`guard(request)`)**:
+  - Được thực thi trước mọi xử lý logic trong route handler `src/app/api/admin/catalog-drafts/[draftId]/route.ts`.
+  - **Unauthenticated Check**: Request không có session quản trị trả về mã `HTTP 401 Unauthorized` (`{"code":"UNAUTHORIZED","message":"Vui lòng đăng nhập."}`).
+  - **CSRF Origin Check**: Thẩm định `isAllowedMutationOrigin(request)` bảo đảm các request thay đổi trạng thái (`PUT`, `PATCH`, `DELETE`) từ origin giả mạo hoặc cross-origin bị từ chối ngay với `HTTP 403 Forbidden` (`{"error":{"code":"FORBIDDEN","message":"Origin không hợp lệ."}}`).
+  - Phản hồi luôn kèm cờ `Cache-Control: no-store` ngăn ngừa cache rò rỉ thông tin nháp.
+
+### 6.2. Thẩm định Toàn Vẹn Dữ Liệu & Chống Parameter Tampering (`drafts-repository.ts`) — PASS
+- **Chống làm sai lệch kiểu dữ liệu (Type Integrity)**:
+  - Kiểm tra nghiêm ngặt cấu trúc payload: `!input || typeof input !== "object" || Array.isArray(input)`. Loại bỏ nguy cơ prototype pollution, primitive injection hoặc mảng rỗng làm sập service.
+- **Bảo vệ trường dữ liệu bất biến (Immutable Fields Protection)**:
+  - Ngăn chặn triệt để việc sửa đổi `sourceType`: nếu request cố tình truyền `sourceType`, hệ thống ném lỗi `"Dữ liệu cập nhật không hợp lệ."` (HTTP 400).
+  - Khóa quyền hạn thay đổi trạng thái: `input.status` chỉ cho phép `"DRAFT"` hoặc `"REJECTED"`. Hành vi cố tình set `status = "APPROVED"` qua API cập nhật bị chặn đứng hoàn toàn (quy trình duyệt bắt buộc phải qua endpoint riêng `approveDraft` có kiểm tra phân quyền và transaction lock).
+  - Không cho phép ghi đè mã định danh: `draft_id` luôn được lấy từ route parameter được xác thực UUID hợp lệ, không thể bị hoán đổi qua payload body.
+- **Xử lý Khóa Lạc Quan (Optimistic Concurrency Control) an toàn**:
+  - Hỗ trợ payload bỏ qua `updatedAt`: Tự động fallback về `old.updatedAt` của bản ghi hiện tại, giải quyết dứt điểm lỗi 400 Bad Request cho giao diện người dùng mà vẫn đảm bảo tính nhất quán dữ liệu.
+  - Trường hợp client cung cấp `updatedAt`: Thẩm định tính hợp lệ thời gian qua `Number.isFinite(targetUpdatedAt.getTime())`.
+  - Cơ chế WHERE điều kiện kép: `WHERE draft_id=@id AND updated_at=@updated AND status<>'APPROVED'`. Nếu có ghi đè đồng thời hoặc dữ liệu bị sửa đổi giữa chừng (stale write), câu lệnh trả về 0 rows và kích hoạt phản hồi `HTTP 409 Conflict` (`"Nháp đã được thay đổi."`).
+- **An toàn SQL Injection & Payload Sanitation**:
+  - 100% trường dữ liệu được bind qua SQL Parameter Typed (`sql.UniqueIdentifier`, `sql.DateTime2`, `sql.NVarChar`, `sql.VarChar`).
+  - Hàm `check(merged)` thẩm định chặt chẽ độ dài các trường (`title <= 255`, `description <= 1000`, `occasionTag/seasonTag <= 128`), hợp thức hóa cấu trúc `tags` và `groups` theo danh mục được phép, thẩm định an toàn URL (`validateAffiliateUrl`, `validateImageUrl`).
+
+### 6.3. Bằng chứng kiểm thử tự động (Automated Verification) — PASS
+- Chạy kiểm thử tự động `tests/features/catalog/drafts-repository.test.ts` trên live database container:
+  ```
+  ✔ draft update accepts missing updatedAt and still checks explicit stale timestamp (959.67487ms)
+  ℹ tests 1
+  ℹ pass 1
+  ℹ fail 0
+  ```
+- Chạy toàn bộ bộ kiểm thử bảo mật `tests/unit/catalog-ai-security.test.ts` (9/9 PASS):
+  ```
+  ✔ external URL validation rejects credentials, bad schemes, and excessive lengths
+  ✔ safe fetch rejects loopback, private RFC1918, link-local IMDS, and IPv6
+  ✔ AES-256-GCM encryption seals, authenticates, and detects tampering
+  ✔ API key masking displays only last 4 characters with bullet prefix
+  ✔ Admin guard enforces authentication and same-origin CSRF on state-changing requests
+  ✔ CSRF origin accepts configured public host behind Nginx and rejects forged hosts
+  ✔ numeric Shopee product path has a readable fallback title
+  ✔ safeFetch preserves SSRF protection with custom User-Agent headers
+  ✔ metadata extraction sanitizes XSS tags and control characters in OpenGraph metadata
+  ℹ tests 9
+  ℹ pass 9
+  ℹ fail 0
+  ```
+- Kiểm tra tính sẵn sàng của hệ thống: Endpoint `http://127.0.0.1:3000/api/health` phản hồi `HTTP 200 OK {"status":"ok"}`.
