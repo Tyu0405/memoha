@@ -55,10 +55,10 @@ export function GiftFollowupCards({ eventId, onChange }: { eventId?: string; onC
       </div>
     </article>)}
     {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"><form role="dialog" aria-modal="true" aria-label="Ghi nhận quà đã tặng" onKeyDown={event => { if (event.key === "Escape") setSelected(null); }} onSubmit={submitGifted} className="w-full max-w-md space-y-3 rounded-2xl bg-background p-5 shadow-lift">
-      <h2 className="font-heading text-xl">Ghi nhận đã tặng</h2>
-      <label className="block text-sm">Ngày tặng<input autoFocus required type="date" value={givenAt} onChange={event => setGivenAt(event.target.value)} className="mt-1 w-full rounded-xl border border-input bg-card p-2" /></label>
-      <label className="block text-sm">Phản ứng<select required value={reaction} onChange={event => setReaction(event.target.value)} className="mt-1 w-full rounded-xl border border-input bg-card p-2"><option value="">Chọn phản ứng</option><option value="LOVED">Rất thích</option><option value="NEUTRAL">Bình thường</option><option value="UNUSED">Không dùng đến</option></select></label>
-      <label className="block text-sm">Ghi chú<textarea maxLength={1000} value={reactionNote} onChange={event => setReactionNote(event.target.value)} className="mt-1 w-full rounded-xl border border-input bg-card p-2" /></label>
+      <h2 className="font-heading text-xl font-bold uppercase tracking-wide">Ghi nhận đã tặng</h2>
+      <label className="block text-sm font-semibold">Ngày tặng<input autoFocus required type="date" value={givenAt} onChange={event => setGivenAt(event.target.value)} className="mt-1 w-full rounded-xl border border-input bg-card p-2" /></label>
+      <label className="block text-sm font-semibold">Phản ứng<select required value={reaction} onChange={event => setReaction(event.target.value)} className="mt-1 w-full rounded-xl border border-input bg-card p-2"><option value="">Chọn phản ứng</option><option value="LOVED">Rất thích</option><option value="NEUTRAL">Bình thường</option><option value="UNUSED">Không dùng đến</option></select></label>
+      <label className="block text-sm font-semibold">Ghi chú<textarea maxLength={1000} value={reactionNote} onChange={event => setReactionNote(event.target.value)} className="mt-1 w-full rounded-xl border border-input bg-card p-2" /></label>
       <div className="flex justify-end gap-2"><button type="button" onClick={() => setSelected(null)}>Hủy</button><button type="submit" disabled={!!busy} className="rounded-full bg-primary px-3 py-1.5 text-primary-foreground disabled:opacity-50">Lưu</button></div>
     </form></div>}
   </section>;

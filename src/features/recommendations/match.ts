@@ -7,6 +7,8 @@ export interface GiftRecommendation {
   description: string | null;
   imageUrl: string | null;
   platform: string;
+  provider?: string | null;
+  affiliateUrl?: string;
   reason: string;
   categorySnapshot: string | null;
 }
@@ -36,7 +38,7 @@ export async function recommendGifts(
   const likes = new Set(personalized ? tags.recordset.filter(tag => tag.tag_type === "LIKE").map(tag => normalizeTag(tag.normalized_tag)).filter(tag => tag !== "khac") : []);
   const result = await tx.request().input("group", relative.recordset[0]?.relationship_group || null)
     .query(`
-      SELECT TOP (200) g.catalog_item_id,g.title,g.description,g.image_url,g.platform,
+      SELECT TOP (200) g.catalog_item_id,g.title,g.description,g.image_url,g.platform,g.provider,g.affiliate_url,
         t.tag_type,t.normalized_tag,t.tag_text,cg.relationship_group
       FROM dbo.CatalogGifts g
       LEFT JOIN dbo.CatalogGiftGroups cg ON cg.catalog_item_id=g.catalog_item_id
@@ -50,7 +52,7 @@ export async function recommendGifts(
     const key = String(row.catalog_item_id).toLowerCase();
     let product = products.get(key);
     if (!product) {
-      product = { item: { catalogItemId: row.catalog_item_id, title: row.title, description: row.description, imageUrl: row.image_url, platform: row.platform, reason: "", categorySnapshot: null }, groupMatch: Boolean(row.relationship_group), tags: [] };
+      product = { item: { catalogItemId: row.catalog_item_id, title: row.title, description: row.description, imageUrl: row.image_url, platform: row.platform, provider: row.provider, affiliateUrl: row.affiliate_url, reason: "", categorySnapshot: null }, groupMatch: Boolean(row.relationship_group), tags: [] };
       products.set(key, product);
     }
     if (row.tag_type) {

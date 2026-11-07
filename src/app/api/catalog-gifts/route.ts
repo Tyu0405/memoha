@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     }
     const items = await withUserContext(user.userId, async tx => {
       const rows = (await tx.request().input("limit", sql.Int, limit).query(`
-        SELECT TOP (@limit) catalog_item_id, title, description, image_url, platform, affiliate_url
+        SELECT TOP (@limit) catalog_item_id, title, description, image_url, platform, affiliate_url, provider
         FROM dbo.CatalogGifts
         WHERE is_active = 1
         ORDER BY created_at DESC, catalog_item_id
@@ -26,6 +26,7 @@ export async function GET(request: Request) {
         description: row.description,
         imageUrl: row.image_url,
         platform: row.platform,
+        provider: row.provider ?? null,
         affiliateUrl: row.affiliate_url,
       }));
     });

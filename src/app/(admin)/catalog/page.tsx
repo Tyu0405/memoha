@@ -359,7 +359,7 @@ function PlatformManager({ platforms, onClose, onChanged, showToast }: { platfor
         <div className="catalog-drawer-panel">
           <div className="catalog-drawer-heading">
             <div>
-              <h2 id="platform-manager-title">Quản lý nền tảng tiếp thị</h2>
+              <h2 id="platform-manager-title" className="uppercase font-bold tracking-wide">Quản lý nền tảng tiếp thị</h2>
               <p>Thêm hoặc bật/tắt các sàn thương mại điện tử.</p>
             </div>
             <button type="button" className="catalog-drawer-close" aria-label="Đóng" onClick={onClose}>×</button>
@@ -477,7 +477,7 @@ function GiftDrawer({ platforms, initialItem, onClose, onSaved }: { platforms: C
         <form className="catalog-drawer-panel" onSubmit={publish}>
           <div className="catalog-drawer-heading">
             <div>
-              <h2 id="catalog-drawer-title">{initialItem ? "Chỉnh sửa sản phẩm danh mục" : "Thêm sản phẩm danh mục mới"}</h2>
+              <h2 id="catalog-drawer-title" className="uppercase font-bold tracking-wide">{initialItem ? "Chỉnh sửa sản phẩm danh mục" : "Thêm sản phẩm danh mục mới"}</h2>
               <p>Nhập liên kết tiếp thị đã tạo sẵn để phục vụ đề xuất thông minh.</p>
             </div>
             <button type="button" className="catalog-drawer-close" aria-label="Đóng" onClick={onClose}>×</button>
@@ -492,10 +492,10 @@ function GiftDrawer({ platforms, initialItem, onClose, onSaved }: { platforms: C
             </div>
 
             <label className="catalog-field"><span>Nhà cung cấp / Shop</span><input maxLength={255} value={provider} onChange={e => setProvider(e.target.value)} placeholder="Tên nhà cung cấp hoặc shop" /></label>
-            <label className="catalog-field"><span>Liên kết tiếp thị (Affiliate URL) *</span><input required type="url" value={affiliateUrl} onChange={e => setAffiliateUrl(e.target.value)} placeholder="https://…" /></label>
+            <label className="catalog-field"><span>Liên kết tiếp thị (Affiliate URL) *</span><input required type="url" value={affiliateUrl} onChange={e => setAffiliateUrl(e.target.value)} placeholder="https://… hoặc http://…" /></label>
 
             <div className="catalog-form-grid">
-              <label className="catalog-field"><span>Ảnh sản phẩm</span><input type="text" inputMode="url" value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder="https://… hoặc tải ảnh từ thiết bị" /><input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={e => void uploadImage(e.target.files?.[0])} /><button type="button" className="catalog-btn-ghost mt-2" disabled={uploadingImage} onClick={() => fileInput.current?.click()}>{uploadingImage ? "Đang tải ảnh…" : "Tải ảnh từ thiết bị"}</button></label>
+              <label className="catalog-field"><span>Ảnh sản phẩm</span><input type="text" inputMode="url" value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder="https://… hoặc http://… hoặc tải ảnh từ thiết bị" /><input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={e => void uploadImage(e.target.files?.[0])} /><button type="button" className="catalog-btn-ghost mt-2" disabled={uploadingImage} onClick={() => fileInput.current?.click()}>{uploadingImage ? "Đang tải ảnh…" : "Tải ảnh từ thiết bị"}</button></label>
               <div className="catalog-field"><span>Xem trước hình ảnh</span>
                 <div className="catalog-image-preview">
                   {imageUrl ? <img src={imageUrl} alt="Xem trước ảnh sản phẩm" referrerPolicy="no-referrer" onError={event => event.currentTarget.remove()} /> : null}

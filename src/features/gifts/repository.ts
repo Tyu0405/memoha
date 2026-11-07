@@ -9,8 +9,10 @@ function validateUrl(value: string | null) {
   if (!value) return;
   if (value.length > 2048) throw Object.assign(new Error("Đường dẫn sản phẩm tối đa 2048 ký tự."), { statusCode: 400 });
   try {
-    const url = new URL(value);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error();
+    if (!/^\/go\/[0-9a-f-]{36}$/i.test(value)) {
+      const url = new URL(value);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error();
+    }
   } catch {
     throw Object.assign(new Error("Đường dẫn sản phẩm phải bắt đầu bằng http:// hoặc https:// và không chứa thông tin đăng nhập."), { statusCode: 400 });
   }

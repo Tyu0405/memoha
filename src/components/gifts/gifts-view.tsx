@@ -35,59 +35,17 @@ import { KanbanBoard } from "./kanban-board.tsx";
 
 const formatVND = (price: number) => price.toLocaleString("vi-VN") + " ₫";
 
-const BANNER_SUGGESTIONS = [
-  {
-    name: "Ví da nam thủ công",
-    store: "Lazada",
-    price: 550000,
-    image: "/assets/gift-wallet-CYJ3I-Yb.jpg",
-    fast: true,
-    url: "https://lazada.vn",
-  },
-  {
-    name: "Hộp trà thảo mộc an giấc",
-    store: "Shopee Mall",
-    price: 210000,
-    image: "/assets/gift-tea-TKcmtwNM.jpg",
-    fast: false,
-    url: "https://shopee.vn",
-  },
-  {
-    name: "Viên dầu cá Omega-3",
-    store: "Tiki",
-    price: 420000,
-    image: "/assets/gift-omega-R7-X8uac.jpg",
-    fast: true,
-    url: "https://tiki.vn",
-  },
-];
-
-const RECIPIENT_SUGGESTIONS = [
-  {
-    name: "Ví da nam thủ công",
-    store: "Lazada",
-    price: 550000,
-    image: "/assets/gift-wallet-CYJ3I-Yb.jpg",
-    fast: true,
-    url: "https://lazada.vn",
-  },
-  {
-    name: "Hộp trà thảo mộc an giấc",
-    store: "Shopee Mall",
-    price: 210000,
-    image: "/assets/gift-tea-TKcmtwNM.jpg",
-    fast: false,
-    url: "https://shopee.vn",
-  },
-  {
-    name: "Viên dầu cá Omega-3 cho người lớn tuổi",
-    store: "Tiki",
-    price: 420000,
-    image: "/assets/gift-omega-R7-X8uac.jpg",
-    fast: true,
-    url: "https://tiki.vn",
-  },
-];
+export interface CatalogItem {
+  catalogItemId: string;
+  title: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  platform: string;
+  provider?: string | null;
+  affiliateUrl?: string | null;
+  reason?: string;
+  categorySnapshot?: string | null;
+}
 
 interface GiftsViewProps {
   initialTab?: "ideas" | "board";
@@ -129,6 +87,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
   const [search, setSearch] = useState("");
   const [selectedRecipientId, setSelectedRecipientId] = useState(queryRelativeId);
   const [page, setPage] = useState(1);
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
+  const [recipientRecommendations, setRecipientRecommendations] = useState<CatalogItem[]>([]);
+  const [recsLoading, setRecsLoading] = useState(false);
 
   // Drawer & Modals
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -161,7 +122,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
   async function loadData() {
     setLoading(true);
     try {
-      const [giftRes, relRes, evRes] = await Promise.all([
+      const [giftRes, relRes, evRes, catRes] = await Promise.all([
         fetch(
           `/api/gifts?${new URLSearchParams({
             ...(eventId ? { eventId } : {}),
@@ -170,6 +131,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         ),
         fetch("/api/relatives"),
         fetch("/api/events"),
+        fetch("/api/catalog-gifts?limit=20"),
       ]);
 
       if (giftRes.ok) {
@@ -193,6 +155,10 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         const data = await evRes.json();
         setEvents(data.events || []);
       }
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        setCatalogItems(catData.items || []);
+      }
     } catch {
       setError("Không thể tải dữ liệu quà tặng.");
     } finally {
@@ -203,6 +169,38 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
   useEffect(() => {
     void loadData();
   }, [eventId, includeArchived]);
+
+  useEffect(() => {
+    let active = true;
+    async function fetchRecs() {
+      if (!selectedRecipientId) {
+        setRecipientRecommendations(catalogItems);
+        return;
+      }
+      setRecsLoading(true);
+      try {
+        const res = await fetch(`/api/gift-recommendations?relativeId=${encodeURIComponent(selectedRecipientId)}`);
+        if (!active) return;
+        if (res.ok) {
+          const data = await res.json();
+          const recs: CatalogItem[] = data.items || [];
+          const matchedIds = new Set(recs.map((r) => r.catalogItemId));
+          const fillers = catalogItems.filter((c) => !matchedIds.has(c.catalogItemId));
+          setRecipientRecommendations([...recs, ...fillers]);
+        } else {
+          setRecipientRecommendations(catalogItems);
+        }
+      } catch {
+        if (active) setRecipientRecommendations(catalogItems);
+      } finally {
+        if (active) setRecsLoading(false);
+      }
+    }
+    void fetchRecs();
+    return () => {
+      active = false;
+    };
+  }, [selectedRecipientId, catalogItems]);
 
   function triggerConfetti() {
     confetti({
@@ -386,45 +384,38 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     setTimeout(() => setNotice(""), 3000);
   }
 
-  async function saveDiscoveryItem(item: {
-    name: string;
-    store?: string;
-    price?: number;
-    image?: string;
-    url?: string;
-  }) {
+  async function saveDiscoveryItem(item: CatalogItem) {
     const relativeId = selectedRecipientId || relatives[0]?.relativeId;
     if (!relativeId) {
       setError("Vui lòng thêm người thân trước khi lưu ý tưởng quà.");
       return;
     }
-    const notesObj = {
-      source: item.store || "Tiệm quà",
-      price: item.price ? formatVND(item.price) : undefined,
-    };
+    const giftName = item.title;
+    const directProductUrl = item.catalogItemId ? `/go/${item.catalogItemId}` : (item.affiliateUrl || null);
+    const imageUrl = item.imageUrl || null;
+
     try {
       const response = await fetch("/api/gift-items", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           relativeIds: [relativeId],
-          giftName: item.name,
-          directProductUrl: item.url || null,
-          imageUrl: item.image || null,
-          notes: JSON.stringify(notesObj),
-          suggested: true,
+          catalogItemId: item.catalogItemId || null,
+          giftName,
+          directProductUrl,
+          imageUrl,
         }),
       });
-      const data = await response.json();
       if (!response.ok) {
-        setError(data.message || "Không thể lưu ý tưởng.");
-        return;
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || "Không thể lưu ý tưởng quà.");
       }
-      setNotice(`Đã lưu "${item.name}" vào danh sách ý tưởng quà!`);
+      setNotice(`Đã thêm “${giftName}” vào danh sách ý tưởng.`);
       setTimeout(() => setNotice(""), 3500);
       await loadData();
-    } catch {
-      setError("Lỗi kết nối khi lưu quà.");
+    } catch (err: any) {
+      setError(err?.message || "Lỗi khi lưu ý tưởng.");
+      setTimeout(() => setError(""), 3500);
     }
   }
 
@@ -634,37 +625,89 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               </div>
             </div>
 
-            {/* 3 gợi ý nhanh */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              {BANNER_SUGGESTIONS.map((item) => (
-                <div
-                  key={item.name}
-                  onClick={() => void saveDiscoveryItem(item)}
-                  title="Bấm để lưu vào danh sách ý tưởng"
-                  className="flex gap-3 rounded-2xl bg-card p-3 shadow-card hover:shadow-lift transition cursor-pointer group"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    loading="lazy"
-                    width={944}
-                    height={704}
-                    className="size-16 shrink-0 rounded-xl object-cover"
-                  />
-                  <div className="min-w-0 flex flex-col justify-center">
-                    <div className="text-[15px] font-semibold leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
-                      {item.name}
+            {/* 3 gợi ý nhanh từ Admin Catalog */}
+            {catalogItems.length === 0 ? (
+              <div className="flex items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white/50 p-6 text-center text-xs text-muted-foreground">
+                Chưa có sản phẩm gợi ý nào trong danh mục.
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {catalogItems.slice(0, 3).map((item) => {
+                  const isSaved = items.some((g) => (item.catalogItemId && g.catalogItemId === item.catalogItemId) || g.giftNameSnapshot === item.title);
+                  return (
+                    <div
+                      key={item.catalogItemId}
+                      className="flex flex-col justify-between rounded-2xl bg-card p-3 shadow-card hover:shadow-lift transition group"
+                    >
+                      <a
+                        href={`/go/${item.catalogItemId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex gap-3 cursor-pointer"
+                        title="Xem nơi bán sản phẩm"
+                      >
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            className="size-16 shrink-0 rounded-xl object-cover"
+                          />
+                        ) : (
+                          <div className="size-16 shrink-0 rounded-xl bg-orange-50 text-terracotta flex items-center justify-center">
+                            <Gift className="size-6 stroke-[1.5]" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex flex-col justify-center">
+                          <div className="text-[14px] font-semibold leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
+                            {item.title}
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground truncate">
+                            {item.platform}{item.provider ? ` · ${item.provider}` : ""}
+                          </div>
+                        </div>
+                      </a>
+                      <div className="mt-2.5 pt-2 border-t border-border/40 flex items-center justify-between">
+                        <a
+                          href={`/go/${item.catalogItemId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1"
+                        >
+                          <span>Xem nơi bán</span>
+                          <ExternalLink className="size-3" />
+                        </a>
+                        <button
+                          type="button"
+                          disabled={isSaved}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void saveDiscoveryItem(item);
+                          }}
+                          className={`text-xs font-semibold inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                            isSaved
+                              ? "bg-muted text-muted-foreground cursor-not-allowed"
+                              : "text-primary hover:bg-primary/10"
+                          }`}
+                        >
+                          {isSaved ? (
+                            <>
+                              <Check className="size-3" />
+                              <span>Đã lưu</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="size-3" />
+                              <span>Lưu ý tưởng</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
-                    <div className="mt-0.5 text-sm text-muted-foreground">
-                      {item.store}
-                    </div>
-                    <div className="text-sm font-semibold text-primary">
-                      {formatVND(item.price)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           {/* SECTION 2: DANH SÁCH Ý TƯỞNG */}
@@ -890,85 +933,108 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               )}
             </div>
 
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {RECIPIENT_SUGGESTIONS.map((item) => {
-                const isSaved = items.some((g) => g.giftNameSnapshot === item.name);
-                return (
-                  <article
-                    key={item.name}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
-                  >
-                    <div className="relative aspect-[16/10] bg-gradient-warm overflow-hidden">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        loading="lazy"
-                        width={944}
-                        height={704}
-                        className="size-full object-cover"
-                      />
-                      <span className="absolute right-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-xs">
-                        Được tài trợ
-                      </span>
-                    </div>
-
-                    <div className="flex flex-1 flex-col p-4">
-                      <h3 className="text-base font-semibold text-foreground">
-                        {item.name}
-                      </h3>
-
-                      <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-                        <span>{item.store}</span>
-                        {item.fast && (
-                          <span className="inline-flex items-center gap-1 text-success font-medium">
-                            <Truck className="size-4" />
-                            <span>Giao hoả tốc</span>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between">
-                        <span className="text-lg font-semibold text-foreground">
-                          {formatVND(item.price)}
-                        </span>
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-                        >
-                          <span>Xem nơi bán</span>
-                          <ExternalLink className="size-3.5" />
-                        </a>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => void saveDiscoveryItem(item)}
-                        disabled={isSaved}
-                        className={`mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
-                          isSaved
-                            ? "border border-border bg-muted text-muted-foreground cursor-not-allowed"
-                            : "bg-primary text-primary-foreground hover:opacity-90 shadow-card"
-                        }`}
+{recipientRecommendations.length === 0 ? (
+              <div className="mt-6 rounded-2xl border border-dashed border-stone-200 bg-card p-8 text-center text-sm text-muted-foreground">
+                {recsLoading ? "Đang tải gợi ý từ danh mục…" : "Chưa có sản phẩm gợi ý nào trong danh mục."}
+              </div>
+            ) : (
+              <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {recipientRecommendations.map((item) => {
+                  const isSaved = items.some((g) => (item.catalogItemId && g.catalogItemId === item.catalogItemId) || g.giftNameSnapshot === item.title);
+                  return (
+                    <article
+                      key={item.catalogItemId}
+                      className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+                    >
+                      <a
+                        href={`/go/${item.catalogItemId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative aspect-[16/10] bg-gradient-warm overflow-hidden flex items-center justify-center group/thumb"
+                        title="Xem nơi bán sản phẩm"
                       >
-                        {isSaved ? (
-                          <>
-                            <Check className="size-4" />
-                            <span>Đã lưu vào ý tưởng</span>
-                          </>
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            className="size-full object-cover group-hover/thumb:scale-105 transition duration-300"
+                          />
                         ) : (
-                          <>
-                            <Plus className="size-4" />
-                            <span>Lưu vào ý tưởng</span>
-                          </>
+                          <div className="size-full flex flex-col items-center justify-center bg-orange-50/50 text-terracotta">
+                            <Gift className="size-12 stroke-[1.5]" />
+                          </div>
                         )}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                        <span className="absolute right-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-xs">
+                          {item.platform}
+                        </span>
+                      </a>
+
+                      <div className="flex flex-1 flex-col p-4">
+                        <h3 className="text-base font-semibold text-foreground line-clamp-2">
+                          <a
+                            href={`/go/${item.catalogItemId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-primary transition-colors"
+                          >
+                            {item.title}
+                          </a>
+                        </h3>
+
+                        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                          {item.provider && <span>{item.provider}</span>}
+                          {item.reason && (
+                            <span className="text-primary font-medium">· {item.reason}</span>
+                          )}
+                        </div>
+
+                        {item.description && (
+                          <p className="mt-2 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                            {item.description}
+                          </p>
+                        )}
+
+                        <div className="mt-3 flex items-center justify-end border-t border-border/40 pt-2">
+                          <a
+                            href={`/go/${item.catalogItemId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                          >
+                            <span>Xem nơi bán</span>
+                            <ExternalLink className="size-3.5" />
+                          </a>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => void saveDiscoveryItem(item)}
+                          disabled={isSaved}
+                          className={`mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                            isSaved
+                              ? "border border-border bg-muted text-muted-foreground cursor-not-allowed"
+                              : "bg-primary text-primary-foreground hover:opacity-90 shadow-card"
+                          }`}
+                        >
+                          {isSaved ? (
+                            <>
+                              <Check className="size-4" />
+                              <span>Đã lưu vào ý tưởng</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="size-4" />
+                              <span>Lưu vào ý tưởng</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -1051,73 +1117,98 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               Dựa trên sở thích và dịp sắp tới.
             </p>
 
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-5">
-              {RECIPIENT_SUGGESTIONS.map((item) => {
-                const isSaved = items.some((g) => g.giftNameSnapshot === item.name);
-                return (
-                  <article
-                    key={item.name}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-xs hover:shadow-card transition-all"
-                  >
-                    <div className="relative aspect-video w-full bg-stone-100 overflow-hidden">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        loading="lazy"
-                        className="size-full object-cover"
-                      />
-                      <span className="absolute right-3 top-3 rounded-full bg-white/90 backdrop-blur-xs px-2.5 py-1 text-[11px] font-semibold text-stone-600 shadow-xs">
-                        Được tài trợ
-                      </span>
-                    </div>
-
-                    <div className="p-4 flex flex-col flex-1">
-                      <h4 className="font-bold text-base text-stone-800 line-clamp-1">
-                        {item.name}
-                      </h4>
-
-                      <div className="mt-1 flex items-center gap-2 text-xs text-stone-500">
-                        <span>{item.store}</span>
-                        {item.fast && (
-                          <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                            <Truck className="size-3.5" />
-                            <span>Giao hoả tốc</span>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between text-xs">
-                        <span className="font-bold text-stone-900 text-base">
-                          {formatVND(item.price)}
-                        </span>
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="rounded-xl border border-stone-300 text-stone-700 font-semibold hover:bg-stone-50 text-xs px-3 py-1.5 inline-flex items-center gap-1 transition-colors"
-                        >
-                          <span>Xem nơi bán</span>
-                          <ExternalLink className="size-3" />
-                        </a>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => void saveDiscoveryItem(item)}
-                        disabled={isSaved}
-                        className={`mt-3 w-full rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer ${
-                          isSaved
-                            ? "border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"
-                            : "bg-primary text-primary-foreground hover:opacity-90 shadow-xs"
-                        }`}
+{recipientRecommendations.length === 0 ? (
+              <div className="mt-5 rounded-2xl border border-dashed border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+                {recsLoading ? "Đang tải gợi ý từ danh mục…" : "Chưa có sản phẩm gợi ý nào trong danh mục."}
+              </div>
+            ) : (
+              <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-5">
+                {recipientRecommendations.map((item) => {
+                  const isSaved = items.some((g) => (item.catalogItemId && g.catalogItemId === item.catalogItemId) || g.giftNameSnapshot === item.title);
+                  return (
+                    <article
+                      key={item.catalogItemId}
+                      className="flex flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-xs hover:shadow-card transition-all"
+                    >
+                      <a
+                        href={`/go/${item.catalogItemId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative aspect-video w-full bg-stone-100 overflow-hidden flex items-center justify-center group/thumb"
+                        title="Xem nơi bán sản phẩm"
                       >
-                        {isSaved ? "✓ Đã lưu vào ý tưởng" : "+ Lưu vào ý tưởng"}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            className="size-full object-cover group-hover/thumb:scale-105 transition duration-300"
+                          />
+                        ) : (
+                          <div className="size-full flex flex-col items-center justify-center bg-orange-50/50 text-terracotta">
+                            <Gift className="size-10 stroke-[1.5]" />
+                          </div>
+                        )}
+                        <span className="absolute right-3 top-3 rounded-full bg-white/90 backdrop-blur-xs px-2.5 py-1 text-[11px] font-semibold text-stone-600 shadow-xs">
+                          {item.platform}
+                        </span>
+                      </a>
+
+                      <div className="p-4 flex flex-col flex-1">
+                        <h4 className="font-bold text-base text-stone-800 line-clamp-1">
+                          <a
+                            href={`/go/${item.catalogItemId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-primary transition-colors"
+                          >
+                            {item.title}
+                          </a>
+                        </h4>
+
+                        <div className="mt-1 flex items-center gap-2 text-xs text-stone-500">
+                          {item.provider && <span>{item.provider}</span>}
+                          {item.reason && (
+                            <span className="text-primary font-medium">· {item.reason}</span>
+                          )}
+                        </div>
+
+                        {item.description && (
+                          <p className="mt-1.5 text-xs text-stone-500 line-clamp-2 leading-relaxed">
+                            {item.description}
+                          </p>
+                        )}
+
+                        <div className="mt-3 flex items-center justify-end border-t border-stone-100 pt-2">
+                          <a
+                            href={`/go/${item.catalogItemId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                          >
+                            <span>Xem nơi bán</span>
+                            <ExternalLink className="size-3" />
+                          </a>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => void saveDiscoveryItem(item)}
+                          disabled={isSaved}
+                          className={`mt-3 w-full rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer ${
+                            isSaved
+                              ? "border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"
+                              : "bg-primary text-primary-foreground hover:opacity-90 shadow-xs"
+                          }`}
+                        >
+                          {isSaved ? "✓ Đã lưu vào ý tưởng" : "+ Lưu vào ý tưởng"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -1180,7 +1271,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                 )}
               </div>
 
-              <h3 className="font-display text-xl font-bold text-stone-900">
+              <h3 className="font-display text-xl font-bold uppercase tracking-wide text-stone-900">
                 {viewingGift.giftNameSnapshot}
               </h3>
 
@@ -1212,17 +1303,21 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                 );
               })()}
 
-              {viewingGift.directProductUrl && (
-                <a
-                  href={viewingGift.directProductUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-semibold py-2.5 text-sm hover:opacity-90 transition shadow-card"
-                >
-                  <span>Mở liên kết nơi bán sản phẩm</span>
-                  <ExternalLink className="size-4" />
-                </a>
-              )}
+              {(() => {
+                const viewingProductUrl = viewingGift.directProductUrl || (viewingGift.catalogItemId ? `/go/${viewingGift.catalogItemId}` : null);
+                if (!viewingProductUrl) return null;
+                return (
+                  <a
+                    href={viewingProductUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-semibold py-2.5 text-sm hover:opacity-90 transition shadow-card"
+                  >
+                    <span>Mở liên kết nơi bán sản phẩm</span>
+                    <ExternalLink className="size-4" />
+                  </a>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -1254,7 +1349,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-xl">🎁</span>
-                <h3 className="font-display text-lg font-bold text-stone-900">
+                <h3 className="font-display text-lg font-bold uppercase tracking-wide text-stone-900">
                   Ghi nhận trao quà
                 </h3>
               </div>

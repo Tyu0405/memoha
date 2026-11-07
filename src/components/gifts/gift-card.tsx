@@ -266,7 +266,7 @@ export function GiftCard({
 
               {/* Title */}
               <div>
-                <h2 id="gift-detail-title" className="text-xl font-bold text-espresso leading-snug">
+                <h2 id="gift-detail-title" className="text-xl font-bold uppercase tracking-wide text-espresso leading-snug">
                   {gift.giftNameSnapshot}
                 </h2>
               </div>

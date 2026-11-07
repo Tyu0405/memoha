@@ -30,8 +30,8 @@ function validateInput(input: CatalogGiftInput): { affiliateUrl: string; origina
   const imageUrl = validateImageUrl(input.imageUrl);
   let originalUrl: string | null = null;
   if (input.originalUrl?.trim()) {
-    try { const url = new URL(input.originalUrl); if (url.protocol !== "https:" || url.username || url.password) throw new Error(); originalUrl = url.href; }
-    catch { throw new Error("Liên kết sản phẩm gốc phải là HTTPS hợp lệ."); }
+    try { const url = new URL(input.originalUrl.trim()); if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error(); originalUrl = url.href; }
+    catch { throw new Error("Liên kết sản phẩm gốc phải là liên kết hợp lệ (http:// hoặc https://)."); }
   }
   for (const tag of input.tags || []) if ((tag.type !== "LIKE" && tag.type !== "TABOO") || !tag.text?.trim() || tag.text.trim().length > 128) throw new Error("Thẻ sản phẩm không hợp lệ.");
   return { affiliateUrl, originalUrl, imageUrl, title, description, platform: platform.toUpperCase(), provider };

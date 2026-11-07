@@ -11,29 +11,7 @@ export interface UrgentBannerItem {
   suggestedRecipient?: string;
 }
 
-const DEFAULT_BANNER_ITEMS: UrgentBannerItem[] = [
-  {
-    title: "Hộp trà thảo mộc...",
-    platform: "Shopee Mall",
-    price: "210.000 ₫",
-    url: "https://shopee.vn/search?keyword=tra%20thao%20moc",
-    suggestedRecipient: "Ba",
-  },
-  {
-    title: "Viên dầu cá Ome...",
-    platform: "Tiki",
-    price: "420.000 ₫",
-    url: "https://tiki.vn/search?q=dau%20ca%20omega%203",
-    suggestedRecipient: "Ba",
-  },
-  {
-    title: "Ví da nam thủ cô...",
-    platform: "Lazada",
-    price: "550.000 ₫",
-    url: "https://www.lazada.vn/catalog/?q=vi%20da%20nam",
-    suggestedRecipient: "Ba",
-  },
-];
+const DEFAULT_BANNER_ITEMS: UrgentBannerItem[] = [];
 
 interface UrgentCalloutBannerProps {
   title?: string;
@@ -48,7 +26,8 @@ export function UrgentCalloutBanner({
   items = DEFAULT_BANNER_ITEMS,
   onSaveIdea,
 }: UrgentCalloutBannerProps) {
-  const displayItems = items && items.length >= 3 ? items.slice(0, 3) : DEFAULT_BANNER_ITEMS;
+  const displayItems = items && items.length > 0 ? items.slice(0, 3) : DEFAULT_BANNER_ITEMS;
+  if (!displayItems.length) return null;
 
   return (
     <section

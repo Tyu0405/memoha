@@ -181,10 +181,13 @@ export function GiftDrawer({
     }
 
     if (productUrl.trim()) {
+      const trimmedUrl = productUrl.trim();
       try {
-        const parsed = new URL(productUrl.trim());
-        if (!["http:", "https:"].includes(parsed.protocol)) {
-          errors.productUrl = "Đường dẫn sản phẩm phải bắt đầu bằng http:// hoặc https://.";
+        if (!/^\/go\/[0-9a-f-]{36}$/i.test(trimmedUrl)) {
+          const parsed = new URL(trimmedUrl);
+          if (!["http:", "https:"].includes(parsed.protocol)) {
+            errors.productUrl = "Đường dẫn sản phẩm phải bắt đầu bằng http:// hoặc https://.";
+          }
         }
       } catch {
         errors.productUrl = "Đường dẫn sản phẩm không hợp lệ.";
@@ -256,7 +259,7 @@ export function GiftDrawer({
                     <Gift className="h-5 w-5 stroke-[1.75]" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-serif font-semibold text-foreground">
+                    <h2 className="text-xl font-serif font-bold uppercase tracking-wide text-foreground">
                       Thêm ý tưởng mới
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -282,7 +285,7 @@ export function GiftDrawer({
               >
                 {/* 1. Tên quà * */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Tên quà <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -300,7 +303,7 @@ export function GiftDrawer({
 
                 {/* 2. Người nhận */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Người nhận
                   </label>
                   <div className="relative">
@@ -325,7 +328,7 @@ export function GiftDrawer({
 
                 {/* 3. Nguồn */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Nguồn
                   </label>
                   <input
@@ -340,7 +343,7 @@ export function GiftDrawer({
 
                 {/* 4. Giá tiền (đ) */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Giá tiền (đ)
                   </label>
                   <input
@@ -355,7 +358,7 @@ export function GiftDrawer({
 
                 {/* 5. Sự kiện liên quan */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Sự kiện liên quan
                   </label>
                   <div className="relative">
@@ -408,7 +411,7 @@ export function GiftDrawer({
 
                 {/* 7. Khối hình ảnh */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Hình ảnh
                   </label>
                   <div
@@ -495,7 +498,7 @@ export function GiftDrawer({
 
                 {/* 8. Link sản phẩm (tùy chọn) */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Link sản phẩm (tùy chọn)
                   </label>
                   <input
@@ -513,7 +516,7 @@ export function GiftDrawer({
 
                 {/* 9. Ghi chú thêm (tùy chọn) */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground mb-1.5">
                     Ghi chú thêm (tùy chọn)
                   </label>
                   <textarea

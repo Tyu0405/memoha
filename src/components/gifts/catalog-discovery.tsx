@@ -13,38 +13,7 @@ export interface DiscoveryItem {
   imageUrl?: string | null;
 }
 
-export const CANONICAL_DISCOVERY_ITEMS: DiscoveryItem[] = [
-  {
-    id: "disc-1",
-    title: "Túi xách da mềm màu trắng",
-    platform: "Shopee Mall",
-    hasExpress: false,
-    price: "690.000 ₫",
-    tag: "Xu hướng",
-    url: "https://shopee.vn/search?keyword=t%C3%BAi%20x%C3%A1ch%20da%20m%E1%BB%81m",
-    imageUrl: null,
-  },
-  {
-    id: "disc-2",
-    title: "Túi tote canvas trắng ngà",
-    platform: "Tiki",
-    hasExpress: false,
-    price: "259.000 ₫",
-    tag: "Gợi ý",
-    url: "https://tiki.vn/search?q=tui%20tote%20canvas",
-    imageUrl: null,
-  },
-  {
-    id: "disc-3",
-    title: "Nồi chiên không dầu mini 4L",
-    platform: "Shopee Mall",
-    hasExpress: true,
-    price: "1.290.000 ₫",
-    tag: "Xu hướng",
-    url: "https://shopee.vn/search?keyword=noi%20chien%20khong%20dau%20mini",
-    imageUrl: null,
-  },
-];
+export const CANONICAL_DISCOVERY_ITEMS: DiscoveryItem[] = [];
 
 interface CatalogDiscoveryProps {
   items?: DiscoveryItem[];
@@ -55,7 +24,8 @@ export function CatalogDiscovery({
   items = CANONICAL_DISCOVERY_ITEMS,
   onSaveIdea,
 }: CatalogDiscoveryProps) {
-  const displayItems = items.length > 0 ? items : CANONICAL_DISCOVERY_ITEMS;
+  const displayItems = items;
+  if (!displayItems.length) return null;
 
   return (
     <section aria-label="Khám phá thêm quà" className="mt-12 space-y-4">

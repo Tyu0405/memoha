@@ -47,13 +47,24 @@ export function validateGiftItem(input: GiftItemInput) {
   if ((input.targetOccasion?.length || 0) > 255) throw fail("Dịp tối đa 255 ký tự.");
   if ((input.imageUrl?.length || 0) > 2048) throw fail("Đường dẫn ảnh không được vượt quá 2048 ký tự.");
   if (input.imageUrl) {
-    try { if (!/^\/api\/uploads\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/.test(input.imageUrl)) { const parsed = new URL(input.imageUrl); if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error(); } }
-    catch { throw fail("Đường dẫn ảnh phải là link HTTPS hợp lệ và không chứa thông tin đăng nhập."); }
+    try {
+      if (!/^\/api\/uploads\/(?:catalog\/)?[0-9a-f-]{36}\.(png|jpg|webp|gif)$/i.test(input.imageUrl)) {
+        const parsed = new URL(input.imageUrl);
+        if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+      }
+    }
+    catch { throw fail("Đường dẫn ảnh phải là liên kết hợp lệ (http/https hoặc ảnh nội bộ) và không chứa thông tin đăng nhập."); }
   }
   if (input.catalogItemId && !giftUuid.test(input.catalogItemId)) throw fail("Mã quà danh mục không hợp lệ.");
   if (url) {
-    try { const parsed = new URL(url); if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error(); }
-    catch { throw fail("Đường dẫn sản phẩm không hợp lệ. Vui lòng nhập link web bắt đầu bằng http:// hoặc https://."); }
+    try {
+      if (!/^\/go\/[0-9a-f-]{36}$/i.test(url)) {
+        const parsed = new URL(url);
+        if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+      }
+    } catch {
+      throw fail("Đường dẫn sản phẩm không hợp lệ. Vui lòng nhập link web bắt đầu bằng http:// hoặc https://.");
+    }
   }
   return { name, url };
 }
