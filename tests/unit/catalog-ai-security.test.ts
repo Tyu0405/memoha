@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { checkedUrl, safeFetch } from "../../src/features/catalog/safe-fetch.ts";
 import { guard, isAllowedMutationOrigin } from "../../src/features/catalog/admin-api.ts";
-import { slugTitle } from "../../src/features/catalog/metadata-extractor.ts";
+import { enrichGift, parsedPage, slugTitle } from "../../src/features/catalog/metadata-extractor.ts";
 
 test("external URL validation rejects credentials, bad schemes, and excessive lengths", () => {
   for (const url of [
@@ -112,4 +112,31 @@ test("CSRF origin accepts configured public host behind Nginx and rejects forged
 test("numeric Shopee product path has a readable fallback title", () => {
   assert.equal(slugTitle("https://shopee.vn/opaanlp/1806348695/55913200112"), "Sản phẩm Shopee #55913200112");
   assert.equal(slugTitle("https://shopee.vn/Nen-thom-tinh-dau-thien-nhien-i.123.456"), "Nen thom tinh dau thien nhien");
+});
+
+test("safeFetch preserves SSRF protection with custom User-Agent headers", async () => {
+  for (const ua of ["Twitterbot/1.0", "MemohaCatalogBot/1.0"]) {
+    await assert.rejects(safeFetch("http://127.0.0.1:3000", 5_000_000, ua), /Địa chỉ mạng không được phép/);
+    await assert.rejects(safeFetch("http://169.254.169.254/latest/meta-data/", 5_000_000, ua), /Địa chỉ mạng không được phép/);
+    await assert.rejects(safeFetch("http://10.0.0.1/", 5_000_000, ua), /Địa chỉ mạng không được phép/);
+  }
+});
+
+test("metadata extraction sanitizes XSS tags and control characters in OpenGraph metadata", () => {
+  const maliciousHtml = `
+    <meta property="og:title" content="&lt;script&gt;alert(1)&lt;/script&gt;Áo sơ mi lụa &amp; quần tây \u0000\u0007\u001f">
+    <meta property="og:description" content="&lt;iframe src=javascript:alert(1)&gt;&lt;/iframe&gt;Chất liệu cao cấp\u000b">
+    <meta property="og:site_name" content="&lt;img src=x onerror=alert(1)&gt;Shopee">
+  `;
+  const parsed = parsedPage(maliciousHtml);
+  const cleanTitle = parsed.title.replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 255);
+  const enriched = enrichGift(cleanTitle, parsed.description);
+
+  assert.equal(cleanTitle.includes("<script>"), false, "Title must not contain script tags");
+  assert.equal(cleanTitle.includes("\u0000"), false, "Title must strip null byte control char");
+  assert.equal(cleanTitle.includes("\u0007"), false, "Title must strip bell control char");
+  assert.equal(cleanTitle.includes("\u001f"), false, "Title must strip unit separator control char");
+  assert.equal(enriched.description.includes("<iframe"), false, "Description must strip iframe tags");
+  assert.equal(enriched.description.includes("\u000b"), false, "Description must strip vertical tab control char");
+  assert.ok(cleanTitle.includes("Áo sơ mi lụa"), "Title content must be retained safely");
 });

@@ -982,6 +982,7 @@ function GiftDrawer({
             originalUrl: originalUrl.trim() || null,
             tags,
             groups: selectedGroups,
+            updatedAt: initialDraft.updatedAt,
           }),
         });
       } else if (initialItem) {
