@@ -151,12 +151,7 @@ export function GiftCard({
             <Gift className="size-12 opacity-60" strokeWidth={1.5} />
           </div>
 
-          {/* Badge trạng thái góc trên trái */}
-          <span
-            className={`absolute left-3 top-3 rounded-full px-3 py-1 text-sm font-semibold shadow-card ${statusBadgeClass}`}
-          >
-            {statusLabel}
-          </span>
+
         </div>
 
         {/* Thân thẻ */}
