@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { apiError, guard } from "../../../../../features/catalog/admin-api.ts";
+import { convertOne } from "../../../../../features/catalog/accesstrade.ts";
+export async function POST(request:Request) { const denied=await guard(request); if(denied)return denied; try {const body=await request.json(); if(!Array.isArray(body.urls)||body.urls.length<1||body.urls.length>20||body.urls.some((x:unknown)=>typeof x!=="string"))throw new Error("urls phải có 1–20 liên kết."); const items=[];for(const input of body.urls){try{const result=await convertOne(input,body.campaignId);items.push({input,...result});}catch{items.push({input,status:"failed",error:{code:"VALIDATION_ERROR",message:"Không thể chuyển đổi liên kết."}});}}return NextResponse.json({items},{status:items.some(x=>x.status==="failed")?207:200,headers:{"Cache-Control":"no-store"}});}catch(e){return apiError(e);} }

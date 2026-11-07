@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { apiError, guard } from "../../../../../features/catalog/admin-api.ts";
+import { approveDraft } from "../../../../../features/catalog/drafts-repository.ts";
+export async function POST(request:Request){const denied=await guard(request);if(denied)return denied;try{const body=await request.json();if(!Array.isArray(body.draftIds)||body.draftIds.length<1||body.draftIds.length>50||new Set(body.draftIds).size!==body.draftIds.length)throw new Error("draftIds phải có 1–50 ID khác nhau.");const items=[];for(const draftId of body.draftIds){try{items.push(await approveDraft(draftId));}catch{items.push({draftId,status:"failed",error:{code:"VALIDATION_ERROR",message:"Không thể duyệt nháp."}});}}return NextResponse.json({items},{status:items.some(i=>i.status==="failed")?207:200,headers:{"Cache-Control":"no-store"}});}catch(e){return apiError(e);}}
