@@ -94,6 +94,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
   // Drawer & Modals
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [editingGift, setEditingGift] = useState<UserGift | null>(null);
   const [prefilledDrawerItem, setPrefilledDrawerItem] = useState<{
     title?: string;
     source?: string;
@@ -218,6 +219,72 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     } else {
       router.replace("/gifts/board", { scroll: false });
     }
+  }
+
+  // Cập nhật ý tưởng quà đã lưu qua Drawer
+  async function handleUpdateGift(payload: AddGiftPayload): Promise<boolean> {
+    if (!editingGift?.itemId) return false;
+    setError("");
+    setSaving(true);
+    try {
+      const selectedEvent = events.find((e) => e.eventId === payload.selectedEventId);
+
+      const notesObj = {
+        source: payload.source || undefined,
+        price: payload.price || undefined,
+        notes: payload.extraNotes || undefined,
+      };
+      const formattedNotes = JSON.stringify(notesObj);
+
+      const patchItemResponse = await fetch(`/api/gift-items/${editingGift.itemId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          giftName: payload.giftName,
+          directProductUrl: payload.productUrl || null,
+          imageUrl: payload.imageUrl || null,
+          notes: formattedNotes,
+          targetOccasion: selectedEvent?.title || null,
+        }),
+      });
+
+      if (!patchItemResponse.ok) {
+        const data = await patchItemResponse.json().catch(() => ({}));
+        setError(data.message || "Chưa cập nhật được quà.");
+        return false;
+      }
+
+      // Synchronize event linkage via PATCH /api/gifts/${editingGift.giftId} if event changed
+      const currentEventId = editingGift.eventId || "";
+      const nextEventId = payload.selectedEventId || "";
+      if (currentEventId !== nextEventId && editingGift.giftId) {
+        await fetch(`/api/gifts/${editingGift.giftId}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            eventId: nextEventId || null,
+          }),
+        });
+      }
+
+      setNotice("Đã cập nhật ý tưởng quà thành công!");
+      setTimeout(() => setNotice(""), 3500);
+      setEditingGift(null);
+      await loadData();
+      return true;
+    } catch {
+      setError("Lỗi kết nối khi cập nhật quà.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleGiftSubmit(payload: AddGiftPayload): Promise<boolean> {
+    if (editingGift) {
+      return handleUpdateGift(payload);
+    }
+    return handleAddGift(payload);
   }
 
   // Thêm ý tưởng quà mới qua Drawer
@@ -355,28 +422,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     }
   }
 
-  async function editItem(gift: UserGift) {
-    if (!gift.itemId || !gift.isCustom) return;
-    const name = window.prompt("Tên món quà", gift.giftNameSnapshot);
-    if (name === null) return;
-    const url = window.prompt(
-      "Liên kết sản phẩm (để trống nếu không có)",
-      gift.directProductUrl || ""
-    );
-    if (url === null) return;
-    const notes = window.prompt("Ghi chú", gift.notes || "");
-    if (notes === null) return;
-    const response = await fetch(`/api/gift-items/${gift.itemId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ giftName: name, directProductUrl: url || null, notes }),
-    });
-    if (!response.ok) {
-      const data = await response.json();
-      setError(data.message || "Không thể cập nhật quà.");
-      return;
-    }
-    await loadData();
+  function editItem(gift: UserGift) {
+    setEditingGift(gift);
+    setIsDrawerOpen(true);
   }
 
   async function handleSnooze(gift: UserGift) {
@@ -407,6 +455,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     }
 
     try {
+      const notes = JSON.stringify({
+        source: item.provider || item.platform || "Tiệm quà",
+      });
       const response = await fetch("/api/gift-items", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -417,6 +468,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           giftName,
           directProductUrl,
           imageUrl,
+          notes,
         }),
       });
       if (!response.ok) {
@@ -873,8 +925,10 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                         key={gift.giftId}
                         gift={gift}
                         recipientName={getRecipientName(gift.relativeId)}
+                        onStatusChange={changeStatus}
                         onRemove={removeItem}
                         onEdit={editItem}
+                        onViewDetail={(g) => setViewingGift(g)}
                         updating={updatingGiftId === gift.giftId}
                       />
                     ))}
@@ -1316,21 +1370,35 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                 );
               })()}
 
-              {(() => {
-                const viewingProductUrl = viewingGift.directProductUrl || (viewingGift.catalogItemId ? `/go/${viewingGift.catalogItemId}` : null);
-                if (!viewingProductUrl) return null;
-                return (
-                  <a
-                    href={viewingProductUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-semibold py-2.5 text-sm hover:opacity-90 transition shadow-card"
-                  >
-                    <span>Mở liên kết nơi bán sản phẩm</span>
-                    <ExternalLink className="size-4" />
-                  </a>
-                );
-              })()}
+              <div className="mt-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const giftToEdit = viewingGift;
+                    setViewingGift(null);
+                    editItem(giftToEdit);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white text-stone-700 font-semibold py-2.5 text-sm hover:bg-stone-50 transition"
+                >
+                  <Pencil className="size-4" />
+                  <span>Chỉnh sửa</span>
+                </button>
+                {(() => {
+                  const viewingProductUrl = viewingGift.directProductUrl || (viewingGift.catalogItemId ? `/go/${viewingGift.catalogItemId}` : null);
+                  if (!viewingProductUrl) return null;
+                  return (
+                    <a
+                      href={viewingProductUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-semibold py-2.5 text-sm hover:opacity-90 transition shadow-card"
+                    >
+                      <span>Xem nơi bán</span>
+                      <ExternalLink className="size-4" />
+                    </a>
+                  );
+                })()}
+              </div>
             </div>
           </div>
         </div>
@@ -1342,10 +1410,12 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         onClose={() => {
           setIsDrawerOpen(false);
           setPrefilledDrawerItem(null);
+          setEditingGift(null);
         }}
         relatives={relatives}
         events={events}
-        onSubmit={handleAddGift}
+        editingGift={editingGift}
+        onSubmit={handleGiftSubmit}
         initialItem={prefilledDrawerItem}
         initialRelativeId={drawerTargetRelativeId}
         initialEventId={eventId || undefined}

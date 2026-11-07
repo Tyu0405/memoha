@@ -237,7 +237,7 @@ export function KanbanBoard({
                               <Eye className="size-3.5" />
                             </button>
                           )}
-                          {onEdit && gift.isCustom && (
+                          {onEdit && (
                             <button
                               type="button"
                               onClick={() => onEdit(gift)}

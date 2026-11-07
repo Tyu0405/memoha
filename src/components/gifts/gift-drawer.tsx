@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Gift, X, Check, ChevronDown, Image as ImageIcon } from "lucide-react";
 import type { Relative } from "../../features/relationships/types.ts";
 import type { RelativeTag } from "../../features/relationships/tags.ts";
+import type { UserGift } from "../../features/gifts/types.ts";
+import { parseGiftMeta, getRawGiftPrice } from "./gift-card.tsx";
 
 export const PRESET_GIFT_IMAGES = [
   {
@@ -50,6 +52,7 @@ interface GiftDrawerProps {
     participants?: Array<{ relativeId: string }>;
     specialPersons?: Array<{ relativeId: string }>;
   }>;
+  editingGift?: UserGift | null;
   initialRelativeId?: string;
   initialEventId?: string;
   initialItem?: {
@@ -68,6 +71,7 @@ export function GiftDrawer({
   onClose,
   relatives,
   events,
+  editingGift = null,
   initialRelativeId = "",
   initialEventId = "",
   initialItem = null,
@@ -90,15 +94,29 @@ export function GiftDrawer({
   const [recipientTags, setRecipientTags] = useState<RelativeTag[]>([]);
   const [duplicateWarnings, setDuplicateWarnings] = useState<Array<{ nameMatches: Array<{ giftName: string; occasion: string | null; year: number | null }> }>>([]);
 
-  // Initialize form state when opened or initialItem changes
+  // Initialize form state when opened or editingGift/initialItem changes
   useEffect(() => {
     if (isOpen) {
-      if (initialItem) {
+      if (editingGift) {
+        const meta = parseGiftMeta(editingGift.notes);
+        setGiftName(editingGift.giftNameSnapshot || "");
+        setRelativeId(editingGift.relativeId || "");
+        setSource(meta.source && meta.source !== "Tiệm quà" ? meta.source : "");
+        setPrice(meta.rawPrice || "");
+        setSelectedEventId(editingGift.eventId || "");
+        setProductUrl(editingGift.directProductUrl || "");
+        setImageUrl(editingGift.imageUrl || "");
+        setExtraNotes(meta.notes || "");
+      } else if (initialItem) {
         setGiftName(initialItem.title || "");
         setSource(initialItem.source || "");
-        setPrice(initialItem.price || "");
+        setPrice(getRawGiftPrice(initialItem.price));
         setProductUrl(initialItem.url || "");
         setImageUrl(initialItem.imageUrl || "");
+        setExtraNotes("");
+        if (initialRelativeId) setRelativeId(initialRelativeId);
+        else if (!relativeId && relatives.length > 0) setRelativeId(relatives[0].relativeId);
+        if (initialEventId) setSelectedEventId(initialEventId);
       } else {
         setGiftName("");
         setSource("");
@@ -106,14 +124,14 @@ export function GiftDrawer({
         setProductUrl("");
         setImageUrl("");
         setExtraNotes("");
+        if (initialRelativeId) setRelativeId(initialRelativeId);
+        else if (!relativeId && relatives.length > 0) setRelativeId(relatives[0].relativeId);
+        if (initialEventId) setSelectedEventId(initialEventId);
       }
-      if (initialRelativeId) setRelativeId(initialRelativeId);
-      else if (!relativeId && relatives.length > 0) setRelativeId(relatives[0].relativeId);
-      if (initialEventId) setSelectedEventId(initialEventId);
       setFieldErrors({});
       setShowImagePicker(false);
     }
-  }, [isOpen, initialItem, initialRelativeId, initialEventId, relatives]);
+  }, [isOpen, editingGift, initialItem, initialRelativeId, initialEventId, relatives]);
 
   // Load recipient tags when relative changes
   useEffect(() => {
@@ -269,10 +287,12 @@ export function GiftDrawer({
                   </div>
                   <div>
                     <h2 className="text-xl font-serif font-bold uppercase tracking-wide text-foreground">
-                      Thêm ý tưởng mới
+                      {editingGift ? "Chỉnh sửa ý tưởng quà" : "Thêm ý tưởng mới"}
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Một món quà, một chút quan tâm.
+                      {editingGift
+                        ? "Cập nhật thông tin chi tiết món quà đã lưu."
+                        : "Một món quà, một chút quan tâm."}
                     </p>
                   </div>
                 </div>
@@ -318,8 +338,9 @@ export function GiftDrawer({
                   <div className="relative">
                     <select
                       value={relativeId}
+                      disabled={Boolean(editingGift)}
                       onChange={(e) => setRelativeId(e.target.value)}
-                      className="w-full appearance-none rounded-2xl border border-input/80 bg-background px-4 py-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all"
+                      className="w-full appearance-none rounded-2xl border border-input/80 bg-background px-4 py-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all disabled:opacity-75 disabled:cursor-not-allowed"
                     >
                       <option value="">Chọn người nhận...</option>
                       {relatives.map((rel) => (
@@ -350,19 +371,28 @@ export function GiftDrawer({
                   />
                 </div>
 
-                {/* 4. Giá tiền (đ) */}
+                {/* 4. Giá tiền (VND) */}
                 <div>
                   <label className="block text-xs font-semibold text-foreground mb-1.5">
-                    Giá tiền (đ)
+                    Giá tiền (VND)
                   </label>
-                  <input
-                    type="text"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="Chưa đặt ngân sách"
-                    maxLength={100}
-                    className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={price}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, "");
+                        setPrice(digits ? Number(digits).toLocaleString("vi-VN") : "");
+                      }}
+                      placeholder="150.000"
+                      maxLength={30}
+                      className="w-full rounded-2xl border border-input/80 bg-background px-4 py-3 pr-14 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-terracotta/30 transition-all placeholder:text-muted-foreground/60"
+                    />
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                      VND
+                    </span>
+                  </div>
                 </div>
 
                 {/* 5. Sự kiện liên quan */}
@@ -555,7 +585,7 @@ export function GiftDrawer({
                   className="rounded-full bg-terracotta hover:bg-[#ea6a30] text-white px-6 py-2.5 text-sm font-medium flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50"
                 >
                   <Check className="h-4 w-4" />
-                  <span>{saving ? "Đang lưu..." : "Lưu ý tưởng"}</span>
+                  <span>{saving ? "Đang lưu..." : editingGift ? "Lưu thay đổi" : "Lưu ý tưởng"}</span>
                 </button>
               </div>
             </motion.div>

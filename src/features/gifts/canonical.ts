@@ -145,7 +145,6 @@ export async function removeGiftItem(tx: sql.Transaction, userId: string, giftId
     await tx.request().input("u", userId).input("g", giftId).query("UPDATE dbo.GiftItems SET is_archived=1,archived_at=COALESCE(archived_at,SYSUTCDATETIME()) WHERE user_id=@u AND gift_id=@g; UPDATE dbo.GiftDeliveries SET is_archived=1,archived_at=COALESCE(archived_at,SYSUTCDATETIME()) WHERE user_id=@u AND gift_id=@g");
     return "ARCHIVED";
   }
-  if (deliveries.some(d => d.status !== "IDEA")) throw fail("Chỉ xóa cứng ý tưởng chưa từng trao.", 409);
   await tx.request().input("u", userId).input("g", giftId).query("DELETE f FROM dbo.GiftFollowups f JOIN dbo.GiftDeliveries d ON d.user_id=f.user_id AND d.delivery_id=f.delivery_id WHERE d.user_id=@u AND d.gift_id=@g; DELETE l FROM dbo.GiftDeliveryEvents l JOIN dbo.GiftDeliveries d ON d.user_id=l.user_id AND d.delivery_id=l.delivery_id WHERE d.user_id=@u AND d.gift_id=@g; DELETE dbo.GiftDeliveries WHERE user_id=@u AND gift_id=@g; DELETE dbo.GiftItems WHERE user_id=@u AND gift_id=@g");
   return "DELETED";
 }
@@ -216,15 +215,14 @@ export async function findDuplicateGifts(tx: sql.Transaction, userId: string, re
   return { nameMatches, categoryCount };
 }
 
-export async function updateGiftItem(tx: sql.Transaction, userId: string, giftId: string, input: { giftName?: string; directProductUrl?: string | null; targetOccasion?: string | null; notes?: string | null }) {
-  if (!giftUuid.test(giftId) || !input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !["giftName", "directProductUrl", "targetOccasion", "notes"].includes(key))) throw fail("Dữ liệu quà không hợp lệ.");
-  const current = (await tx.request().input("u", userId).input("g", giftId).query("SELECT gift_name_snapshot,direct_product_url,target_occasion,notes,catalog_item_id FROM dbo.GiftItems WITH (UPDLOCK,HOLDLOCK) WHERE user_id=@u AND gift_id=@g AND is_archived=0")).recordset[0];
+export async function updateGiftItem(tx: sql.Transaction, userId: string, giftId: string, input: { giftName?: string; directProductUrl?: string | null; targetOccasion?: string | null; notes?: string | null; imageUrl?: string | null }) {
+  if (!giftUuid.test(giftId) || !input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !["giftName", "directProductUrl", "targetOccasion", "notes", "imageUrl"].includes(key))) throw fail("Dữ liệu quà không hợp lệ.");
+  const current = (await tx.request().input("u", userId).input("g", giftId).query("SELECT gift_name_snapshot,direct_product_url,target_occasion,notes,image_url,catalog_item_id FROM dbo.GiftItems WITH (UPDLOCK,HOLDLOCK) WHERE user_id=@u AND gift_id=@g AND is_archived=0")).recordset[0];
   if (!current) throw fail("Không tìm thấy quà.", 404);
-  if (isSuggestedGift({ catalogItemId: current.catalog_item_id, giftNameSnapshot: current.gift_name_snapshot, directProductUrl: current.direct_product_url, notes: current.notes })) throw fail("Không thể sửa quà từ gợi ý hệ thống.", 409);
-  const value = { giftName: input.giftName ?? current.gift_name_snapshot, directProductUrl: "directProductUrl" in input ? input.directProductUrl : current.direct_product_url, targetOccasion: "targetOccasion" in input ? input.targetOccasion : current.target_occasion, notes: "notes" in input ? input.notes : current.notes, relativeIds: [giftId] };
+  const value = { giftName: input.giftName ?? current.gift_name_snapshot, directProductUrl: "directProductUrl" in input ? input.directProductUrl : current.direct_product_url, targetOccasion: "targetOccasion" in input ? input.targetOccasion : current.target_occasion, notes: "notes" in input ? input.notes : current.notes, imageUrl: "imageUrl" in input ? input.imageUrl : current.image_url, relativeIds: [giftId] };
   const { name, url } = validateGiftItem(value);
-  await tx.request().input("u", userId).input("g", giftId).input("n", name || url).input("url", url || null).input("o", value.targetOccasion?.trim() || null).input("notes", value.notes?.trim() || null)
-    .query("UPDATE dbo.GiftItems SET gift_name_snapshot=@n,direct_product_url=@url,target_occasion=@o,notes=@notes,updated_at=SYSUTCDATETIME() WHERE user_id=@u AND gift_id=@g");
+  await tx.request().input("u", userId).input("g", giftId).input("n", name || url).input("url", url || null).input("o", value.targetOccasion?.trim() || null).input("notes", value.notes?.trim() || null).input("img", value.imageUrl?.trim() || null)
+    .query("UPDATE dbo.GiftItems SET gift_name_snapshot=@n,direct_product_url=@url,target_occasion=@o,notes=@notes,image_url=@img,updated_at=SYSUTCDATETIME() WHERE user_id=@u AND gift_id=@g");
   return { giftId };
 }
 

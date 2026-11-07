@@ -20,19 +20,48 @@ import type { UserGift, GiftStatus } from "../../features/gifts/types.ts";
 export interface ParsedMeta {
   source: string;
   price: string;
+  rawPrice: string;
   notes: string;
+}
+
+export function formatGiftPrice(rawPrice?: string | null): string {
+  if (!rawPrice || !rawPrice.trim()) return "Chưa đặt ngân sách";
+  const trimmed = rawPrice.trim();
+  if (trimmed === "Chưa đặt ngân sách" || trimmed === "Chưa đặt giá") return "Chưa đặt ngân sách";
+
+  const stripped = trimmed.replace(/\s+/g, "").replace(/[.,]/g, "").replace(/(?:vnd|vnđ|đ|₫)$/i, "");
+  if (/^\d+$/.test(stripped)) {
+    const num = Number(stripped);
+    if (!isNaN(num) && num > 0) {
+      return num.toLocaleString("vi-VN") + " VND";
+    }
+  }
+  return trimmed.endsWith("VND") || trimmed.endsWith("đ") || trimmed.endsWith("₫") ? trimmed : `${trimmed} VND`;
+}
+
+export function getRawGiftPrice(rawPrice?: string | null): string {
+  if (!rawPrice || !rawPrice.trim()) return "";
+  const trimmed = rawPrice.trim();
+  if (trimmed === "Chưa đặt ngân sách" || trimmed === "Chưa đặt giá") return "";
+  const stripped = trimmed.replace(/\s+/g, "").replace(/[.,]/g, "").replace(/(?:vnd|vnđ|đ|₫)$/i, "");
+  if (/^\d+$/.test(stripped)) {
+    return Number(stripped).toLocaleString("vi-VN");
+  }
+  return trimmed;
 }
 
 export function parseGiftMeta(rawNotes?: string | null): ParsedMeta {
   if (!rawNotes) {
-    return { source: "Tiệm quà", price: "Chưa đặt ngân sách", notes: "" };
+    return { source: "Tiệm quà", price: "Chưa đặt ngân sách", rawPrice: "", notes: "" };
   }
   try {
     if (rawNotes.startsWith("{") && rawNotes.endsWith("}")) {
       const parsed = JSON.parse(rawNotes);
+      const rawPrice = parsed.price ? String(parsed.price).trim() : "";
       return {
         source: parsed.source || "Tiệm quà",
-        price: parsed.price || "Chưa đặt ngân sách",
+        price: formatGiftPrice(rawPrice),
+        rawPrice: getRawGiftPrice(rawPrice),
         notes: parsed.notes || "",
       };
     }
@@ -41,7 +70,8 @@ export function parseGiftMeta(rawNotes?: string | null): ParsedMeta {
   }
   return {
     source: "Tiệm quà",
-    price: "Chưa đặt ngân sách",
+    price: formatGiftPrice(rawNotes),
+    rawPrice: getRawGiftPrice(rawNotes),
     notes: rawNotes,
   };
 }
@@ -59,6 +89,7 @@ interface GiftCardProps {
 export function GiftCard({
   gift,
   recipientName,
+  onStatusChange,
   onRemove,
   onEdit,
   onViewDetail,
@@ -172,26 +203,40 @@ export function GiftCard({
                 </span>
               )}
 
-              {/* Action buttons */}
-              <div className="flex gap-1 items-center">
+              {/* Action buttons + Status dropdown */}
+              <div className="flex gap-1.5 items-center">
+                {onStatusChange && (
+                  <select
+                    value={gift.status}
+                    disabled={updating}
+                    onChange={(e) => onStatusChange(gift, e.target.value as GiftStatus)}
+                    aria-label="Đổi trạng thái quà"
+                    className="rounded-xl border border-input/80 bg-background px-2 py-1 text-xs font-semibold text-foreground hover:border-border focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50"
+                  >
+                    <option value="IDEA">Ý tưởng</option>
+                    <option value="READY">Đang chuẩn bị</option>
+                    <option value="GIVEN">Đã tặng</option>
+                  </select>
+                )}
+
                 <button
                   type="button"
                   aria-label="Xem chi tiết"
                   title="Xem chi tiết sản phẩm"
                   onClick={handleOpenDetail}
-                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 >
                   <Eye className="size-4" />
                 </button>
 
-                {gift.isCustom && onEdit && (
+                {onEdit && (
                   <button
                     type="button"
                     aria-label="Sửa"
                     title="Sửa ý tưởng quà"
                     onClick={() => onEdit(gift)}
                     disabled={updating}
-                    className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                   >
                     <Pencil className="size-4" />
                   </button>
@@ -203,7 +248,7 @@ export function GiftCard({
                   title="Xoá ý tưởng quà"
                   onClick={() => onRemove(gift)}
                   disabled={updating}
-                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive transition-colors"
+                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive transition-colors"
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -377,7 +422,7 @@ export function GiftCard({
               )}
 
               <div className="flex items-center gap-2">
-                {gift.isCustom && onEdit && (
+                {onEdit && (
                   <button
                     type="button"
                     onClick={() => {
