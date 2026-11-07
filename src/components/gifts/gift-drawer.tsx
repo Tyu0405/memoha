@@ -44,7 +44,12 @@ interface GiftDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   relatives: Relative[];
-  events: Array<{ eventId: string; title: string; participants?: Array<{ relativeId: string }> }>;
+  events: Array<{
+    eventId: string;
+    title: string;
+    participants?: Array<{ relativeId: string }>;
+    specialPersons?: Array<{ relativeId: string }>;
+  }>;
   initialRelativeId?: string;
   initialEventId?: string;
   initialItem?: {
@@ -155,9 +160,13 @@ export function GiftDrawer({
   }, [isOpen, relativeId, giftName]);
 
   const activeRelative = relatives.find(r => r.relativeId === relativeId);
-  const filteredEvents = events.filter(
-    ev => !relativeId || ev.participants?.some(p => p.relativeId === relativeId) || !ev.participants?.length
-  );
+  const filteredEvents = events.filter((ev) => {
+    if (!relativeId) return true;
+    const relLower = relativeId.toLowerCase();
+    const allParticipants = [...(ev.participants || []), ...(ev.specialPersons || [])];
+    if (allParticipants.length === 0) return true;
+    return allParticipants.some((p) => p.relativeId.toLowerCase() === relLower);
+  });
 
   const preferenceSummary =
     recipientTags.length > 0

@@ -76,6 +76,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
       date: EventDate;
       eventType?: string;
       participants?: Array<{ relativeId: string }>;
+      specialPersons?: Array<{ relativeId: string }>;
     }>
   >([]);
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -125,7 +126,6 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
       const [giftRes, relRes, evRes, catRes] = await Promise.all([
         fetch(
           `/api/gifts?${new URLSearchParams({
-            ...(eventId ? { eventId } : {}),
             ...(includeArchived ? { includeArchived: "true" } : {}),
           })}`
         ),
@@ -394,12 +394,25 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     const directProductUrl = item.catalogItemId ? `/go/${item.catalogItemId}` : (item.affiliateUrl || null);
     const imageUrl = item.imageUrl || null;
 
+    let eventIds: string[] | undefined = undefined;
+    if (eventId) {
+      const matchedEvent = events.find((ev) => ev.eventId.toLowerCase() === eventId.toLowerCase());
+      if (matchedEvent) {
+        const allParticipants = [...(matchedEvent.participants || []), ...(matchedEvent.specialPersons || [])];
+        const relLower = relativeId.toLowerCase();
+        if (allParticipants.length === 0 || allParticipants.some((p) => p.relativeId.toLowerCase() === relLower)) {
+          eventIds = [eventId];
+        }
+      }
+    }
+
     try {
       const response = await fetch("/api/gift-items", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           relativeIds: [relativeId],
+          eventIds,
           catalogItemId: item.catalogItemId || null,
           giftName,
           directProductUrl,
@@ -1335,6 +1348,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         onSubmit={handleAddGift}
         initialItem={prefilledDrawerItem}
         initialRelativeId={drawerTargetRelativeId}
+        initialEventId={eventId || undefined}
         saving={saving}
       />
 
