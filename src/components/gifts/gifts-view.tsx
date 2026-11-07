@@ -23,6 +23,7 @@ import {
   Heart,
   Smile,
   HelpCircle,
+  ChevronDown,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import type { UserGift, GiftStatus } from "../../features/gifts/types.ts";
@@ -95,6 +96,13 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
   // Drawer & Modals
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editingGift, setEditingGift] = useState<UserGift | null>(null);
+
+  // Modal chọn quà phù hợp (NHA-45)
+  const [isChooseGiftModalOpen, setIsChooseGiftModalOpen] = useState(false);
+  const [modalRecipientId, setModalRecipientId] = useState("");
+  const [modalEventId, setModalEventId] = useState("");
+  const [modalRecs, setModalRecs] = useState<CatalogItem[]>([]);
+  const [modalRecsLoading, setModalRecsLoading] = useState(false);
   const [prefilledDrawerItem, setPrefilledDrawerItem] = useState<{
     title?: string;
     source?: string;
@@ -202,6 +210,52 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
       active = false;
     };
   }, [selectedRecipientId, catalogItems]);
+
+  useEffect(() => {
+    if (!isChooseGiftModalOpen || !modalRecipientId) {
+      setModalRecs(catalogItems);
+      return;
+    }
+    let active = true;
+    async function loadModalRecs() {
+      setModalRecsLoading(true);
+      try {
+        const res = await fetch(`/api/gift-recommendations?relativeId=${encodeURIComponent(modalRecipientId)}`);
+        if (!active) return;
+        if (res.ok) {
+          const data = await res.json();
+          const recs: CatalogItem[] = data.items || [];
+          const matchedIds = new Set(recs.map((r) => r.catalogItemId));
+          const fillers = catalogItems.filter((c) => !matchedIds.has(c.catalogItemId));
+          setModalRecs([...recs, ...fillers]);
+        } else {
+          setModalRecs(catalogItems);
+        }
+      } catch {
+        if (active) setModalRecs(catalogItems);
+      } finally {
+        if (active) setModalRecsLoading(false);
+      }
+    }
+    void loadModalRecs();
+    return () => {
+      active = false;
+    };
+  }, [isChooseGiftModalOpen, modalRecipientId, catalogItems]);
+
+  const modalFilteredEvents = useMemo(() => {
+    if (!modalRecipientId) return events;
+    const relLower = modalRecipientId.toLowerCase();
+    return events.filter((ev) => {
+      const allParticipants = [...(ev.participants || []), ...(ev.specialPersons || [])];
+      if (allParticipants.length === 0) return true;
+      return allParticipants.some((p) => p.relativeId.toLowerCase() === relLower);
+    });
+  }, [events, modalRecipientId]);
+
+  const modalRecipientName = useMemo(() => {
+    return relatives.find((r) => r.relativeId === modalRecipientId)?.fullName || "Người thương";
+  }, [relatives, modalRecipientId]);
 
   function triggerConfetti() {
     confetti({
@@ -434,43 +488,78 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     setTimeout(() => setNotice(""), 3000);
   }
 
-  async function saveDiscoveryItem(item: CatalogItem) {
-    const relativeId = selectedRecipientId || relatives[0]?.relativeId;
-    if (!relativeId) {
+  async function saveDiscoveryItem(item: CatalogItem, options?: { relativeId?: string; eventId?: string }) {
+    const targetRelativeId = options?.relativeId || selectedRecipientId || relatives[0]?.relativeId;
+    if (!targetRelativeId) {
       setError("Vui lòng thêm người thân trước khi lưu ý tưởng quà.");
       return;
     }
-    const giftName = item.title;
-    const directProductUrl = item.catalogItemId ? `/go/${item.catalogItemId}` : (item.affiliateUrl || null);
-    const imageUrl = item.imageUrl || null;
+    const targetEventId = options?.eventId !== undefined ? options.eventId : (eventId || undefined);
+    const matchedEvent = targetEventId ? events.find((ev) => ev.eventId.toLowerCase() === targetEventId.toLowerCase()) : undefined;
+    const targetOccasion = matchedEvent?.title || null;
 
-    let eventIds: string[] | undefined = undefined;
-    if (eventId) {
-      const matchedEvent = events.find((ev) => ev.eventId.toLowerCase() === eventId.toLowerCase());
-      if (matchedEvent) {
-        const allParticipants = [...(matchedEvent.participants || []), ...(matchedEvent.specialPersons || [])];
-        const relLower = relativeId.toLowerCase();
-        if (allParticipants.length === 0 || allParticipants.some((p) => p.relativeId.toLowerCase() === relLower)) {
-          eventIds = [eventId];
+    // Kiểm tra món quà đã có trong danh sách ý tưởng chưa
+    const existingGift = items.find(
+      (g) =>
+        (item.catalogItemId && g.catalogItemId === item.catalogItemId) ||
+        g.giftNameSnapshot.trim().toLowerCase() === item.title.trim().toLowerCase()
+    );
+
+    if (existingGift) {
+      // Nếu đã có nhưng chưa gắn eventId mục tiêu, đồng bộ liên kết event
+      if (targetEventId && existingGift.eventId !== targetEventId) {
+        try {
+          if (existingGift.giftId) {
+            await fetch(`/api/gifts/${existingGift.giftId}`, {
+              method: "PATCH",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ eventId: targetEventId }),
+            });
+          }
+          if (existingGift.itemId) {
+            await fetch(`/api/gift-items/${existingGift.itemId}`, {
+              method: "PATCH",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                targetOccasion,
+                eventIds: [targetEventId],
+              }),
+            });
+          }
+          setNotice(`Đã gắn “${item.title}” vào dịp ${matchedEvent?.title || "này"}.`);
+          setTimeout(() => setNotice(""), 3500);
+          await loadData();
+          return;
+        } catch (err: any) {
+          setError(err?.message || "Không thể cập nhật liên kết quà.");
+          setTimeout(() => setError(""), 3500);
+          return;
         }
+      } else {
+        setNotice(`Món quà “${item.title}” đã có trong danh sách ý tưởng.`);
+        setTimeout(() => setNotice(""), 3000);
+        return;
       }
     }
 
+    const giftName = item.title;
+    const directProductUrl = item.catalogItemId ? `/go/${item.catalogItemId}` : (item.affiliateUrl || null);
+    const imageUrl = item.imageUrl || null;
+    const source = item.platform && item.provider ? `${item.platform} · ${item.provider}` : (item.provider || item.platform || "Tiệm quà");
+    const notes = JSON.stringify({ source });
+
     try {
-      const source = item.platform && item.provider ? `${item.platform} · ${item.provider}` : (item.provider || item.platform || "Tiệm quà");
-      const notes = JSON.stringify({
-        source,
-      });
       const response = await fetch("/api/gift-items", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          relativeIds: [relativeId],
-          eventIds,
+          relativeIds: [targetRelativeId],
+          eventIds: targetEventId ? [targetEventId] : [],
           catalogItemId: item.catalogItemId || null,
           giftName,
           directProductUrl,
           imageUrl,
+          targetOccasion,
           notes,
         }),
       });
@@ -478,7 +567,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.message || "Không thể lưu ý tưởng quà.");
       }
-      setNotice(`Đã thêm “${giftName}” vào danh sách ý tưởng.`);
+      setNotice(`Đã thêm “${giftName}” vào danh sách ý tưởng${targetOccasion ? ` cho dịp ${targetOccasion}` : ""}.`);
       setTimeout(() => setNotice(""), 3500);
       await loadData();
     } catch (err: any) {
@@ -537,6 +626,34 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     }
     return nearest;
   }, [events, items]);
+
+  const bannerRecipientId = useMemo(() => {
+    if (upcomingEventData.eventId) {
+      const ev = events.find((e) => e.eventId === upcomingEventData.eventId);
+      if (ev) {
+        const p = [...(ev.specialPersons || []), ...(ev.participants || [])];
+        if (p.length > 0) return p[0].relativeId;
+      }
+    }
+    return selectedRecipientId || relatives[0]?.relativeId || "";
+  }, [upcomingEventData.eventId, events, selectedRecipientId, relatives]);
+
+  const bannerTop3Gifts = useMemo(() => {
+    if (recipientRecommendations.length > 0) {
+      return recipientRecommendations.slice(0, 3);
+    }
+    return catalogItems.slice(0, 3);
+  }, [recipientRecommendations, catalogItems]);
+
+  function handleOpenChooseGiftModal() {
+    let defaultRelId = bannerRecipientId || selectedRecipientId;
+    if (!defaultRelId && relatives.length > 0) {
+      defaultRelId = relatives[0].relativeId;
+    }
+    setModalRecipientId(defaultRelId);
+    setModalEventId(upcomingEventData.eventId || "");
+    setIsChooseGiftModalOpen(true);
+  }
 
   // Lọc danh sách quà cho Tab 1
   const filteredGifts = useMemo(() => {
@@ -681,10 +798,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    const el = document.getElementById("gift-suggestions");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }}
+                  onClick={handleOpenChooseGiftModal}
                   className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 transition cursor-pointer"
                 >
                   <Gift className="size-4" />
@@ -693,89 +807,98 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               </div>
             </div>
 
-            {/* 3 gợi ý nhanh từ Admin Catalog */}
-            {catalogItems.length === 0 ? (
-              <div className="flex items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white/50 p-6 text-center text-xs text-muted-foreground">
-                Chưa có sản phẩm gợi ý nào trong danh mục.
+            {/* Top 3 món quà phù hợp */}
+            <div className="flex flex-col justify-center">
+              <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                <Sparkles className="size-3.5" />
+                <span>Top 3 món quà phù hợp</span>
               </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-3">
-                {catalogItems.slice(0, 3).map((item) => {
-                  const isSaved = items.some((g) => (item.catalogItemId && g.catalogItemId === item.catalogItemId) || g.giftNameSnapshot === item.title);
-                  return (
-                    <div
-                      key={item.catalogItemId}
-                      className="flex flex-col justify-between rounded-2xl bg-card p-3 shadow-card hover:shadow-lift transition group"
-                    >
-                      <a
-                        href={`/go/${item.catalogItemId}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex gap-3 cursor-pointer"
-                        title="Xem nơi bán sản phẩm"
+              {bannerTop3Gifts.length === 0 ? (
+                <div className="flex items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white/50 p-6 text-center text-xs text-muted-foreground">
+                  Chưa có sản phẩm gợi ý nào trong danh mục.
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {bannerTop3Gifts.map((item) => {
+                    const isSaved = items.some((g) => (item.catalogItemId && g.catalogItemId === item.catalogItemId) || g.giftNameSnapshot === item.title);
+                    return (
+                      <div
+                        key={item.catalogItemId}
+                        className="flex flex-col justify-between rounded-2xl bg-card p-3 shadow-card hover:shadow-lift transition group"
                       >
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            loading="lazy"
-                            className="size-16 shrink-0 rounded-xl object-cover"
-                          />
-                        ) : (
-                          <div className="size-16 shrink-0 rounded-xl bg-orange-50 text-terracotta flex items-center justify-center">
-                            <Gift className="size-6 stroke-[1.5]" />
-                          </div>
-                        )}
-                        <div className="min-w-0 flex flex-col justify-center">
-                          <div className="text-[14px] font-semibold leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
-                            {item.title}
-                          </div>
-                          <div className="mt-0.5 text-xs text-muted-foreground truncate">
-                            {item.platform}{item.provider ? ` · ${item.provider}` : ""}
-                          </div>
-                        </div>
-                      </a>
-                      <div className="mt-2.5 pt-2 border-t border-border/40 flex items-center justify-between">
                         <a
                           href={`/go/${item.catalogItemId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[11px] font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1"
+                          className="flex gap-3 cursor-pointer"
+                          title="Xem nơi bán sản phẩm"
                         >
-                          <span>Xem nơi bán</span>
-                          <ExternalLink className="size-3" />
-                        </a>
-                        <button
-                          type="button"
-                          disabled={isSaved}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void saveDiscoveryItem(item);
-                          }}
-                          className={`text-xs font-semibold inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                            isSaved
-                              ? "bg-muted text-muted-foreground cursor-not-allowed"
-                              : "text-primary hover:bg-primary/10"
-                          }`}
-                        >
-                          {isSaved ? (
-                            <>
-                              <Check className="size-3" />
-                              <span>Đã lưu</span>
-                            </>
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.title}
+                              loading="lazy"
+                              className="size-16 shrink-0 rounded-xl object-cover"
+                            />
                           ) : (
-                            <>
-                              <Plus className="size-3" />
-                              <span>Lưu ý tưởng</span>
-                            </>
+                            <div className="size-16 shrink-0 rounded-xl bg-orange-50 text-terracotta flex items-center justify-center">
+                              <Gift className="size-6 stroke-[1.5]" />
+                            </div>
                           )}
-                        </button>
+                          <div className="min-w-0 flex flex-col justify-center">
+                            <div className="text-[14px] font-semibold leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
+                              {item.title}
+                            </div>
+                            <div className="mt-0.5 text-xs text-muted-foreground truncate">
+                              {item.platform}{item.provider ? ` · ${item.provider}` : ""}
+                            </div>
+                          </div>
+                        </a>
+                        <div className="mt-2.5 pt-2 border-t border-border/40 flex items-center justify-between">
+                          <a
+                            href={`/go/${item.catalogItemId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1"
+                          >
+                            <span>Xem nơi bán</span>
+                            <ExternalLink className="size-3" />
+                          </a>
+                          <button
+                            type="button"
+                            disabled={isSaved}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void saveDiscoveryItem(item, {
+                                relativeId: bannerRecipientId,
+                                eventId: upcomingEventData.eventId || undefined,
+                              });
+                            }}
+                            className={`text-xs font-semibold inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                              isSaved
+                                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                                : "text-primary hover:bg-primary/10"
+                            }`}
+                          >
+                            {isSaved ? (
+                              <>
+                                <Check className="size-3" />
+                                <span>Đã lưu</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="size-3" />
+                                <span>Lưu ý tưởng</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </section>
 
           {/* SECTION 2: DANH SÁCH Ý TƯỞNG */}
@@ -1424,6 +1547,202 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         initialEventId={eventId || undefined}
         saving={saving}
       />
+
+      {/* MODAL CHỌN QUÀ PHÙ HỢP (NHA-45) */}
+      {isChooseGiftModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={() => setIsChooseGiftModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl bg-white p-6 shadow-2xl border border-stone-200 animate-in zoom-in-95 duration-200 relative overflow-hidden"
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between pb-4 border-b border-border/60 shrink-0">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold uppercase tracking-wide text-foreground">
+                  CHỌN QUÀ PHÙ HỢP CHO {modalRecipientName.toUpperCase()}
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Dựa trên sở thích và sự kiện quan trọng sắp tới.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsChooseGiftModalOpen(false)}
+                className="size-8 rounded-full bg-stone-100 text-stone-500 hover:text-stone-800 hover:bg-stone-200 grid place-items-center transition-colors cursor-pointer"
+                title="Đóng"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {/* Quick selectors: Người nhận & Dịp lễ */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-b border-border/40 shrink-0 bg-stone-50/50 -mx-6 px-6">
+              <div>
+                <label className="block text-xs font-bold text-foreground mb-1">
+                  Người nhận <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <select
+                    value={modalRecipientId}
+                    onChange={(e) => setModalRecipientId(e.target.value)}
+                    className="w-full appearance-none rounded-xl border border-input bg-white px-3.5 py-2.5 pr-8 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all cursor-pointer"
+                  >
+                    {relatives.map((rel) => (
+                      <option key={rel.relativeId} value={rel.relativeId}>
+                        {rel.fullName} {rel.nickname ? `(${rel.nickname})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-foreground mb-1">
+                  Sự kiện / Dịp lễ gắn kèm
+                </label>
+                <div className="relative">
+                  <select
+                    value={modalEventId}
+                    onChange={(e) => setModalEventId(e.target.value)}
+                    className="w-full appearance-none rounded-xl border border-input bg-white px-3.5 py-2.5 pr-8 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all cursor-pointer"
+                  >
+                    <option value="">Không gắn sự kiện</option>
+                    {modalFilteredEvents.map((ev) => (
+                      <option key={ev.eventId} value={ev.eventId}>
+                        {ev.title}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                </div>
+              </div>
+            </div>
+
+            {/* Danh sách quà phù hợp */}
+            <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1">
+              {modalRecsLoading ? (
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                  Đang tải danh sách quà phù hợp…
+                </div>
+              ) : modalRecs.length === 0 ? (
+                <div className="py-12 text-center text-xs text-muted-foreground border border-dashed rounded-2xl">
+                  Chưa có sản phẩm gợi ý nào trong danh mục.
+                </div>
+              ) : (
+                modalRecs.map((item) => {
+                  const existingForThis = items.find(
+                    (g) =>
+                      (item.catalogItemId && g.catalogItemId === item.catalogItemId) ||
+                      g.giftNameSnapshot.trim().toLowerCase() === item.title.trim().toLowerCase()
+                  );
+                  const isLinkedToCurrentEvent = Boolean(
+                    existingForThis &&
+                    modalEventId &&
+                    existingForThis.eventId === modalEventId
+                  );
+
+                  return (
+                    <div
+                      key={item.catalogItemId}
+                      className="p-3.5 rounded-2xl border border-border/80 bg-white hover:border-primary/50 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="size-16 rounded-xl object-cover shrink-0 bg-stone-100"
+                          />
+                        ) : (
+                          <div className="size-16 shrink-0 rounded-xl bg-orange-50 text-terracotta flex items-center justify-center">
+                            <Gift className="size-6 stroke-[1.5]" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h4 className="font-semibold text-sm text-foreground line-clamp-1">
+                            {item.title}
+                          </h4>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {item.platform}{item.provider ? ` · ${item.provider}` : ""}
+                          </p>
+                          {item.reason && (
+                            <p className="text-[11px] text-[#c2410c] mt-0.5 font-medium line-clamp-1">
+                              💡 {item.reason}
+                            </p>
+                          )}
+                          <a
+                            href={`/go/${item.catalogItemId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] font-medium text-stone-500 hover:text-primary inline-flex items-center gap-1 mt-1"
+                          >
+                            <span>Xem nơi bán</span>
+                            <ExternalLink className="size-3" />
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 self-end sm:self-center">
+                        <button
+                          type="button"
+                          disabled={isLinkedToCurrentEvent}
+                          onClick={() => {
+                            void saveDiscoveryItem(item, {
+                              relativeId: modalRecipientId,
+                              eventId: modalEventId || undefined,
+                            });
+                          }}
+                          className={`text-xs font-semibold inline-flex items-center gap-1.5 px-4 py-2 rounded-xl transition cursor-pointer ${
+                            isLinkedToCurrentEvent
+                              ? "bg-stone-100 text-stone-500 cursor-not-allowed"
+                              : existingForThis
+                              ? "bg-amber-100 text-amber-900 hover:bg-amber-200"
+                              : "bg-primary text-primary-foreground hover:opacity-90 shadow-xs"
+                          }`}
+                        >
+                          {isLinkedToCurrentEvent ? (
+                            <>
+                              <Check className="size-3.5" />
+                              <span>✓ Đã chọn vào dịp này</span>
+                            </>
+                          ) : existingForThis ? (
+                            <>
+                              <Plus className="size-3.5" />
+                              <span>Gắn vào dịp này</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="size-3.5" />
+                              <span>+ Chọn món quà này</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="pt-3 border-t border-border/60 flex items-center justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsChooseGiftModalOpen(false)}
+                className="rounded-full border border-border/80 px-5 py-2 text-xs font-semibold text-foreground hover:bg-stone-100 transition-colors"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL XÁC NHẬN ĐÃ TRAO QUÀ */}
       {giftedItem && (

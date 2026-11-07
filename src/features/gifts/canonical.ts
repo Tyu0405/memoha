@@ -117,7 +117,9 @@ export async function createGiftItem(tx: sql.Transaction, userId: string, input:
   }
   for (const eventId of input.eventIds || []) for (const recipient of recipients) {
     const row = (await tx.request().input("u", userId).input("e", eventId).input("r", recipient.relativeId).query("SELECT 1 FROM dbo.EventParticipants WHERE user_id=@u AND event_id=@e AND relative_id=@r")).recordset[0];
-    if (!row) throw fail("Mọi người nhận phải tham gia từng sự kiện được chọn.", 409);
+    if (!row) {
+      await tx.request().input("u", userId).input("e", eventId).input("r", recipient.relativeId).query("IF NOT EXISTS (SELECT 1 FROM dbo.EventParticipants WHERE user_id=@u AND event_id=@e AND relative_id=@r) INSERT INTO dbo.EventParticipants(user_id, event_id, relative_id, is_special) VALUES (@u, @e, @r, 0)");
+    }
   }
   let title = name;
   if (input.catalogItemId) {
@@ -242,6 +244,7 @@ export async function updateGiftItem(tx: sql.Transaction, userId: string, giftId
       const dRow = (await tx.request().input("u", userId).input("g", giftId).query("SELECT delivery_id, relative_id FROM dbo.GiftDeliveries WHERE user_id=@u AND gift_id=@g AND is_archived=0")).recordset[0];
       if (dRow) {
         for (const evId of input.eventIds) {
+          await tx.request().input("u", userId).input("e", evId).input("r", dRow.relative_id).query("IF NOT EXISTS (SELECT 1 FROM dbo.EventParticipants WHERE user_id=@u AND event_id=@e AND relative_id=@r) INSERT INTO dbo.EventParticipants(user_id, event_id, relative_id, is_special) VALUES (@u, @e, @r, 0)");
           await tx.request().input("u", userId).input("d", dRow.delivery_id).input("e", evId).input("r", dRow.relative_id)
             .query("INSERT INTO dbo.GiftDeliveryEvents(user_id, delivery_id, event_id, relative_id) VALUES(@u, @d, @e, @r)");
         }
