@@ -22,6 +22,7 @@ export const exportTables = [
   "journeyStopMedia",
   "relativeWishlistLinks",
   "reminderStageLogs",
+  "userPlaces",
 ] as const;
 
 export type ExportTable = (typeof exportTables)[number];

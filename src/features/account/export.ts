@@ -31,6 +31,7 @@ const queries: Partial<Record<ExportTable, string>> = {
   journeyStopMedia: "SELECT TOP (10001) media_id,stop_id,media_kind,mime_type,file_name,thumbnail_file_name,size_bytes,duration_seconds,caption,sort_order,state,staged_expires_at,created_at,updated_at FROM dbo.JourneyStopMedia WHERE user_id=@userId ORDER BY created_at,media_id",
   relativeWishlistLinks: "SELECT TOP (10001) wishlist_id,relative_id,sender_display_name,recipient_display_name,occasion_label,candidate_item_ids_json,selected_item_ids_json,guest_note,status,expires_at,responded_at,guest_consent_at,guest_consent_policy_version,created_at,updated_at FROM dbo.RelativeWishlistLinks WHERE user_id=@userId ORDER BY created_at,wishlist_id",
   reminderStageLogs: "SELECT TOP (10001) stage_log_id,relative_id,event_id,occasion_key,cycle_year,stage_code,delivery_state,payload_snapshot_json,created_at,updated_at FROM dbo.ReminderStageLogs WHERE user_id=@userId ORDER BY created_at,stage_log_id",
+  userPlaces: "SELECT TOP (10001) user_place_id,title,category,city,district,address,price_band,avg_price_vnd,favorite_dishes,vibe_tags,taboo_tags,private_notes,public_story_markdown,author_alias,image_url,map_url,share_status,published_catalog_place_id,third_party_consent_attested,review_reason,reviewed_at,created_at,updated_at FROM dbo.UserPlaces WHERE user_id=@userId ORDER BY created_at,user_place_id",
 };
 
 export async function exportProfile(pool: sql.ConnectionPool, userId: string): Promise<ExportProfile | null> {
