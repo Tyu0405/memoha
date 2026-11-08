@@ -55,6 +55,11 @@ export interface UserPlace {
 
 export interface SubmissionDTO {
   userPlaceId: string;
+  moderationStatus?: string;
+  submittedAt?: string;
+  rowVersionHex?: string;
+  shareStoryTitle?: string;
+  shareReviewMarkdown?: string;
   title: string;
   category: PlaceCategory;
   city: string;

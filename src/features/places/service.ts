@@ -644,6 +644,11 @@ export async function adminListSubmissions(
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
     version: formatRowVersion(r.row_version),
+    moderationStatus: "PENDING_REVIEW",
+    submittedAt: new Date(r.created_at).toISOString(),
+    rowVersionHex: formatRowVersion(r.row_version),
+    shareStoryTitle: r.author_alias ? `${r.title} (bởi ${r.author_alias})` : r.title,
+    shareReviewMarkdown: r.public_story_markdown,
   }));
 
   let nextCursor: string | null = null;
