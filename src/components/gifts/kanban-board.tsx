@@ -1,5 +1,7 @@
 "use client";
 
+import { useTour } from "../onboarding-tour/index.ts";
+
 import { useState } from "react";
 import { Gift, Calendar, User, Eye, Pencil, Trash2, GripVertical } from "lucide-react";
 import type { UserGift, GiftStatus } from "../../features/gifts/types.ts";
@@ -29,6 +31,7 @@ export function KanbanBoard({
   updatingId,
 }: KanbanBoardProps) {
   const [draggedGiftId, setDraggedGiftId] = useState<string | null>(null);
+  const { active: isTourActive } = useTour();
   const [dropTargetCol, setDropTargetCol] = useState<string | null>(null);
 
   const ideas = items.filter((i) => i.status === "IDEA");
@@ -120,10 +123,32 @@ export function KanbanBoard({
           {/* Danh sách thẻ */}
           <div className="space-y-4 pt-3 flex-1">
             {col.items.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-stone-200/80 p-8 text-center text-xs text-stone-400 bg-white/40 flex flex-col items-center justify-center gap-2">
-                <GripVertical className="size-4 text-stone-300" />
-                <span>Kéo thả món quà vào đây</span>
-              </div>
+              isTourActive && col.id === "IDEA" ? (
+                <article className="group flex flex-col rounded-2xl border-2 border-dashed border-primary/50 bg-orange-50/50 p-4 shadow-xs select-none">
+                  <div className="flex items-center justify-between pb-2 border-b border-orange-200/60">
+                    <span className="text-[11px] font-bold text-terracotta bg-orange-100 px-2 py-0.5 rounded-full">
+                      ✨ Thẻ minh họa mẫu
+                    </span>
+                    <span className="text-[10px] text-stone-500">Không lưu vào DB</span>
+                  </div>
+                  <h4 className="mt-2 font-semibold text-sm text-stone-900">
+                    Khăn lụa tơ tằm Vạn Phúc
+                  </h4>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Người nhận: Mẹ Mai · Sinh nhật
+                  </p>
+                  <div className="mt-3 flex items-center justify-between text-xs text-stone-500 pt-2 border-t border-orange-200/40">
+                    <span className="inline-flex items-center gap-1 text-primary text-[11px] font-medium">
+                      <GripVertical className="size-3.5" /> Kéo sang "Đang chuẩn bị" hoặc "Đã tặng"
+                    </span>
+                  </div>
+                </article>
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-stone-200/80 p-8 text-center text-xs text-stone-400 bg-white/40 flex flex-col items-center justify-center gap-2">
+                  <GripVertical className="size-4 text-stone-300" />
+                  <span>Kéo thả món quà vào đây</span>
+                </div>
+              )
             ) : (
               col.items.map((gift) => {
                 const meta = parseGiftMeta(gift.notes);

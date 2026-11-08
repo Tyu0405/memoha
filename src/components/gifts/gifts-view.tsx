@@ -929,7 +929,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
       {activeTab === "ideas" && (
         <div className="animate-in fade-in duration-200">
           {/* SECTION 1: BANNER DỊP SẮP TỚI + 3 GỢI Ý NHANH */}
-          <section className="mt-8 grid gap-6 rounded-3xl bg-gradient-warm p-6 shadow-card md:grid-cols-[auto_1fr] md:p-8">
+          <section data-tour="gift-system-recommendations" className="mt-8 grid gap-6 rounded-3xl bg-gradient-warm p-6 shadow-card md:grid-cols-[auto_1fr] md:p-8">
             {upcomingEventData ? (
               <div className="flex items-center gap-5">
                 <div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-card">
@@ -1121,7 +1121,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           </section>
 
           {/* SECTION 2: DANH SÁCH Ý TƯỞNG */}
-          <section className="mt-12" ref={ideasTopRef}>
+          <section data-tour="gift-add-and-list" className="mt-12" ref={ideasTopRef}>
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <div className="flex flex-wrap items-baseline gap-3">
                 <h2 className="font-display text-2xl font-semibold text-foreground">
@@ -1471,7 +1471,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
       {/* ---------------- TAB 2: TRẠNG THÁI QUÀ (KANBAN BOARD VIEW) ---------------- */}
       {activeTab === "board" && (
-        <div className="animate-in fade-in duration-200">
+        <div data-tour="gift-status-board" className="animate-in fade-in duration-200">
           {/* 1. ALERT BOX: CẢNH BÁO THÔNG MINH */}
           <div className="mt-6 bg-[#fbf6f0] rounded-2xl p-4 border border-[#f5d9c2] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
@@ -1531,6 +1531,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           </div>
 
           {/* 3. LƯỚI THẺ QUÀ TẶNG 3 CỘT (KANBAN BOARD) */}
+          <div data-tour="gift-kanban-dragdrop">
           <KanbanBoard
             items={items}
             getRecipientName={getRecipientName}
@@ -1545,6 +1546,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
             onViewDetails={(gift) => setViewingGift(gift)}
             updatingId={updatingGiftId}
           />
+          </div>
 
           {/* 4. KHỐI GỢI Ý AFFILIATE CHO NGƯỜI NHẬN */}
           <section className="mt-14 pb-10">

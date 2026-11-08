@@ -16,20 +16,40 @@ import {
   User,
   LogOut,
   ChevronUp,
+  Compass,
 } from "lucide-react";
 import { FeedbackModal } from "./feedback/feedback-modal.tsx";
+import { TourProvider, useTour, TourOverlay, TourWelcomeModal } from "./onboarding-tour/index.ts";
 
 interface AppShellProps {
   children: React.ReactNode;
   section: "user" | "catalog";
+  actorId?: string;
   actorRole?: "USER" | "CATALOG_ADMIN";
   quickBlurred?: boolean;
   userName?: string;
 }
 
-export function AppShell({ children, section, actorRole, quickBlurred = false, userName = "" }: AppShellProps) {
+export function AppShell(props: AppShellProps) {
+  return (
+    <TourProvider actorId={props.actorId}>
+      <AppShellContent {...props} />
+      <TourOverlay />
+      <TourWelcomeModal />
+    </TourProvider>
+  );
+}
+
+function AppShellContent({
+  children,
+  section,
+  actorRole,
+  quickBlurred = false,
+  userName = "",
+}: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { startTour } = useTour();
   const [blurred, setBlurred] = useState(quickBlurred);
   const [profileOpen, setProfileOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -48,7 +68,9 @@ export function AppShell({ children, section, actorRole, quickBlurred = false, u
 
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
-      if (profileRef.current && !profileRef.current.contains(event.target as Node)) setProfileOpen(false);
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setProfileOpen(false);
+      }
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -58,7 +80,11 @@ export function AppShell({ children, section, actorRole, quickBlurred = false, u
 
   async function handleLogout() {
     try {
-      await fetch("/api/auth/sign-out", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      await fetch("/api/auth/sign-out", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
     } catch {
       // Best-effort: server clears the session cookie; local redirect follows.
     }
@@ -152,14 +178,31 @@ export function AppShell({ children, section, actorRole, quickBlurred = false, u
           })}
         </nav>
 
-        {/* Bottom Sidebar: User Profile */}
+        {/* Bottom Sidebar: User Profile & Quick Guides */}
         <div ref={profileRef} className="relative mt-auto pt-4 border-t border-white/10">
-          <button type="button" onClick={() => setFeedbackOpen(true)} className="mb-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/10 hover:text-white">
-            <MessageCircleHeart className="h-[18px] w-[18px]" aria-hidden="true" /> Góp ý &amp; Báo lỗi
-          </button>
           <button
             type="button"
-            onClick={() => setProfileOpen(open => !open)}
+            onClick={() => startTour("replay")}
+            className="mb-1.5 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+            title="Xem lại toàn bộ 6 chặng hướng dẫn sử dụng"
+          >
+            <Compass className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
+            <span>Hướng dẫn sử dụng</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className="mb-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <MessageCircleHeart className="h-[18px] w-[18px]" aria-hidden="true" />
+            <span>Góp ý &amp; Báo lỗi</span>
+          </button>
+
+          <button
+            type="button"
+            data-tour="account-menu"
+            onClick={() => setProfileOpen((open) => !open)}
             aria-haspopup="menu"
             aria-expanded={profileOpen}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-white transition-all duration-200 hover:bg-white/10"
@@ -167,18 +210,56 @@ export function AppShell({ children, section, actorRole, quickBlurred = false, u
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-orange-200 text-espresso font-heading font-semibold text-sm">
               {userInitial}
             </span>
-            <span className="min-w-0 flex-1 truncate text-left font-medium">{userName || "Người dùng"}</span>
-            <ChevronUp className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 ${profileOpen ? "rotate-180" : ""}`} />
+            <span className="min-w-0 flex-1 truncate text-left font-medium">
+              {userName || "Người dùng"}
+            </span>
+            <ChevronUp
+              className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 ${
+                profileOpen ? "rotate-180" : ""
+              }`}
+            />
           </button>
 
           {profileOpen && (
-            <div role="menu" aria-label="Tài khoản" className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg transition-all duration-200">
-              <button type="button" role="menuitem" onClick={() => { setProfileOpen(false); router.push("/settings"); }} className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-foreground hover:bg-stone-100 transition-colors">
-                <User className="h-4 w-4 text-muted-foreground" /> Thông tin tài khoản
+            <div
+              role="menu"
+              aria-label="Tài khoản"
+              className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg transition-all duration-200"
+            >
+              <button
+                type="button"
+                data-tour="account-settings"
+                role="menuitem"
+                onClick={() => {
+                  setProfileOpen(false);
+                  router.push("/settings");
+                }}
+                className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-foreground hover:bg-stone-100 transition-colors"
+              >
+                <User className="h-4 w-4 text-muted-foreground" />
+                <span>Thông tin tài khoản</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setProfileOpen(false);
+                  startTour("replay");
+                }}
+                className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-foreground hover:bg-stone-100 transition-colors"
+              >
+                <Compass className="h-4 w-4 text-primary" />
+                <span>Hướng dẫn sử dụng</span>
               </button>
               <div className="my-1 border-t border-stone-200" />
-              <button type="button" role="menuitem" onClick={handleLogout} className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors">
-                <LogOut className="h-4 w-4" /> Đăng xuất
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Đăng xuất</span>
               </button>
             </div>
           )}
@@ -274,13 +355,33 @@ export function AppShell({ children, section, actorRole, quickBlurred = false, u
             </Link>
           );
         })}
-        <button type="button" onClick={() => setFeedbackOpen(true)} className="flex min-h-12 flex-1 flex-col items-center justify-center rounded-full py-1.5 text-[10px] text-muted-foreground" aria-label="Góp ý và báo lỗi">
+        <button
+          type="button"
+          onClick={() => setFeedbackOpen(true)}
+          className="flex min-h-12 flex-1 flex-col items-center justify-center rounded-full py-1.5 text-[10px] text-muted-foreground"
+          aria-label="Góp ý và báo lỗi"
+        >
           <MessageCircleHeart className="mb-0.5 h-4 w-4" aria-hidden="true" />
           <span>Góp ý</span>
         </button>
       </nav>
-      {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} onSuccess={() => { setFeedbackOpen(false); setFeedbackToast(true); }} />}
-      {feedbackToast && <div role="status" className="fixed bottom-20 left-1/2 z-[80] w-[min(92vw,34rem)] -translate-x-1/2 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-center text-sm font-medium text-orange-900 shadow-lg md:bottom-6">Cảm ơn bạn đã góp ý! Ý kiến của bạn giúp Memoha ngày càng hoàn thiện hơn.</div>}
+      {feedbackOpen && (
+        <FeedbackModal
+          onClose={() => setFeedbackOpen(false)}
+          onSuccess={() => {
+            setFeedbackOpen(false);
+            setFeedbackToast(true);
+          }}
+        />
+      )}
+      {feedbackToast && (
+        <div
+          role="status"
+          className="fixed bottom-20 left-1/2 z-[80] w-[min(92vw,34rem)] -translate-x-1/2 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-center text-sm font-medium text-orange-900 shadow-lg md:bottom-6"
+        >
+          Cảm ơn bạn đã góp ý! Ý kiến của bạn giúp Memoha ngày càng hoàn thiện hơn.
+        </div>
+      )}
     </div>
   );
 }

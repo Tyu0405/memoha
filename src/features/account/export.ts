@@ -9,7 +9,7 @@ export type { ExportTable } from "./export-types.ts";
 const maxRows = 10_000;
 const encoder = new TextEncoder();
 const queries: Partial<Record<ExportTable, string>> = {
-  settings: "SELECT TOP (10001) service_reminders_enabled,affiliate_personalization_enabled,affiliate_email_enabled,updated_at FROM dbo.UserSettings WHERE user_id=@userId",
+  settings: "SELECT TOP (10001) service_reminders_enabled,affiliate_personalization_enabled,affiliate_email_enabled,onboarding_tour_status,onboarding_tour_updated_at,updated_at FROM dbo.UserSettings WHERE user_id=@userId ORDER BY user_id",
   consents: "SELECT TOP (10001) purpose,policy_version,status,captured_at,withdrawn_at,evidence_minimal FROM dbo.ConsentRecords WHERE user_id=@userId ORDER BY captured_at,consent_id",
   relationshipGroups: "SELECT TOP (10001) group_id,name,system_code,created_at,updated_at FROM dbo.RelationshipGroups WHERE user_id=@userId ORDER BY created_at,group_id",
   relatives: "SELECT TOP (10001) relative_id,full_name,nickname,relationship_group,private_note,introduced_by_note,birthday_calendar,solar_month,solar_day,lunar_day,lunar_month,lunar_is_leap_month,last_contact_at,is_hidden,deleted_at,closeness_score,sender_pronoun,receiver_pronoun,preferences_summary,quiz_age_group,quiz_lifestyle,quiz_budget_range,quiz_nearest_occasion,quiz_completed_at,created_at,updated_at FROM dbo.Relatives WHERE user_id=@userId ORDER BY created_at,relative_id",

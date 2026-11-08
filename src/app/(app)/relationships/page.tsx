@@ -1,5 +1,7 @@
 "use client";
 
+import { useTour, TourSampleProfile } from "../../../components/onboarding-tour/index.ts";
+
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useMemo, type FormEvent } from "react";
@@ -60,6 +62,8 @@ function RelationshipsPageContent() {
 
   // Mobile navigation drilldown
   const [mobileView, setMobileView] = useState<"list" | "detail">("list");
+  const { active: isTourActive, stepIndex: tourStepIndex } = useTour();
+  const isDetailViewMobile = (isTourActive && tourStepIndex >= 4 && tourStepIndex <= 6) || mobileView === "detail";
 
   // Modals
   const [showGroupModal, setShowGroupModal] = useState(false);
@@ -614,6 +618,7 @@ function RelationshipsPageContent() {
           {/* Nhóm quan hệ Button */}
           <button
             type="button"
+            data-tour="rel-groups-manage"
             onClick={() => {
               setGroupError("");
               setDeleteBlockedMessage(null);
@@ -629,6 +634,7 @@ function RelationshipsPageContent() {
           {/* Thêm mối quan hệ Button */}
           <button
             type="button"
+            data-tour="rel-add-btn"
             onClick={() => {
               setEditingRelative(null);
               setFormError("");
@@ -855,7 +861,7 @@ function RelationshipsPageContent() {
           {/* Right Column (Detail Pane) */}
           <div
             className={`lg:col-span-7 ${
-              mobileView === "list" ? "hidden lg:block" : "block"
+              !isDetailViewMobile ? "hidden lg:block" : "block"
             }`}
           >
             {/* Mobile Back Button */}
@@ -888,14 +894,18 @@ function RelationshipsPageContent() {
                 </div>
               </div>
             ) : !activeRelative ? (
-              <div className="rounded-3xl bg-card/60 border border-border/50 p-10 text-center space-y-3">
-                <Heart className="h-10 w-10 text-muted-foreground/40 mx-auto" />
-                <p className="text-sm text-muted-foreground">
-                  {searchQuery.trim()
-                    ? "Chọn một người thân để xem chi tiết."
-                    : "Chọn hoặc thêm người bạn thương để lưu giữ những điều quý giá."}
-                </p>
-              </div>
+              isTourActive ? (
+                <TourSampleProfile />
+              ) : (
+                <div className="rounded-3xl bg-card/60 border border-border/50 p-10 text-center space-y-3">
+                  <Heart className="h-10 w-10 text-muted-foreground/40 mx-auto" />
+                  <p className="text-sm text-muted-foreground">
+                    {searchQuery.trim()
+                      ? "Chọn một người thân để xem chi tiết."
+                      : "Chọn hoặc thêm người bạn thương để lưu giữ những điều quý giá."}
+                  </p>
+                </div>
+              )
             ) : (
               <div className="rounded-3xl bg-card border border-border/50 p-6 md:p-8 space-y-6 shadow-soft">
                 {/* Profile Header */}
@@ -924,7 +934,7 @@ function RelationshipsPageContent() {
                   </div>
 
                   {/* EXP-01: Viết lời chúc AI, Quiz 1 phút, Chỉnh sửa */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div data-tour="rel-greeting-quiz-actions" className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
                       onClick={() => {
@@ -977,6 +987,8 @@ function RelationshipsPageContent() {
                   </div>
                 </div>
 
+                {/* STEP 5: Ngày sinh & Ghi chú riêng tư */}
+                <div data-tour="rel-birthday-notes" className="space-y-4 rounded-2xl bg-stone-50/50 p-3.5 border border-border/40">
                 {/* Ghi chú riêng tư */}
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-heading font-semibold text-foreground">
@@ -1005,8 +1017,10 @@ function RelationshipsPageContent() {
                   </p>
                 </div>
 
-                {/* Sở thích & Kiêng kỵ */}
-                <div className="space-y-4">
+                </div>
+
+                {/* STEP 6: Sở thích & Kiêng kỵ */}
+                <div data-tour="rel-likes-taboos" className="space-y-4 rounded-2xl bg-stone-50/50 p-3.5 border border-border/40">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-heading font-semibold text-foreground">
                       Sở thích & Kiêng kỵ

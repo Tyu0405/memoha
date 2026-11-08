@@ -434,8 +434,8 @@ export default function EventsPage() {
           <p>Những ngày sinh, kỷ niệm và cuộc hẹn không thể bỏ lỡ.</p>
         </div>
         <div className="events-header-actions">
-          <button type="button" className="event-types-trigger" onClick={() => { setShowTypes(true); setTypeError(""); }}><Tag aria-hidden="true" size={14} strokeWidth={1.5} /> Loại dịp lễ</button>
-          <button ref={createButtonRef} type="button" className="event-create-link" onClick={() => void openCreateDrawer()} disabled={openingCreate} aria-busy={openingCreate}>
+          <button type="button" data-tour="evt-types-btn" className="event-types-trigger" onClick={() => { setShowTypes(true); setTypeError(""); }}><Tag aria-hidden="true" size={14} strokeWidth={1.5} /> Loại dịp lễ</button>
+          <button ref={createButtonRef} type="button" data-tour="evt-add-btn" className="event-create-link" onClick={() => void openCreateDrawer()} disabled={openingCreate} aria-busy={openingCreate}>
             {openingCreate ? <><span className="events-spinner" aria-hidden="true" /> Đang mở…</> : <><Plus aria-hidden="true" size={17} /> Thêm sự kiện</>}
           </button>
         </div>

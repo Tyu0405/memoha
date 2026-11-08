@@ -1,5 +1,8 @@
 "use client";
 
+import { useTour } from "../../../components/onboarding-tour/index.ts";
+import { Compass } from "lucide-react";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { PrivacyChoice, PrivacySettings } from "../../../features/privacy/settings.ts";
@@ -73,6 +76,7 @@ export default function SettingsClient({
   initialProfile: Profile;
 }) {
   const [profile, setProfile] = useState(initialProfile);
+  const { startTour } = useTour();
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(initialProfile.name);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -330,11 +334,21 @@ export default function SettingsClient({
 
   return (
     <section aria-label="Cài đặt" className="settings-page settings-redesign">
-      <header className="settings-header">
+      <header className="settings-header flex items-center justify-between">
         <div>
           <p className="settings-eyebrow">Không gian của bạn</p>
           <h1>Cài đặt</h1>
           <p>Quản lý tài khoản, lịch nhắc, quyền riêng tư và dữ liệu.</p>
+        </div>
+        <div>
+          <button
+            type="button"
+            onClick={() => startTour("replay")}
+            className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 shadow-xs hover:border-primary hover:text-primary transition-all cursor-pointer"
+          >
+            <Compass className="h-4 w-4 text-primary" />
+            <span>Xem lại hướng dẫn sử dụng</span>
+          </button>
         </div>
       </header>
       {error && (
@@ -415,7 +429,7 @@ export default function SettingsClient({
         </form>
       </section>
 
-      <section className="settings-section" aria-labelledby="settings-reminders-title">
+      <section data-tour="settings-gmail-offsets" className="settings-section" aria-labelledby="settings-reminders-title">
         <div className="settings-section-heading">
           <span>02</span>
           <div>
@@ -566,7 +580,7 @@ export default function SettingsClient({
         )}
       </section>
 
-      <section className="settings-section" aria-labelledby="settings-privacy-title">
+      <section data-tour="settings-privacy-cards" className="settings-section" aria-labelledby="settings-privacy-title">
         <div className="settings-section-heading">
           <span>03</span>
           <div>

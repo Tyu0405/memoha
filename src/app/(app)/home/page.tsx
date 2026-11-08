@@ -294,7 +294,7 @@ export default function Home() {
         {/* CỘT CHÍNH TRÁI (8/12 Desktop): Lời chào + Dịp sắp tới + Thống kê */}
         <div className="lg:col-span-8 flex flex-col space-y-6 lg:space-y-8">
           {/* KHỐI 1: LỜI CHÀO VÀ NGÀY THÁNG (Mobile order-1, Desktop col 1-8 row 1) */}
-        <header className="">
+        <header data-tour="home-overview" className="space-y-1">
           <p suppressHydrationWarning className="text-xs uppercase tracking-[0.2em] font-semibold text-terracotta mb-3">
             {todayFormatted}
           </p>
@@ -314,6 +314,7 @@ export default function Home() {
 
           {/* KHỐI 3: DANH SÁCH THẺ SỰ KIỆN SẮP TỚI (Mobile order-3, Desktop col 1-8 row 2) */}
         <section
+          data-tour="home-upcoming-calendar"
           aria-label="Những dịp sắp tới"
           className=""
         >

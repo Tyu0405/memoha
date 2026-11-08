@@ -690,7 +690,7 @@ export default function InteractionsPage() {
 
       {/* HEADER SECTION */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-stone-200/80">
-        <div>
+        <div data-tour="int-journal-overview">
           <h1 className="text-2xl md:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center gap-2.5">
             <MessageSquare className="w-7 h-7 text-[#c2410c]" />
             Nhật Ký Tương Tác
@@ -703,6 +703,7 @@ export default function InteractionsPage() {
         <div className="flex items-center gap-2.5">
           <button
             type="button"
+            data-tour="int-types-btn"
             onClick={() => setTypesModalOpen(true)}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs md:text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-all shadow-sm"
             title="Quản lý kiểu tương tác"
@@ -713,6 +714,7 @@ export default function InteractionsPage() {
 
           <button
             type="button"
+            data-tour="int-add-btn"
             onClick={openCreateDrawer}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs md:text-sm font-medium text-white bg-terracotta hover:bg-[#ea6a30] transition-all shadow-sm"
           >
