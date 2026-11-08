@@ -1,0 +1,81 @@
+# Parallel staging stack (NHA-99): web :3001 + worker on the shared SQL Server, database memoha_staging.
+# Use: docker compose -f compose.staging.yml up -d
+name: memoha-staging
+
+x-env: &stg-env
+  NODE_ENV: production
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3001}
+  BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001,http://100.74.43.13:3001}
+  AUTH_DATABASE_URL_FILE: /run/secrets/auth_database_url
+  CRM_DATABASE_URL_FILE: /run/secrets/crm_database_url
+  WORKER_DATABASE_URL_FILE: /run/secrets/worker_database_url
+  SMTP_USER_FILE: /run/secrets/smtp_user
+  SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+  SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-true}
+  SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+  AWS_S3_BUCKET: ""
+  AWS_REGION: ${AWS_REGION:-ap-southeast-2}
+  AWS_ACCESS_KEY_ID_FILE: /run/secrets/aws_access_key_id
+  AWS_SECRET_ACCESS_KEY_FILE: /run/secrets/aws_secret_access_key
+
+services:
+  web:
+    platform: linux/amd64
+    build: { context: ., dockerfile: Dockerfile }
+    image: memoha:staging
+    command: ["node", "server.js"]
+    env_file: .env
+    environment:
+      <<: *stg-env
+      PUBLIC_SIGNUP_ENABLED: "false"
+      BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
+      GOOGLE_CLIENT_ID_FILE: /run/secrets/google_client_id
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
+      CATALOG_ALLOWED_HOSTS: ${CATALOG_ALLOWED_HOSTS:?Set CATALOG_ALLOWED_HOSTS}
+      CATALOG_DATABASE_URL: ${CATALOG_DATABASE_URL:?Set CATALOG_DATABASE_URL}
+    secrets: [better_auth_secret, auth_database_url, crm_database_url, worker_database_url, google_client_id, google_client_secret, smtp_user, smtp_password, aws_access_key_id, aws_secret_access_key]
+    ports:
+      - "127.0.0.1:3001:3000"
+      - "100.74.43.13:3001:3000"
+    volumes: [uploads-data:/app/uploads]
+    networks: [memoha_private]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    platform: linux/amd64
+    image: memoha:staging
+    command: ["node", "--import", "tsx", "src/worker/main.ts"]
+    env_file: .env
+    environment: *stg-env
+    secrets: [auth_database_url, crm_database_url, worker_database_url, smtp_user, smtp_password, aws_access_key_id, aws_secret_access_key]
+    volumes: [uploads-data:/app/uploads]
+    networks: [memoha_private]
+    depends_on: { web: { condition: service_healthy } }
+    restart: unless-stopped
+
+networks:
+  memoha_private:
+    external: true
+
+volumes:
+  uploads-data:
+
+secrets:
+  better_auth_secret: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/better_auth_secret" }
+  auth_database_url: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/auth_database_url" }
+  crm_database_url: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/crm_database_url" }
+  worker_database_url: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/worker_database_url" }
+  google_client_id: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/google_client_id" }
+  google_client_secret: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/google_client_secret" }
+  smtp_user: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/smtp_user" }
+  smtp_password: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/smtp_password" }
+  aws_access_key_id: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/aws_access_key_id" }
+  aws_secret_access_key: { file: "${SECRETS_DIR:-/srv/memoha-staging/secrets}/aws_secret_access_key" }
