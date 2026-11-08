@@ -275,7 +275,7 @@ export function TourOverlay() {
               <Sprout className="h-3.5 w-3.5" />
             </span>
             <span className="text-xs font-semibold uppercase tracking-wider text-[#2A4034]">
-              Bước {stepIndex + 1}/18
+              Bước {stepIndex + 1}/{TOUR_STEPS.length}
             </span>
           </div>
 
@@ -298,7 +298,7 @@ export function TourOverlay() {
           {formatDescription(currentStep.description)}
         </div>
 
-        {/* Steps 17-18 Legal Opt-in Notice & Self-tune button */}
+        {/* Steps 20-21 Legal Opt-in Notice & Self-tune button */}
         {isSettingsStep && (
           <div className="mt-3 rounded-xl border border-amber-300/60 bg-amber-50/70 p-2.5">
             <p className="text-[11px] text-amber-900 leading-tight">

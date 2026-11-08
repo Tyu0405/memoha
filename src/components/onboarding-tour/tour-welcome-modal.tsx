@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTour } from "./tour-context.tsx";
-import { Sprout, Sparkles, X, Heart, MessageSquare, CalendarDays, Gift, ShieldCheck } from "lucide-react";
+import { Sprout, Sparkles, X, Heart, MessageSquare, CalendarDays, Gift, ShieldCheck, MapPin } from "lucide-react";
 
 export function TourWelcomeModal() {
   const { isWelcomeOpen, startTour, skipTour, closeWelcomeModal } = useTour();
@@ -15,7 +15,8 @@ export function TourWelcomeModal() {
     { num: 3, title: "Nhật ký tương tác", icon: MessageSquare },
     { num: 4, title: "Lịch Âm & Dương", icon: CalendarDays },
     { num: 5, title: "Bảng quà tặng Kanban", icon: Gift },
-    { num: 6, title: "Quyền riêng tư & Lịch nhắc", icon: ShieldCheck },
+    { num: 6, title: "Địa điểm hẹn hò", icon: MapPin },
+    { num: 7, title: "Quyền riêng tư & Lịch nhắc", icon: ShieldCheck },
   ];
 
   return (
@@ -56,7 +57,7 @@ export function TourWelcomeModal() {
             Chào mừng bạn đến với Memoha! 🌿
           </h2>
           <p className="text-xs sm:text-sm text-[#231F1D]/80 leading-relaxed max-w-md mx-auto">
-            Một không gian ấm áp giúp bạn gom góp điều nhỏ cho người bạn thương. Hãy cùng dạo qua <strong>6 chặng nhanh (khoảng 2 phút)</strong> để làm quen với khu vườn nhé!
+            Một không gian ấm áp giúp bạn gom góp điều nhỏ cho người bạn thương. Hãy cùng dạo qua <strong>7 chặng nhanh (khoảng 2 phút)</strong> để làm quen với khu vườn nhé!
           </p>
         </div>
 

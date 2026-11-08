@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TOUR_STEPS } from "../../src/components/onboarding-tour/tour-steps.ts";
+import { TOUR_STEPS, TOTAL_SCREENS } from "../../src/components/onboarding-tour/tour-steps.ts";
 
-test("TOUR_STEPS contains exactly 18 canonical tour steps in sequential order", () => {
-  assert.equal(TOUR_STEPS.length, 18);
+test("TOUR_STEPS contains exactly 21 canonical tour steps in sequential order (7 screens)", () => {
+  assert.equal(TOUR_STEPS.length, 21);
+  assert.equal(TOTAL_SCREENS, 7);
   TOUR_STEPS.forEach((step, index) => {
     assert.equal(step.step, index + 1);
     assert.ok(step.anchor, `Step ${index + 1} must have an anchor`);
@@ -13,7 +14,7 @@ test("TOUR_STEPS contains exactly 18 canonical tour steps in sequential order", 
   });
 });
 
-test("Canonical anchors match 7 pathnames exactly", () => {
+test("Canonical anchors match 21 tour steps across 7 screens", () => {
   const expectedAnchors = [
     "home-overview",
     "home-upcoming-calendar",
@@ -31,6 +32,9 @@ test("Canonical anchors match 7 pathnames exactly", () => {
     "gift-add-and-list",
     "gift-status-board",
     "gift-kanban-dragdrop",
+    "places-ai-recommendations",
+    "places-my-private-list",
+    "places-community-stories",
     "settings-privacy-cards",
     "settings-gmail-offsets",
   ];
@@ -39,7 +43,7 @@ test("Canonical anchors match 7 pathnames exactly", () => {
   assert.deepEqual(actualAnchors, expectedAnchors);
 });
 
-test("Step routes align with the 6 chapters", () => {
+test("Step routes align with the 7 chapters", () => {
   assert.equal(TOUR_STEPS[0].route, "/home");
   assert.equal(TOUR_STEPS[1].route, "/home");
   assert.equal(TOUR_STEPS[2].route, "/relationships");
@@ -56,6 +60,9 @@ test("Step routes align with the 6 chapters", () => {
   assert.equal(TOUR_STEPS[13].route, "/gifts");
   assert.equal(TOUR_STEPS[14].route, "/gifts/board");
   assert.equal(TOUR_STEPS[15].route, "/gifts/board");
-  assert.equal(TOUR_STEPS[16].route, "/settings");
-  assert.equal(TOUR_STEPS[17].route, "/settings");
+  assert.equal(TOUR_STEPS[16].route, "/places");
+  assert.equal(TOUR_STEPS[17].route, "/places");
+  assert.equal(TOUR_STEPS[18].route, "/places");
+  assert.equal(TOUR_STEPS[19].route, "/settings");
+  assert.equal(TOUR_STEPS[20].route, "/settings");
 });

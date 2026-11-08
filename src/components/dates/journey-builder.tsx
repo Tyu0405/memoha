@@ -38,6 +38,10 @@ export function JourneyBuilder({ journeyId }: Props) {
   const [theme, setTheme] = useState<JourneyTheme>("GOLDEN_SUN");
   const [takeawayNotes, setTakeawayNotes] = useState("");
   const [stops, setStops] = useState<StopDraft[]>(() => [newStop(0)]);
+  const [aiPlacesOpen, setAiPlacesOpen] = useState(false);
+  const [aiPlacesLoading, setAiPlacesLoading] = useState(false);
+  const [aiPlacesList, setAiPlacesList] = useState<any[]>([]);
+  const [aiPlacesWarning, setAiPlacesWarning] = useState<string | null>(null);
   const stopsRef = useRef(stops);
   const [openStop, setOpenStop] = useState<string | null>(null);
   const [relatives, setRelatives] = useState<RelativeOption[]>([]);
@@ -56,6 +60,21 @@ export function JourneyBuilder({ journeyId }: Props) {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => { etagRef.current = etag; }, [etag]);
+  useEffect(() => {
+    if (journeyId) return;
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const locName = params.get("locationName");
+    const locAddress = params.get("locationAddress");
+    if (locName) {
+      setStops(current => {
+        if (current.length === 1 && !current[0].locationName) {
+          return [{ ...current[0], locationName: locName, locationAddress: locAddress || "" }];
+        }
+        return current;
+      });
+    }
+  }, [journeyId]);
   useEffect(() => { stopsRef.current = stops; }, [stops]);
 
   useEffect(() => {
@@ -94,6 +113,41 @@ export function JourneyBuilder({ journeyId }: Props) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [journeyId]);
+
+  const fetchAiPlaces = useCallback(async () => {
+    setAiPlacesOpen(true);
+    setAiPlacesLoading(true);
+    setAiPlacesWarning(null);
+    try {
+      const firstRelativeId = relatives[0]?.relativeId;
+      const res = await fetch("/api/places/recommendations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ relativeId: firstRelativeId, limit: 3 }),
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.items)) {
+        setAiPlacesList(data.items);
+        if (data.warnings && data.warnings.length > 0) {
+          setAiPlacesWarning(data.warnings[0]);
+        }
+      }
+    } catch {
+      // fallback
+    } finally {
+      setAiPlacesLoading(false);
+    }
+  }, [relatives]);
+
+  const selectAiPlace = (place: any) => {
+    const nextOrder = stops.length;
+    const stop = newStop(nextOrder);
+    stop.locationName = place.title || "";
+    stop.locationAddress = place.address || `${place.district ? place.district + ", " : ""}${place.city || ""}`.trim();
+    setStops(cur => [...cur, stop]);
+    setOpenStop(stop.key);
+    setAiPlacesOpen(false);
+  };
 
   const updateStop = useCallback((key: string, patch: Partial<StopDraft>) => {
     setStops(current => current.map(stop => stop.key === key ? { ...stop, ...patch } : stop));
@@ -272,7 +326,10 @@ export function JourneyBuilder({ journeyId }: Props) {
             </AnimatePresence>
           </Reorder.Group>
         </div>
-        <button type="button" onClick={addStop} disabled={stops.length >= 100} className="ml-10 mt-4 inline-flex min-h-12 w-[calc(100%-2.5rem)] items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 bg-white/60 px-5 text-sm font-semibold text-stone-600 transition hover:border-terracotta/60 hover:bg-[#fdf2ee] hover:text-[#c2410c] disabled:opacity-50 sm:w-auto"><Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />Thêm điểm dừng tiếp theo</button>
+        <div className="ml-10 mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={addStop} disabled={stops.length >= 100} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 bg-white/60 px-5 text-sm font-semibold text-stone-600 transition hover:border-terracotta/60 hover:bg-[#fdf2ee] hover:text-[#c2410c] disabled:opacity-50"><Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />Thêm điểm dừng tiếp theo</button>
+          <button type="button" data-tour="dates-ai-places-suggest-btn" onClick={fetchAiPlaces} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-amber-300 bg-amber-50/90 px-5 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 hover:border-amber-400 shadow-xs"><Sparkles className="h-4 w-4 text-amber-600" />✨ Gợi ý 3 nhà hàng tự động</button>
+        </div>
       </section>
 
       <section className="rounded-[26px] border border-stone-200 bg-white p-5 sm:p-7">
@@ -284,6 +341,79 @@ export function JourneyBuilder({ journeyId }: Props) {
       </section>
 
       <div className="flex justify-end"><button type="submit" disabled={saving || ordering} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-terracotta px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#ea6a30] disabled:opacity-50"><Check className="h-4 w-4" />{saving ? "Đang lưu…" : journeyId ? "Lưu thay đổi" : "Lưu cuộc hẹn"}</button></div>
+      {aiPlacesOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label="Gợi ý nhà hàng & địa điểm tự động">
+          <div className="relative w-full max-w-xl rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-100 text-amber-800">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="font-heading text-lg font-bold text-stone-900">Gợi ý địa điểm hẹn hò</h3>
+                  <p className="text-xs text-stone-500">Tự động chọn lọc theo sở thích & loại trừ điều kiêng kỵ</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setAiPlacesOpen(false)} className="rounded-full p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {aiPlacesWarning && (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+                ⚠️ {aiPlacesWarning}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-3 max-h-[60vh] overflow-y-auto">
+              {aiPlacesLoading ? (
+                <div className="py-12 text-center text-sm text-stone-500 animate-pulse">
+                  Đang tìm kiếm địa điểm phù hợp nhất...
+                </div>
+              ) : aiPlacesList.length === 0 ? (
+                <div className="py-8 text-center text-sm text-stone-500">
+                  Không tìm thấy gợi ý phù hợp. Vui lòng thử lại sau.
+                </div>
+              ) : (
+                aiPlacesList.map((place: any) => (
+                  <div key={place.placeId} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/50 p-4 transition hover:border-terracotta/40 hover:bg-orange-50/20">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-stone-900 text-sm">{place.title}</span>
+                        <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-medium text-stone-700">{place.category}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-stone-500 truncate">{place.address || `${place.district || ""}, ${place.city || ""}`}</p>
+                      {place.matchReason && (
+                        <p className="mt-1 text-[11px] text-emerald-800">✨ {place.matchReason}</p>
+                      )}
+                      {place.dishesToTry && (
+                        <p className="mt-0.5 text-[11px] text-stone-600">🍽️ Món nên thử: {place.dishesToTry}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => selectAiPlace(place)}
+                      className="shrink-0 rounded-full bg-terracotta px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#ea6a30] transition"
+                    >
+                      Chọn quán này
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mt-5 flex justify-end border-t border-stone-100 pt-3">
+              <button
+                type="button"
+                onClick={() => setAiPlacesOpen(false)}
+                className="rounded-full border border-stone-200 px-4 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

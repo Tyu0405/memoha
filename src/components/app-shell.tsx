@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   Sprout,
+  MapPin,
   MessageSquare,
   MessageCircleHeart,
   Users,
@@ -103,9 +104,11 @@ function AppShellContent({
     { href: "/interactions", label: "Tương tác", icon: MessageSquare },
     { href: "/events", label: "Sự kiện/dịp lễ", icon: CalendarDays },
     { href: "/gifts", label: "Quà Tặng", icon: Gift },
+    { href: "/places", label: "Địa điểm", icon: MapPin },
   ];
   const catalogNavItems = [
     { href: "/catalog", label: "Danh mục quà tặng", icon: Gift },
+    { href: "/admin/places", label: "Địa điểm & Duyệt bài", icon: MapPin },
     { href: "/admin/users", label: "Người dùng", icon: Users },
     { href: "/admin/feedbacks", label: "Góp ý", icon: MessageSquare },
   ];
@@ -184,7 +187,7 @@ function AppShellContent({
             type="button"
             onClick={() => startTour("replay")}
             className="mb-1.5 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
-            title="Xem lại toàn bộ 6 chặng hướng dẫn sử dụng"
+            title="Xem lại toàn bộ 7 chặng hướng dẫn sử dụng"
           >
             <Compass className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
             <span>Hướng dẫn sử dụng</span>

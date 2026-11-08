@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPublishedPlaceImageBytes } from "../../../../../features/places/image.ts";
+import { getPublishedPlaceImageBytes } from "../../../../../../features/places/image.ts";
 
 export async function GET(
   request: NextRequest,

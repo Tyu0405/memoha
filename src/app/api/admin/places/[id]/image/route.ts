@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireCatalogAdmin } from "../../../../../server/auth/require-user.ts";
-import { getSubmissionPlaceImageBytes } from "../../../../../features/places/image.ts";
+import { requireCatalogAdmin } from "../../../../../../server/auth/require-user.ts";
+import { getSubmissionPlaceImageBytes } from "../../../../../../features/places/image.ts";
 
 export async function GET(
   request: NextRequest,

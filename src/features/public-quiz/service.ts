@@ -41,8 +41,8 @@ export async function limitPublicQuizRate(ip: string): Promise<void> {
   const now = Date.now();
 
   try {
-    const authDb = getAuthDatabase();
-    await authDb.transaction().execute(async (tx) => {
+    const authDb = getAuthDatabase() as any;
+    await authDb.transaction().execute(async (tx: any) => {
       const q = await authDb
         .selectFrom("rateLimit")
         .select(["count", "lastRequest"])
@@ -88,8 +88,8 @@ export async function limitQuizClaimRate(userId: string): Promise<void> {
   const now = Date.now();
 
   try {
-    const authDb = getAuthDatabase();
-    await authDb.transaction().execute(async (tx) => {
+    const authDb = getAuthDatabase() as any;
+    await authDb.transaction().execute(async (tx: any) => {
       const q = await authDb
         .selectFrom("rateLimit")
         .select(["count", "lastRequest"])

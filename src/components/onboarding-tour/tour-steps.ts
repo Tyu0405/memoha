@@ -1,4 +1,4 @@
-// Canonical 18 Tour Steps according to TOUR-01 BA & UIUX Specifications
+// Canonical 21 Tour Steps according to TOUR-01 BA & UIUX Specifications (7 screens)
 export interface TourStep {
   step: number;
   code: string;
@@ -140,18 +140,49 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     "step": 17,
-    "code": "STEP_17_SET_PROPOSAL_CARDS",
-    "route": "/settings",
-    "anchor": "settings-privacy-cards",
-    "title": "🛡️ Thẻ nhận đề xuất quà tặng & Quyền riêng tư tự chủ",
-    "description": "*\"Tại trang **Cài đặt cá nhân**, quyền riêng tư của bạn luôn được đặt lên hàng đầu. Các thẻ **Cá nhân hóa gợi ý quà tặng** (dùng sở thích/kiêng kỵ bạn lưu để chấm điểm quà) và **Nhận email gợi ý quà tặng** đều được **mặc định tắt** để tôn trọng sự yên tĩnh của bạn. Bạn có thể chủ động tích chọn bật ngay tại đây nếu muốn nhận gợi ý, hoặc bật/tắt lại bất cứ lúc nào.\"*"
+    "code": "STEP_17_PLACES_RECOMMENDATIONS",
+    "route": "/places",
+    "anchor": "places-ai-recommendations",
+    "title": "📍 Gợi ý điểm hẹn hò & ăn tối chuẩn gu không lo kẹt ý tưởng",
+    "description": "*\"Không còn cảnh băn khoăn 'Hôm nay ăn gì, đi đâu?'. Memoha tự động kết hợp sở thích và loại trừ 100% điều kiêng kỵ (`TABOO`) của người thương để đề xuất Top 3 địa điểm ăn tối, cafe hoàn hảo nhất.\n\nĐặc biệt: Bạn có thể bấm ngay nút **`➕ Đưa vào lịch hẹn`** để chuyển địa điểm này thẳng vào kế hoạch hẹn hò lãng mạn tại màn hình `/dates` chỉ với 1 chạm!\"*",
+    "placement": "bottom"
   },
   {
     "step": 18,
-    "code": "STEP_18_SET_GMAIL_OFFSETS",
+    "code": "STEP_18_PLACES_PRIVATE_AND_ADD",
+    "route": "/places",
+    "anchor": "places-my-private-list",
+    "title": "📔 Sổ tay địa điểm riêng — Giữ lại những quán 'tủ' của hai người",
+    "description": "*\"Mỗi lần phát hiện một góc quán êm đềm hay món đồ uống nàng mê đắm, hãy bấm **`+ Thêm địa điểm`** để lưu lại vào sổ tay riêng tư.\n\nBạn có thể ghi lại bàn ngồi yêu thích, mức giá trung bình và những lưu ý nhỏ mà chỉ hai người biết với nhau — hoàn toàn bảo mật và chỉ hiển thị trong tài khoản của bạn.\"*",
+    "placement": "top"
+  },
+  {
+    "step": 19,
+    "code": "STEP_19_PLACES_COMMUNITY_SHARE",
+    "route": "/places",
+    "anchor": "places-community-stories",
+    "title": "✨ Khám phá câu chuyện hẹn hò & Chia sẻ trải nghiệm văn minh",
+    "description": "*\"Tham khảo những bài viết review chân thực từ các thành viên khác để tìm cảm hứng cho dịp kỷ niệm sắp tới.\n\nBạn cũng có thể bấm **`✍️ Chia sẻ địa điểm & viết bài review`** để chia sẻ kinh nghiệm hẹn hò của mình đến cộng đồng. Mọi bài viết đều có cam kết tôn trọng quyền riêng tư và được kiểm duyệt chu đáo trước khi đăng tải.\"*",
+    "placement": "top"
+  },
+  {
+    "step": 20,
+    "code": "STEP_20_SET_PROPOSAL_CARDS",
+    "route": "/settings",
+    "anchor": "settings-privacy-cards",
+    "title": "🛡️ Thẻ nhận đề xuất quà tặng & Quyền riêng tư tự chủ",
+    "description": "*\"Tại trang **Cài đặt cá nhân**, quyền riêng tư của bạn luôn được đặt lên hàng đầu. Các thẻ **Cá nhân hóa gợi ý quà tặng** (dùng sở thích/kiêng kỵ bạn lưu để chấm điểm quà) và **Nhận email gợi ý quà tặng** đều được **mặc định tắt** để tôn trọng sự yên tĩnh của bạn. Bạn có thể chủ động tích chọn bật ngay tại đây nếu muốn nhận gợi ý, hoặc bật/tắt lại bất cứ lúc nào.\"*",
+    "placement": "top"
+  },
+  {
+    "step": 21,
+    "code": "STEP_21_SET_GMAIL_OFFSETS",
     "route": "/settings",
     "anchor": "settings-gmail-offsets",
     "title": "📬 Bật lịch nhắc Gmail & Cấu hình các mốc ngày nhận thông báo",
-    "description": "*\"Cuối cùng, tại mục **Nhắc lịch & Gmail**, nếu bạn muốn nhận thư nhắc trước các dịp sinh nhật, kỷ niệm qua hộp thư của mình:\\n1. Hãy chủ động bật công tắc **`Nhắc lịch qua email`**.\\n2. Ở khung **`Mốc nhắc trước`** bên dưới, bạn có thể giữ 3 mốc vàng mặc định (**`14 ngày`**, **`7 ngày`**, **`1 ngày`**) hoặc tự thêm/xóa tối đa 5 mốc từ `1 – 90 ngày` (ví dụ thêm mốc **`3 ngày`**) rồi bấm **`Lưu mốc nhắc`**.\\n\\nBạn đã sẵn sàng bắt đầu chăm sóc khu vườn kết nối của riêng mình rồi đấy!\"*"
+    "description": "*\"Cuối cùng, tại mục **Nhắc lịch & Gmail**, nếu bạn muốn nhận thư nhắc trước các dịp sinh nhật, kỷ niệm qua hộp thư của mình:\n1. Hãy chủ động bật công tắc **`Nhắc lịch qua email`**.\n2. Ở khung **`Mốc nhắc trước`** bên dưới, bạn có thể giữ 3 mốc vàng mặc định (**`14 ngày`**, **`7 ngày`**, **`1 ngày`**) hoặc tự thêm/xóa tối đa 5 mốc từ `1 – 90 ngày` (ví dụ thêm mốc **`3 ngày`**) rồi bấm **`Lưu mốc nhắc`**.\n\nBạn đã sẵn sàng bắt đầu chăm sóc khu vườn kết nối của riêng mình rồi đấy!\"*",
+    "placement": "top"
   }
 ];
+
+export const TOTAL_SCREENS = 7;
