@@ -84,6 +84,79 @@ function RelationshipsPageContent() {
   const [tagText, setTagText] = useState("");
   const [tagSubmitting, setTagSubmitting] = useState(false);
 
+  // Modal: birthday + tags (optional fields)
+  type ModalTag = { tagId?: string; tagType: TagType; tagText: string };
+  const [birthCal, setBirthCal] = useState<"" | "SOLAR" | "LUNAR">("");
+  const [birthDay, setBirthDay] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthLeap, setBirthLeap] = useState(false);
+  const [modalTags, setModalTags] = useState<ModalTag[]>([]);
+  const [originalTags, setOriginalTags] = useState<RelativeTag[]>([]);
+  const [modalTagType, setModalTagType] = useState<TagType>("LIKE");
+  const [modalTagText, setModalTagText] = useState("");
+
+  function addModalTag() {
+    const text = modalTagText.trim();
+    if (!text) return;
+    const key = text.toLowerCase().replace(/\s+/g, " ");
+    const dup = modalTags.some(
+      t => t.tagType === modalTagType && t.tagText.toLowerCase().replace(/\s+/g, " ") === key
+    );
+    if (!dup) setModalTags(prev => [...prev, { tagType: modalTagType, tagText: text }]);
+    setModalTagText("");
+  }
+
+  async function loadActiveTags(relativeId: string) {
+    try {
+      const res = await fetch(`/api/relatives/${relativeId}/tags`);
+      const data = res.ok ? await res.json() : { items: [] };
+      setActiveTags(data.items || []);
+    } catch {
+      // ignore
+    }
+  }
+
+  // Prefill modal fields whenever it opens
+  useEffect(() => {
+    if (!showAddModal) return;
+    setModalTagType("LIKE");
+    setModalTagText("");
+    setOriginalTags([]);
+    setModalTags([]);
+    const r = editingRelative;
+    if (r?.birthdayCalendar === "SOLAR") {
+      setBirthCal("SOLAR");
+      setBirthDay(r.solarDay ? String(r.solarDay) : "");
+      setBirthMonth(r.solarMonth ? String(r.solarMonth) : "");
+      setBirthLeap(false);
+    } else if (r?.birthdayCalendar === "LUNAR") {
+      setBirthCal("LUNAR");
+      setBirthDay(r.lunarDay ? String(r.lunarDay) : "");
+      setBirthMonth(r.lunarMonth ? String(r.lunarMonth) : "");
+      setBirthLeap(Boolean(r.lunarIsLeapMonth));
+    } else {
+      setBirthCal("");
+      setBirthDay("");
+      setBirthMonth("");
+      setBirthLeap(false);
+    }
+    if (!r) return;
+    let cancelled = false;
+    fetch(`/api/relatives/${r.relativeId}/tags`)
+      .then(res => (res.ok ? res.json() : { items: [] }))
+      .then(data => {
+        if (cancelled) return;
+        const items: RelativeTag[] = data.items || [];
+        setOriginalTags(items);
+        setModalTags(items.map(t => ({ tagId: t.tagId, tagType: t.tagType, tagText: t.tagText })));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAddModal]);
+
   // Toast notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -235,6 +308,43 @@ function RelationshipsPageContent() {
       privateNote,
     };
 
+    if (birthCal === "") {
+      Object.assign(payload, {
+        birthdayCalendar: null,
+        solarDay: null,
+        solarMonth: null,
+        lunarDay: null,
+        lunarMonth: null,
+        lunarIsLeapMonth: null,
+      });
+    } else if (!birthDay || !birthMonth) {
+      setFormError(
+        birthCal === "SOLAR"
+          ? "Ngày sinh dương lịch cần chọn đủ ngày và tháng."
+          : "Ngày sinh âm lịch cần chọn đủ ngày và tháng."
+      );
+      setFormSubmitting(false);
+      return;
+    } else if (birthCal === "SOLAR") {
+      Object.assign(payload, {
+        birthdayCalendar: "SOLAR",
+        solarDay: Number(birthDay),
+        solarMonth: Number(birthMonth),
+        lunarDay: null,
+        lunarMonth: null,
+        lunarIsLeapMonth: null,
+      });
+    } else {
+      Object.assign(payload, {
+        birthdayCalendar: "LUNAR",
+        lunarDay: Number(birthDay),
+        lunarMonth: Number(birthMonth),
+        lunarIsLeapMonth: Boolean(birthLeap),
+        solarDay: null,
+        solarMonth: null,
+      });
+    }
+
     try {
       const url = editingRelative ? `/api/relatives/${editingRelative.relativeId}` : "/api/relatives";
       const method = editingRelative ? "PATCH" : "POST";
@@ -252,13 +362,47 @@ function RelationshipsPageContent() {
       }
 
       const saved: Relative = await res.json();
+
+      // Đồng bộ thẻ Sở thích / Kiêng kỵ
+      let tagFailed = false;
+      const keptIds = new Set(modalTags.filter(t => t.tagId).map(t => t.tagId as string));
+      for (const orig of originalTags) {
+        if (keptIds.has(orig.tagId)) continue;
+        try {
+          const r = await fetch(`/api/relatives/${saved.relativeId}/tags/${orig.tagId}`, { method: "DELETE" });
+          if (!r.ok) tagFailed = true;
+        } catch {
+          tagFailed = true;
+        }
+      }
+      for (const t of modalTags) {
+        if (t.tagId) continue;
+        try {
+          const r = await fetch(`/api/relatives/${saved.relativeId}/tags`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ type: t.tagType, text: t.tagText }),
+          });
+          if (!r.ok) tagFailed = true;
+        } catch {
+          tagFailed = true;
+        }
+      }
+
       setShowAddModal(false);
       setEditingRelative(null);
       form.reset();
-      showToast(editingRelative ? "Đã cập nhật hồ sơ thành công." : "Đã thêm người thân vào khu vườn.");
+      showToast(
+        tagFailed
+          ? "Đã lưu hồ sơ, nhưng một số thẻ chưa lưu được. Bạn có thể thử lại ở nút Chỉnh sửa."
+          : editingRelative
+          ? "Đã cập nhật hồ sơ thành công."
+          : "Đã thêm mối quan hệ vào khu vườn."
+      );
       await loadRelatives();
       await loadGroups();
       setActiveRelativeId(saved.relativeId);
+      await loadActiveTags(saved.relativeId);
     } catch {
       setFormError("Lỗi kết nối máy chủ khi lưu hồ sơ.");
     } finally {
@@ -1209,7 +1353,7 @@ function RelationshipsPageContent() {
       {/* Modal: Thêm / Sửa người thân */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-lg rounded-3xl bg-background border border-border shadow-2xl p-6 md:p-8 space-y-5">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-background border border-border shadow-2xl p-6 md:p-8 space-y-5">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-heading font-bold uppercase tracking-wide text-foreground">
                 {editingRelative ? "Chỉnh sửa hồ sơ" : "Thêm mối quan hệ mới"}
@@ -1299,6 +1443,128 @@ function RelationshipsPageContent() {
                   placeholder="Lưu ý về sở thích, tính cách hay những điều đặc biệt..."
                   className="w-full rounded-2xl border border-border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
                 />
+              </div>
+
+              <p className="text-[11px] leading-relaxed text-muted-foreground border-t border-border pt-3">
+                Không bắt buộc — bạn có thể nhập ngay hoặc bổ sung sau bất cứ lúc nào ở nút Chỉnh sửa.
+              </p>
+
+              {/* Ngày sinh nhật (tùy chọn) */}
+              <div>
+                <label htmlFor="birthdayCalendar" className="block text-xs font-semibold text-foreground mb-1">
+                  Ngày sinh nhật (tùy chọn)
+                </label>
+                <select
+                  id="birthdayCalendar"
+                  value={birthCal}
+                  onChange={e => setBirthCal(e.target.value as "" | "SOLAR" | "LUNAR")}
+                  className="w-full rounded-2xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
+                >
+                  <option value="">Chưa cập nhật</option>
+                  <option value="SOLAR">Dương lịch</option>
+                  <option value="LUNAR">Âm lịch</option>
+                </select>
+                {birthCal !== "" && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label={birthCal === "SOLAR" ? "Ngày" : "Ngày âm"}
+                      value={birthDay}
+                      onChange={e => setBirthDay(e.target.value)}
+                      className="rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
+                    >
+                      <option value="">{birthCal === "SOLAR" ? "Ngày" : "Ngày âm"}</option>
+                      {Array.from({ length: birthCal === "SOLAR" ? 31 : 30 }, (_, i) => i + 1).map(d => (
+                        <option key={d} value={String(d)}>{d}</option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label={birthCal === "SOLAR" ? "Tháng" : "Tháng âm"}
+                      value={birthMonth}
+                      onChange={e => setBirthMonth(e.target.value)}
+                      className="rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
+                    >
+                      <option value="">{birthCal === "SOLAR" ? "Tháng" : "Tháng âm"}</option>
+                      {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
+                        <option key={m} value={String(m)}>{m}</option>
+                      ))}
+                    </select>
+                    {birthCal === "LUNAR" && (
+                      <label className="inline-flex items-center gap-1.5 text-xs text-foreground">
+                        <input
+                          type="checkbox"
+                          checked={birthLeap}
+                          onChange={e => setBirthLeap(e.target.checked)}
+                          className="h-3.5 w-3.5 rounded border-border"
+                        />
+                        Tháng nhuận
+                      </label>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Sở thích & Điều kiêng kỵ (tùy chọn) */}
+              <div>
+                <label htmlFor="modalTagText" className="block text-xs font-semibold text-foreground mb-1">
+                  Sở thích (LIKE) &amp; Điều kiêng kỵ (TABOO) (tùy chọn)
+                </label>
+                {modalTags.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {modalTags.map((t, idx) => (
+                      <span
+                        key={t.tagId ?? `draft-${idx}`}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
+                          t.tagType === "LIKE"
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : "bg-rose-50 text-rose-800 border border-rose-200"
+                        }`}
+                      >
+                        {t.tagType === "LIKE" ? "Thích" : "Kiêng"}: {t.tagText}
+                        <button
+                          type="button"
+                          aria-label={`Gỡ thẻ ${t.tagText}`}
+                          onClick={() => setModalTags(prev => prev.filter((_, i) => i !== idx))}
+                          className="rounded-full hover:bg-black/10 p-0.5"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Loại thẻ"
+                    value={modalTagType}
+                    onChange={e => setModalTagType(e.target.value as TagType)}
+                    className="rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
+                  >
+                    <option value="LIKE">Sở thích</option>
+                    <option value="TABOO">Điều kiêng kỵ</option>
+                  </select>
+                  <input
+                    type="text"
+                    id="modalTagText"
+                    value={modalTagText}
+                    maxLength={128}
+                    onChange={e => setModalTagText(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addModalTag();
+                      }
+                    }}
+                    placeholder="Ví dụ: Trà sen, Hải sản..."
+                    className="min-w-0 flex-1 rounded-2xl border border-border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
+                  />
+                  <button
+                    type="button"
+                    onClick={addModalTag}
+                    className="rounded-full border border-border px-3.5 py-2 text-xs font-medium text-foreground hover:bg-card"
+                  >
+                    + Thêm
+                  </button>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
