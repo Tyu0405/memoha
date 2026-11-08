@@ -757,7 +757,7 @@ export function PublicQuizWizard() {
 
                     <div className="mt-4 pt-3 border-t border-stone-100">
                       <a
-                        href={`/go/gift/${gift.catalogItemId}`}
+                        href={gift.outboundUrl || `/go/gift/${gift.catalogItemId}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-stone-900 py-2 text-xs font-semibold text-white hover:bg-stone-800 transition"

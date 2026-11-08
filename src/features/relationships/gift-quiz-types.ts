@@ -47,6 +47,8 @@ export interface QuizRecommendationItem {
   priceRange: string | null;
   matchScore: number;
   matchReason: string;
+  affiliateUrl?: string | null;
+  outboundUrl?: string | null;
 }
 
 export interface QuizResultResponse {

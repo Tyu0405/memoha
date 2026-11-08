@@ -20,6 +20,32 @@ export class PlaceServiceError extends Error {
   }
 }
 
+export function validateMapUrl(url?: string | null): string | null {
+  if (url === undefined || url === null) return null;
+  const trimmed = String(url).trim();
+  if (!trimmed) return null;
+  if (!trimmed.startsWith("https://")) {
+    throw new PlaceServiceError(
+      "INVALID_MAP_URL",
+      "Đường dẫn bản đồ phải bắt đầu bằng https://",
+      400
+    );
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") {
+      throw new Error();
+    }
+    return parsed.href;
+  } catch {
+    throw new PlaceServiceError(
+      "INVALID_MAP_URL",
+      "Đường dẫn bản đồ không hợp lệ. Vui lòng sử dụng liên kết https:// an toàn.",
+      400
+    );
+  }
+}
+
 function mapPublicPlace(row: any): PublicPlace {
   return {
     placeId: row.place_id,
@@ -319,7 +345,8 @@ export async function createUserPlace(userId: string, input: CreateUserPlaceInpu
   req.input("publicStoryMarkdown", sql.NVarChar(sql.MAX), input.publicStoryMarkdown?.trim() || null);
   req.input("authorAlias", sql.NVarChar(80), input.authorAlias?.trim() || null);
   req.input("imageUrl", sql.NVarChar(2048), input.imageUrl?.trim() || null);
-  req.input("mapUrl", sql.NVarChar(2048), input.mapUrl?.trim() || null);
+  const validatedMapUrl = validateMapUrl(input.mapUrl);
+  req.input("mapUrl", sql.NVarChar(2048), validatedMapUrl);
 
   const query = `
     EXEC sys.sp_set_session_context @key=N'user_id', @value=@userId;
@@ -448,7 +475,8 @@ export async function updateUserPlace(
     updates.push("image_url = @imageUrl");
   }
   if (changes.mapUrl !== undefined) {
-    req.input("mapUrl", sql.NVarChar(2048), changes.mapUrl?.trim() || null);
+    const validatedMapUrl = validateMapUrl(changes.mapUrl);
+    req.input("mapUrl", sql.NVarChar(2048), validatedMapUrl);
     updates.push("map_url = @mapUrl");
   }
 

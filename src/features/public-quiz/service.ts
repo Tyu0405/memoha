@@ -13,6 +13,7 @@ import { TrafficSource, platformPriority, buildBrowserHandoff } from "../traffic
 import { sealDraft, unsealDraft } from "./draft-codec.ts";
 import { getPlaceRecommendations, canonicalizeTag } from "../places/recommendations.ts";
 import { readSignupAttestation } from "../../server/auth/age-attestation.ts";
+import { isAllowedAffiliateUrl } from "../catalog/validate-url.ts";
 
 export class PublicQuizError extends Error {
   constructor(public code: string, message: string, public status: number = 400) {
@@ -156,7 +157,7 @@ export async function evaluatePublicQuiz(
   const giftsReq = pool.request();
   const giftsRes = await giftsReq.query(`
     SELECT catalog_item_id, title, description, image_url, platform, provider,
-           price_estimate_vnd, price_range, occasion_tag, click_count
+           price_estimate_vnd, price_range, occasion_tag, click_count, affiliate_url
     FROM dbo.CatalogGifts
     WHERE is_active = 1
       AND link_health_status NOT IN ('OUT_OF_STOCK', 'LINK_BROKEN');
@@ -216,6 +217,10 @@ export async function evaluatePublicQuiz(
 
     const tier = platformPriority(trafficSource, row.platform);
 
+    const rawAffiliate = row.affiliate_url ? String(row.affiliate_url).trim() : null;
+    const safeAffiliateUrl = rawAffiliate && isAllowedAffiliateUrl(rawAffiliate) ? rawAffiliate : null;
+    const outboundUrl = `/go/gift/${row.catalog_item_id}`;
+
     eligibleGifts.push({
       item: {
         catalogItemId: row.catalog_item_id,
@@ -228,6 +233,8 @@ export async function evaluatePublicQuiz(
         priceRange: row.price_range,
         matchScore: score,
         matchReason: reasons.length > 0 ? reasons.join(" • ") : "Quà tặng được gợi ý phù hợp",
+        affiliateUrl: safeAffiliateUrl,
+        outboundUrl: safeAffiliateUrl || outboundUrl,
       },
       tier,
       score,
@@ -295,7 +302,7 @@ export async function claimPublicQuiz(
   `);
 
   const user = userCheckRes.recordset[0];
-  if (!user || user.app_role !== "USER" || user.emailVerified !== true) {
+  if (!user || user.app_role !== "USER" || !user.emailVerified) {
     throw new PublicQuizError("ELIGIBILITY_FAILED", "Yêu cầu tài khoản người dùng hợp lệ và đã xác thực email.", 403);
   }
 
@@ -327,7 +334,7 @@ export async function claimPublicQuiz(
     .input("userId", sql.VarChar(36), userId)
     .input("receiptKey", sql.NVarChar(1000), `%${claimReceiptKey}%`)
     .query(`
-      SELECT TOP 1 evidence_minimal FROM dbo.ConsentRecords
+      EXEC sys.sp_set_session_context @key=N'user_id', @value=@userId; SELECT TOP 1 evidence_minimal FROM dbo.ConsentRecords
       WHERE user_id = @userId AND evidence_minimal LIKE @receiptKey;
     `);
 

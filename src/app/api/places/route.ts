@@ -5,6 +5,7 @@ import {
   listUserPlaces,
   createUserPlace,
   savePlaceFromCatalog,
+  validateMapUrl,
   PlaceServiceError,
 } from "../../../features/places/service.ts";
 
@@ -70,6 +71,10 @@ export async function POST(request: NextRequest) {
         { error: { code: "VALIDATION_FAILED", message: "Tên địa điểm, phân loại và thành phố là bắt buộc." } },
         { status: 400 }
       );
+    }
+
+    if (body.mapUrl) {
+      validateMapUrl(body.mapUrl);
     }
 
     const item = await createUserPlace(actor.userId, body);

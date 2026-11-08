@@ -27,6 +27,9 @@ import {
 import { exportTables } from "../../src/features/account/export-types.ts";
 import { PublicPlace } from "../../src/features/places/types.ts";
 import sharp from "sharp";
+import { validateMapUrl } from "../../src/features/places/service.ts";
+import { isAllowedAffiliateUrl } from "../../src/features/catalog/validate-url.ts";
+import { GET as getGiftRedirect } from "../../src/app/go/gift/[id]/route.ts";
 
 describe("Phase 3A - Traffic Source Detection & Breakout", () => {
   it("detects TIKTOK from utm_source and User-Agent", () => {
@@ -380,5 +383,76 @@ describe("Phase 3A - Migration V033 File Quality", () => {
     assert.ok(sql.includes("dbo.PurgeUserAccount"));
     assert.ok(sql.includes("33000000-0000-4000-8000-000000000001"));
     assert.ok(sql.includes("33000000-0000-4000-8000-000000000012"));
+  });
+});
+
+describe("Phase 4 Security - HTTPS-only MapUrl Validation & Safe Affiliate Redirect", () => {
+  it("validateMapUrl rejects non-https schemes (http, javascript, data) and invalid formats", () => {
+    assert.throws(
+      () => validateMapUrl("http://maps.google.com/?q=hanoi"),
+      (err: any) => err.code === "INVALID_MAP_URL"
+    );
+    assert.throws(
+      () => validateMapUrl("javascript:alert(1)"),
+      (err: any) => err.code === "INVALID_MAP_URL"
+    );
+    assert.throws(
+      () => validateMapUrl("data:text/html,<script>alert(1)</script>"),
+      (err: any) => err.code === "INVALID_MAP_URL"
+    );
+    assert.throws(
+      () => validateMapUrl("ftp://maps.google.com"),
+      (err: any) => err.code === "INVALID_MAP_URL"
+    );
+    assert.throws(
+      () => validateMapUrl("not-a-valid-url"),
+      (err: any) => err.code === "INVALID_MAP_URL"
+    );
+  });
+
+  it("validateMapUrl accepts valid https:// URLs and null/empty values", () => {
+    assert.equal(validateMapUrl(null), null);
+    assert.equal(validateMapUrl(undefined), null);
+    assert.equal(validateMapUrl("   "), null);
+    assert.equal(
+      validateMapUrl("https://maps.app.goo.gl/xyz123"),
+      "https://maps.app.goo.gl/xyz123"
+    );
+    assert.equal(
+      validateMapUrl("https://www.google.com/maps/place/Hanoi"),
+      "https://www.google.com/maps/place/Hanoi"
+    );
+  });
+
+  it("isAllowedAffiliateUrl allows whitelisted e-commerce platforms and shorteners", () => {
+    assert.equal(isAllowedAffiliateUrl("https://shopee.vn/product/123"), true);
+    assert.equal(isAllowedAffiliateUrl("https://s.shopee.vn/703b"), true);
+    assert.equal(isAllowedAffiliateUrl("https://shp.ee/abc12"), true);
+    assert.equal(isAllowedAffiliateUrl("https://www.lazada.vn/products/i123.html"), true);
+    assert.equal(isAllowedAffiliateUrl("https://s.lazada.vn/s.xyz"), true);
+    assert.equal(isAllowedAffiliateUrl("https://tiki.vn/san-pham-p123.html"), true);
+    assert.equal(isAllowedAffiliateUrl("https://vt.tiktok.com/ZSxyz/"), true);
+    assert.equal(isAllowedAffiliateUrl("https://www.tiktok.com/@shop/product/123"), true);
+    assert.equal(isAllowedAffiliateUrl("https://shorten.asia/abcxyz"), true);
+    assert.equal(isAllowedAffiliateUrl("https://go.isclix.com/deep_link/123"), true);
+    assert.equal(isAllowedAffiliateUrl("https://accesstrade.vn/campaign"), true);
+  });
+
+  it("isAllowedAffiliateUrl rejects untrusted domains and dangerous protocols", () => {
+    assert.equal(isAllowedAffiliateUrl("https://evil-phishing.com/shopee"), false);
+    assert.equal(isAllowedAffiliateUrl("https://shopee.vn.evil.com/product"), false);
+    assert.equal(isAllowedAffiliateUrl("javascript:alert(document.cookie)"), false);
+    assert.equal(isAllowedAffiliateUrl("data:text/html,<script>"), false);
+    assert.equal(isAllowedAffiliateUrl("ftp://shopee.vn/"), false);
+    assert.equal(isAllowedAffiliateUrl(""), false);
+    assert.equal(isAllowedAffiliateUrl(null), false);
+    assert.equal(isAllowedAffiliateUrl(undefined), false);
+  });
+
+  it("route handler /go/gift/[id] rejects malformed UUID with status 400", async () => {
+    const res = await getGiftRedirect(new Request("http://localhost:3000/go/gift/not-a-uuid"), {
+      params: Promise.resolve({ id: "not-a-uuid" }),
+    });
+    assert.equal(res.status, 400);
   });
 });

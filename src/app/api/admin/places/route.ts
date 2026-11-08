@@ -6,6 +6,7 @@ import {
   adminListSubmissions,
   adminReviewPlace,
   listCatalogPlaces,
+  validateMapUrl,
   PlaceServiceError,
 } from "../../../../features/places/service.ts";
 import { parseRowVersion, formatRowVersion } from "../../../../features/places/image.ts";
@@ -77,7 +78,8 @@ export async function POST(request: NextRequest) {
     req.input("storyMarkdown", sql.NVarChar(sql.MAX), body.storyMarkdown?.trim() || null);
     req.input("dishesToTry", sql.NVarChar(2000), body.dishesToTry?.trim() || null);
     req.input("imageUrl", sql.NVarChar(2048), body.imageUrl?.trim() || null);
-    req.input("mapUrl", sql.NVarChar(2048), body.mapUrl?.trim() || null);
+    const validatedMapUrl = validateMapUrl(body.mapUrl);
+    req.input("mapUrl", sql.NVarChar(2048), validatedMapUrl);
     req.input("bookingUrl", sql.NVarChar(2048), body.bookingUrl?.trim() || null);
     req.input("authorDisplayName", sql.NVarChar(80), body.authorDisplayName?.trim() || "Biên tập Memoha");
     req.input("isFeatured", sql.Bit, body.isFeatured ? 1 : 0);
@@ -222,7 +224,8 @@ export async function PATCH(request: NextRequest) {
         updates.push("image_url = @imageUrl");
       }
       if (changes.mapUrl !== undefined) {
-        req.input("mapUrl", sql.NVarChar(2048), changes.mapUrl?.trim() || null);
+        const validatedMapUrl = validateMapUrl(changes.mapUrl);
+        req.input("mapUrl", sql.NVarChar(2048), validatedMapUrl);
         updates.push("map_url = @mapUrl");
       }
       if (changes.bookingUrl !== undefined) {
