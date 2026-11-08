@@ -8,7 +8,13 @@ import * as Tarn from "tarn";
 import { databaseConfig } from "../db/pools.ts";
 import { sendAuthEmail } from "./email.ts";
 import { buildVerifyEmail, buildResetPasswordEmail, buildPasswordChangedEmail } from "./email-templates.ts";
-import { verifyAgeAttestation } from "./age-attestation.ts";
+import {
+  POLICY_VERSION,
+  type SignupAttestation,
+  readSignupAttestation,
+  verifyAgeAttestation,
+} from "./age-attestation.ts";
+import { withUserContext } from "../db/tenant.ts";
 import { isPublicSignupEnabled } from "./public-signup.ts";
 
 let database: Kysely<Record<string, never>> | undefined;
@@ -73,9 +79,58 @@ function configureAuth() {
     databaseHooks: {
       user: {
         create: {
-          after: async user => {
+          after: async (user, context) => {
             if (user.emailVerified && user.account_status === "PENDING_EMAIL") {
               await sql`UPDATE dbo.[user] SET account_status='PENDING_CONSENT' WHERE id=${user.id}`.execute(getAuthDatabase());
+            }
+            const claims = (context as any)?.signupClaims
+              || readSignupAttestation(
+                (context as any)?.headers?.get?.("x-age-attestation")
+                || (context as any)?.request?.headers?.get?.("x-age-attestation")
+                || ((context as any)?.headers?.get?.("cookie") || "").split(";").map((c: string) => c.trim()).find((c: string) => c.startsWith("memoha_age_attestation="))?.split("=")[1]
+                || (typeof (context as any)?.body?.ageAttestation === "string" ? (context as any).body.ageAttestation : undefined)
+              );
+            if (claims) {
+              try {
+                await withUserContext(user.id, async tx => {
+                  const evidence = JSON.stringify({
+                    source: "signup",
+                    attestationVersion: claims.v,
+                    age16: claims.age16,
+                    terms: claims.terms,
+                    privacy: claims.privacy,
+                    policyVersion: claims.policyVersion,
+                    issuedAt: claims.issuedAt,
+                    acceptedAt: Date.now(),
+                    nonce: claims.nonce,
+                  });
+                  await tx.request()
+                    .input("userId", user.id)
+                    .input("policyVersion", claims.policyVersion)
+                    .input("evidence", evidence)
+                    .query(`
+                      IF NOT EXISTS (SELECT 1 FROM dbo.UserSettings WITH (UPDLOCK, HOLDLOCK) WHERE user_id=@userId)
+                      BEGIN
+                        INSERT INTO dbo.UserSettings (user_id, service_reminders_enabled, affiliate_personalization_enabled, affiliate_email_enabled)
+                        VALUES (@userId, 0, 0, 0);
+                      END;
+
+                      IF NOT EXISTS (SELECT 1 FROM dbo.ConsentRecords WHERE user_id=@userId AND purpose='TERMS_OF_SERVICE' AND policy_version=@policyVersion)
+                      BEGIN
+                        INSERT INTO dbo.ConsentRecords (user_id, purpose, policy_version, status, captured_at, evidence_minimal)
+                        VALUES (@userId, 'TERMS_OF_SERVICE', @policyVersion, 'GRANTED', SYSUTCDATETIME(), @evidence);
+                      END;
+
+                      IF NOT EXISTS (SELECT 1 FROM dbo.ConsentRecords WHERE user_id=@userId AND purpose='PERSONAL_DATA_PROCESSING' AND policy_version=@policyVersion)
+                      BEGIN
+                        INSERT INTO dbo.ConsentRecords (user_id, purpose, policy_version, status, captured_at, evidence_minimal)
+                        VALUES (@userId, 'PERSONAL_DATA_PROCESSING', @policyVersion, 'GRANTED', SYSUTCDATETIME(), @evidence);
+                      END;
+                    `);
+                });
+              } catch (err) {
+                console.error("Failed to persist signup consent under tenant context:", err);
+              }
             }
           },
         },
@@ -143,9 +198,11 @@ function configureAuth() {
         const cookieAttestation = cookieHeader.split(";").map(c => c.trim()).find(c => c.startsWith("memoha_age_attestation="))?.split("=")[1];
         const bodyAttestation = typeof ctx.body?.ageAttestation === "string" ? ctx.body.ageAttestation : undefined;
         const attestation = headerAttestation || cookieAttestation || bodyAttestation;
-        if (!verifyAgeAttestation(attestation)) {
-          throw new APIError("BAD_REQUEST", { message: "Yêu cầu xác nhận độ tuổi từ 16 trở lên trước khi đăng ký." });
+        const claims = readSignupAttestation(attestation);
+        if (!claims) {
+          throw new APIError("BAD_REQUEST", { message: "Vui lòng xác nhận bạn từ đủ 16 tuổi trở lên và tích chọn đồng ý riêng với Điều khoản dịch vụ cùng Chính sách bảo vệ dữ liệu cá nhân để tiếp tục." });
         }
+        (ctx as any).signupClaims = claims;
       }
       if (["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email"].includes(ctx.path) && typeof ctx.body?.email === "string") await limitAccount(ctx.path, ctx.body.email);
       const resetToken = ctx.body?.token || ctx.query?.token;

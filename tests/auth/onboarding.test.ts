@@ -60,7 +60,13 @@ after(async () => {
 
 test("issueAgeAttestation and verifyAgeAttestation handle boundaries, forgery and expiry", async () => {
   assert.equal(issueAgeAttestation(false), null);
-  const token = issueAgeAttestation(true);
+  assert.equal(issueAgeAttestation(true), null); // legacy boolean true is not accepted for legal consent
+  assert.equal(issueAgeAttestation({ isAtLeast16: false, termsAccepted: true, privacyAccepted: true }), null);
+  assert.equal(issueAgeAttestation({ isAtLeast16: true, termsAccepted: false, privacyAccepted: true }), null);
+  assert.equal(issueAgeAttestation({ isAtLeast16: true, termsAccepted: true, privacyAccepted: false }), null);
+  assert.equal(issueAgeAttestation({ isAtLeast16: true, termsAccepted: true, privacyAccepted: true, policyVersion: "invalid-version" }), null);
+
+  const token = issueAgeAttestation({ isAtLeast16: true, termsAccepted: true, privacyAccepted: true });
   assert.ok(token && typeof token === "string");
   assert.equal(verifyAgeAttestation(token), true);
 
@@ -69,9 +75,13 @@ test("issueAgeAttestation and verifyAgeAttestation handle boundaries, forgery an
   assert.equal(verifyAgeAttestation("garbage"), false);
   assert.equal(verifyAgeAttestation(`${token}tampered`), false);
 
-  const [ts, nonce, sig] = token.split(":");
-  const expiredTs = (Date.now() - 11 * 60 * 1000).toString();
-  assert.equal(verifyAgeAttestation(`${expiredTs}:${nonce}:${sig}`), false);
+  const [encodedPayload, sig] = token.split(".");
+  assert.ok(encodedPayload && sig);
+  const payload = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8"));
+  payload.issuedAt = Date.now() - 11 * 60 * 1000;
+  payload.expiresAt = payload.issuedAt + 10 * 60 * 1000;
+  const expiredPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  assert.equal(verifyAgeAttestation(`${expiredPayload}.${sig}`), false);
 });
 
 test("signup without valid 16+ attestation is rejected at server", async () => {
@@ -82,14 +92,14 @@ test("signup without valid 16+ attestation is rejected at server", async () => {
   const fakeAttestation = await request("/sign-up/email", { name: "Nam", email, password: "mật  6" }, undefined, "", { "x-age-attestation": "fake-attestation" });
   assert.equal(fakeAttestation.status, 400);
 
-  const validToken = issueAgeAttestation(true)!;
+  const validToken = issueAgeAttestation({ isAtLeast16: true, termsAccepted: true, privacyAccepted: true })!;
   const withAttestation = await request("/sign-up/email", { name: "Nam", email, password: "mật  6" }, undefined, "", { "x-age-attestation": validToken });
   assert.equal(withAttestation.status, 200);
 });
 
 test("PENDING_CONSENT blocks CRM until required consent is recorded and optional toggles default to off", async () => {
   const email = `consent-${randomUUID()}@example.test`;
-  const validToken = issueAgeAttestation(true)!;
+  const validToken = issueAgeAttestation({ isAtLeast16: true, termsAccepted: true, privacyAccepted: true })!;
   const signupRes = await request("/sign-up/email", { name: "Linh", email, password: "mật  6" }, undefined, "", { "x-age-attestation": validToken });
   assert.equal(signupRes.status, 200);
   const user = (await signupRes.json()).user;

@@ -92,6 +92,8 @@ export interface PublicWishlistResponse {
 export interface SubmitPublicWishlistInput {
   selectedItemIds: string[];
   guestNote?: string | null;
+  guestConsentAccepted?: boolean;
+  policyVersion?: string;
 }
 
 export interface SubmitPublicWishlistResponse {

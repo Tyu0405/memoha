@@ -859,9 +859,17 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
             {/* Top 3 món quà phù hợp */}
             <div className="flex flex-col justify-center">
-              <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-                <Sparkles className="size-3.5" />
-                <span>Top 3 món quà phù hợp</span>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                  <Sparkles className="size-3.5" />
+                  <span>Top 3 món quà phù hợp</span>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+                  <span>Liên kết tiếp thị liên kết · Không tăng giá mua</span>
+                  <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="underline font-semibold hover:text-primary">
+                    Chi tiết ↗
+                  </Link>
+                </span>
               </div>
               {bannerTop3Gifts.length === 0 ? (
                 <div className="flex items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white/50 p-6 text-center text-xs text-muted-foreground">
@@ -917,9 +925,10 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
                             className="text-[11px] font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1"
                           >
-                            <span>Xem nơi bán</span>
+                            <span>Xem nơi bán · Liên kết tiếp thị</span>
                             <ExternalLink className="size-3" />
                           </a>
                           <button
@@ -1146,6 +1155,16 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
           {/* SECTION 3: GỢI Ý CHO NGƯỜI NHẬN */}
           <section id="gift-suggestions" className="mt-14 pb-10">
+            <div className="mb-4 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs text-stone-700 leading-relaxed">
+              ℹ️ <strong className="text-stone-900">Minh bạch tiếp thị liên kết:</strong> Liên kết tiếp thị liên kết — Memoha có thể nhận hoa hồng từ đối tác khi bạn mua qua liên kết này mà không làm tăng giá mua của bạn.{" "}
+              <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 underline underline-offset-2 hover:text-primary">
+                Tìm hiểu thêm tại Điều khoản dịch vụ ↗
+              </Link>{" "}
+              ·{" "}
+              <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 underline underline-offset-2 hover:text-primary">
+                Chính sách bảo vệ dữ liệu ↗
+              </Link>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -1247,11 +1266,18 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                           </p>
                         )}
 
-                        <div className="mt-3 flex items-center justify-end border-t border-border/40 pt-2">
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/40 pt-2">
+                          <span
+                            className="text-[11px] text-muted-foreground"
+                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
+                          >
+                            Liên kết tiếp thị (Affiliate)
+                          </span>
                           <a
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
                             className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                           >
                             <span>Xem nơi bán</span>
@@ -1359,6 +1385,12 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
           {/* 4. KHỐI GỢI Ý AFFILIATE CHO NGƯỜI NHẬN */}
           <section className="mt-14 pb-10">
+            <div className="mb-4 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs text-stone-700 leading-relaxed">
+              ℹ️ <strong className="text-stone-900">Minh bạch tiếp thị liên kết:</strong> Liên kết tiếp thị liên kết — Memoha có thể nhận hoa hồng từ đối tác khi bạn mua qua liên kết này mà không làm tăng giá mua của bạn.{" "}
+              <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 underline underline-offset-2 hover:text-primary">
+                Tìm hiểu thêm ↗
+              </Link>
+            </div>
             <div className="flex items-center gap-2">
               <Sparkles className="size-5 text-primary" />
               <h2 className="font-display text-2xl font-semibold text-foreground">
@@ -1433,11 +1465,18 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                           </p>
                         )}
 
-                        <div className="mt-3 flex items-center justify-end border-t border-stone-100 pt-2">
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-2">
+                          <span
+                            className="text-[11px] text-stone-500"
+                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
+                          >
+                            Liên kết tiếp thị (Affiliate)
+                          </span>
                           <a
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                           >
                             <span>Xem nơi bán</span>
@@ -1685,6 +1724,13 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               </div>
             </div>
 
+            <div className="mt-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-[11px] text-stone-700 leading-snug">
+              ℹ️ <strong>Liên kết tiếp thị liên kết</strong> — Memoha có thể nhận hoa hồng từ đối tác khi bạn mua qua liên kết này mà không làm tăng giá mua của bạn.{" "}
+              <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="underline font-semibold">
+                Tìm hiểu thêm ↗
+              </Link>
+            </div>
+
             {/* Danh sách quà phù hợp */}
             <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1">
               {modalRecsLoading ? (
@@ -1741,9 +1787,10 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
                             className="text-[11px] font-medium text-stone-500 hover:text-primary inline-flex items-center gap-1 mt-1"
                           >
-                            <span>Xem nơi bán</span>
+                            <span>Xem nơi bán · Liên kết tiếp thị (Affiliate)</span>
                             <ExternalLink className="size-3" />
                           </a>
                         </div>

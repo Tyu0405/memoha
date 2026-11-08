@@ -10,9 +10,9 @@ const maxRows = 10_000;
 const encoder = new TextEncoder();
 const queries: Partial<Record<ExportTable, string>> = {
   settings: "SELECT TOP (10001) service_reminders_enabled,affiliate_personalization_enabled,affiliate_email_enabled,updated_at FROM dbo.UserSettings WHERE user_id=@userId",
-  consents: "SELECT TOP (10001) purpose,policy_version,status,captured_at,withdrawn_at FROM dbo.ConsentRecords WHERE user_id=@userId ORDER BY captured_at,consent_id",
+  consents: "SELECT TOP (10001) purpose,policy_version,status,captured_at,withdrawn_at,evidence_minimal FROM dbo.ConsentRecords WHERE user_id=@userId ORDER BY captured_at,consent_id",
   relationshipGroups: "SELECT TOP (10001) group_id,name,system_code,created_at,updated_at FROM dbo.RelationshipGroups WHERE user_id=@userId ORDER BY created_at,group_id",
-  relatives: "SELECT TOP (10001) relative_id,full_name,nickname,relationship_group,private_note,introduced_by_note,birthday_calendar,solar_month,solar_day,lunar_day,lunar_month,lunar_is_leap_month,last_contact_at,is_hidden,deleted_at,created_at,updated_at FROM dbo.Relatives WHERE user_id=@userId ORDER BY created_at,relative_id",
+  relatives: "SELECT TOP (10001) relative_id,full_name,nickname,relationship_group,private_note,introduced_by_note,birthday_calendar,solar_month,solar_day,lunar_day,lunar_month,lunar_is_leap_month,last_contact_at,is_hidden,deleted_at,closeness_score,sender_pronoun,receiver_pronoun,preferences_summary,quiz_age_group,quiz_lifestyle,quiz_budget_range,quiz_nearest_occasion,quiz_completed_at,created_at,updated_at FROM dbo.Relatives WHERE user_id=@userId ORDER BY created_at,relative_id",
   relativeTags: "SELECT TOP (10001) tag_id,relative_id,tag_type,tag_text,normalized_tag,created_at FROM dbo.RelativeTags WHERE user_id=@userId ORDER BY created_at,tag_id",
   interactions: "SELECT TOP (10001) interaction_id,relative_id,event_id,interaction_type,occurred_at_utc,note,created_at FROM dbo.InteractionNotes WHERE user_id=@userId ORDER BY occurred_at_utc,interaction_id",
   eventTypes: "SELECT TOP (10001) event_type_id,display_name,seed_code,created_at,updated_at FROM dbo.UserEventTypes WHERE user_id=@userId ORDER BY created_at,event_type_id",
@@ -24,6 +24,13 @@ const queries: Partial<Record<ExportTable, string>> = {
   giftDeliveries: "SELECT TOP (10001) delivery_id,gift_id,relative_id,recipient_name_snapshot,status,given_at,reaction,reaction_note,legacy_import,is_archived,archived_at,created_at,updated_at FROM dbo.GiftDeliveries WHERE user_id=@userId ORDER BY created_at,delivery_id",
   giftDeliveryEvents: "SELECT TOP (10001) delivery_id,relative_id,event_id,created_at FROM dbo.GiftDeliveryEvents WHERE user_id=@userId ORDER BY delivery_id,event_id",
   giftFollowups: "SELECT TOP (10001) delivery_id,event_id,occurrence_date,snooze_until,resolved_at,created_at,updated_at FROM dbo.GiftFollowups WHERE user_id=@userId ORDER BY created_at,followup_id",
+  dateJourneys: "SELECT TOP (10001) journey_id,title,journey_date,status,star_theme,takeaway_notes,canvas_x,canvas_y,created_at,updated_at FROM dbo.DateJourneys WHERE user_id=@userId ORDER BY created_at,journey_id",
+  journeyStops: "SELECT TOP (10001) stop_id,journey_id,order_index,time_slot,specific_time,location_name,location_address,expense_amount,expense_currency,paid_by_type,paid_by_relative_id,paid_by_name_snapshot,payer_label,expense_note,stop_notes,created_at,updated_at FROM dbo.JourneyStops WHERE user_id=@userId ORDER BY created_at,stop_id",
+  journeyStopParticipants: "SELECT TOP (10001) participant_id,stop_id,relative_id,relative_name_snapshot,participant_role,created_at FROM dbo.JourneyStopParticipants WHERE user_id=@userId ORDER BY created_at,participant_id",
+  journeyStopGifts: "SELECT TOP (10001) gift_link_id,stop_id,delivery_id,created_at FROM dbo.JourneyStopGifts WHERE user_id=@userId ORDER BY created_at,gift_link_id",
+  journeyStopMedia: "SELECT TOP (10001) media_id,stop_id,media_kind,mime_type,file_name,thumbnail_file_name,size_bytes,duration_seconds,caption,sort_order,state,staged_expires_at,created_at,updated_at FROM dbo.JourneyStopMedia WHERE user_id=@userId ORDER BY created_at,media_id",
+  relativeWishlistLinks: "SELECT TOP (10001) wishlist_id,relative_id,sender_display_name,recipient_display_name,occasion_label,candidate_item_ids_json,selected_item_ids_json,guest_note,status,expires_at,responded_at,guest_consent_at,guest_consent_policy_version,created_at,updated_at FROM dbo.RelativeWishlistLinks WHERE user_id=@userId ORDER BY created_at,wishlist_id",
+  reminderStageLogs: "SELECT TOP (10001) stage_log_id,relative_id,event_id,occasion_key,cycle_year,stage_code,delivery_state,payload_snapshot_json,created_at,updated_at FROM dbo.ReminderStageLogs WHERE user_id=@userId ORDER BY created_at,stage_log_id",
 };
 
 export async function exportProfile(pool: sql.ConnectionPool, userId: string): Promise<ExportProfile | null> {

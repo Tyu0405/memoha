@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { Heart, Gift, Sparkles, Check, AlertCircle, Send } from "lucide-react";
+import { Heart, Gift, Sparkles, AlertCircle, Send, ShieldCheck } from "lucide-react";
+
+const POLICY_VERSION = "2026-11-v1";
 
 interface PublicWishlistGiftItem {
   catalogItemId: string;
@@ -36,6 +39,7 @@ export default function PublicWishlistPage() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [guestNote, setGuestNote] = useState("");
+  const [guestConsentAccepted, setGuestConsentAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -132,6 +136,10 @@ export default function PublicWishlistPage() {
       setSubmitError("Hãy tích chọn ít nhất 1 món quà bạn yêu thích nhé!");
       return;
     }
+    if (!guestConsentAccepted) {
+      setSubmitError("Vui lòng tích chọn ô đồng ý gửi lựa chọn món quà và lời nhắn trước khi gửi nhé!");
+      return;
+    }
     setSubmitting(true);
     setSubmitError("");
     try {
@@ -141,6 +149,9 @@ export default function PublicWishlistPage() {
         body: JSON.stringify({
           selectedItemIds: selectedIds,
           guestNote: guestNote.trim() || undefined,
+          guestConsentAccepted: true,
+          consentAccepted: true,
+          policyVersion: POLICY_VERSION,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -172,7 +183,7 @@ export default function PublicWishlistPage() {
 
   if (expiredOrInvalid || !wishlist) {
     return (
-      <main className="min-h-screen bg-[#FAF9F6] text-[#35302C] flex items-center justify-center p-6">
+      <main className="min-h-screen bg-[#FAF9F6] text-[#35302C] flex flex-col items-center justify-center p-6 gap-6">
         <div
           role="alert"
           className="w-full max-w-md rounded-3xl border border-[#EBE7DF] bg-white p-8 text-center shadow-sm space-y-4"
@@ -188,13 +199,29 @@ export default function PublicWishlistPage() {
               "Thiệp chọn quà này đã hết thời hạn hiệu lực hoặc đã được thu hồi. Bạn hãy nhắn người gửi tạo lại đường dẫn mới nhé!"}
           </p>
         </div>
+        <footer className="text-center text-xs text-[#7A6E63] space-x-2">
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#35302C]">
+            Chính sách bảo vệ dữ liệu cá nhân
+          </Link>
+          <span>·</span>
+          <Link href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#35302C]">
+            Điều khoản dịch vụ
+          </Link>
+          <span>·</span>
+          <a
+            href="mailto:privacy@memoha.vn?subject=Bao%20cao%20lien%20ket%20Wishlist%20Memoha"
+            className="underline hover:text-[#35302C]"
+          >
+            Báo cáo nội dung hoặc yêu cầu gỡ bỏ
+          </a>
+        </footer>
       </main>
     );
   }
 
   if (submitted) {
     return (
-      <main className="min-h-screen bg-[#FAF9F6] text-[#35302C] flex items-center justify-center p-6">
+      <main className="min-h-screen bg-[#FAF9F6] text-[#35302C] flex flex-col items-center justify-center p-6 gap-6">
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -218,12 +245,28 @@ export default function PublicWishlistPage() {
             Xem hoặc đổi lại lựa chọn
           </button>
         </motion.div>
+        <footer className="text-center text-xs text-[#7A6E63] space-x-2">
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#35302C]">
+            Chính sách bảo vệ dữ liệu cá nhân
+          </Link>
+          <span>·</span>
+          <Link href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#35302C]">
+            Điều khoản dịch vụ
+          </Link>
+          <span>·</span>
+          <a
+            href="mailto:privacy@memoha.vn?subject=Bao%20cao%20lien%20ket%20Wishlist%20Memoha"
+            className="underline hover:text-[#35302C]"
+          >
+            Báo cáo nội dung hoặc yêu cầu gỡ bỏ
+          </a>
+        </footer>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#FAF9F6] text-[#35302C] pb-28">
+    <main className="min-h-screen bg-[#FAF9F6] text-[#35302C] pb-36">
       <div className="mx-auto max-w-2xl px-4 pt-6 sm:pt-10 space-y-6">
         {/* Top Brand Bar */}
         <header className="flex items-center justify-between border-b border-[#EBE7DF] pb-3 text-xs text-[#7A6E63]">
@@ -250,7 +293,7 @@ export default function PublicWishlistPage() {
         </section>
 
         {/* Gift Cards List (Zero-Price & Zero-Affiliate Link) */}
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           <div className="space-y-4">
             {wishlist.items.map((item) => {
               const isSelected = selectedIds.includes(item.catalogItemId);
@@ -337,6 +380,49 @@ export default function PublicWishlistPage() {
             />
           </div>
 
+          {/* Guest Privacy Notice & Mandatory Unchecked Consent Checkbox */}
+          <div className="rounded-2xl border border-[#EBE7DF] bg-white p-4 sm:p-5 space-y-3">
+            <div className="flex items-start gap-2.5 text-xs text-[#7A6E63] leading-relaxed">
+              <ShieldCheck className="size-4 text-[#6C896F] shrink-0 mt-0.5" />
+              <p>
+                🔒 <strong className="text-[#35302C]">Quyền riêng tư của bạn:</strong> Các món quà bạn tích chọn và lời
+                nhắn bên trên được gửi cho <strong className="text-[#35302C]">{wishlist.senderDisplayName}</strong> xem
+                trên Memoha để chuẩn bị quà tặng cho bạn. Vì đây là đường dẫn chia sẻ theo mã bí mật, bất kỳ ai đang giữ
+                đường dẫn còn hiệu lực cũng có thể xem hoặc cập nhật lựa chọn trên đường dẫn này cho đến khi liên kết tự
+                động ngừng truy cập khi hết hạn (<code className="text-[11px]">410 Gone</code>), và dữ liệu sẽ được xóa
+                vĩnh viễn khi chủ tài khoản xóa hồ sơ người thân hoặc xóa tài khoản. Vui lòng không nhập mật khẩu, số
+                CCCD hoặc thông tin tài khoản ngân hàng vào ô lời nhắn.
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2.5 cursor-pointer min-h-[44px] pt-1 select-none text-xs sm:text-sm text-[#35302C]">
+              <input
+                type="checkbox"
+                name="guestConsentAccepted"
+                required
+                checked={guestConsentAccepted}
+                onChange={(e) => {
+                  setGuestConsentAccepted(e.target.checked);
+                  if (e.target.checked) setSubmitError("");
+                }}
+                className="mt-0.5 size-4 shrink-0 rounded border-[#C86D51] text-[#C86D51] focus:ring-[#C86D51]/30 cursor-pointer"
+              />
+              <span className="leading-snug font-medium">
+                Tôi đồng ý gửi lựa chọn món quà và lời nhắn này cho{" "}
+                <strong>{wishlist.senderDisplayName}</strong> thông qua Memoha theo{" "}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#C86D51] underline underline-offset-2 hover:opacity-85"
+                >
+                  Chính sách bảo vệ dữ liệu cá nhân ↗
+                </Link>{" "}
+                <em>(Phiên bản {POLICY_VERSION})</em>.
+              </span>
+            </label>
+          </div>
+
           {submitError && (
             <p
               role="alert"
@@ -345,6 +431,38 @@ export default function PublicWishlistPage() {
               {submitError}
             </p>
           )}
+
+          {/* Legal & Report Footer inside page body */}
+          <footer className="pt-2 pb-4 text-center text-xs text-[#7A6E63] leading-relaxed">
+            <p>
+              Thiệp chọn quà bí mật được tạo trên <strong className="text-[#35302C]">Memoha</strong> (ẩn 100% giá tiền)
+              {" · "}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-[#35302C]"
+              >
+                Chính sách bảo vệ dữ liệu cá nhân
+              </Link>
+              {" · "}
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-[#35302C]"
+              >
+                Điều khoản dịch vụ
+              </Link>
+              {" · "}
+              <a
+                href="mailto:privacy@memoha.vn?subject=Bao%20cao%20lien%20ket%20Wishlist%20Memoha"
+                className="underline underline-offset-2 hover:text-[#35302C]"
+              >
+                Báo cáo nội dung hoặc yêu cầu gỡ bỏ
+              </a>
+            </p>
+          </footer>
 
           {/* Sticky Bottom CTA */}
           <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#EBE7DF] p-4">
@@ -355,7 +473,7 @@ export default function PublicWishlistPage() {
               </div>
               <button
                 type="submit"
-                disabled={submitting || selectedIds.length === 0}
+                disabled={submitting || selectedIds.length === 0 || !guestConsentAccepted}
                 className="min-h-[48px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-[#6C896F] px-6 py-3 text-sm font-bold text-white shadow-sm hover:opacity-95 disabled:opacity-50 transition-all cursor-pointer active:scale-95"
               >
                 <Send className="size-4" />

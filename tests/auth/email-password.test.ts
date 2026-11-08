@@ -18,7 +18,7 @@ let source = 0;
 async function request(path: string, body?: object, ip = `192.0.2.${++source}`, cookie = "") {
   return auth.handler(new Request(`${origin}/api/auth${path}`, {
     method: body ? "POST" : "GET",
-    headers: { "content-type": "application/json", origin, "x-forwarded-for": ip, cookie, host: "evil.example", "x-age-attestation": issueAgeAttestation(true)! },
+    headers: { "content-type": "application/json", origin, "x-forwarded-for": ip, cookie, host: "evil.example", "x-age-attestation": issueAgeAttestation({ isAtLeast16: true, termsAccepted: true, privacyAccepted: true })! },
     ...(body ? { body: JSON.stringify(body) } : {}),
   }));
 }

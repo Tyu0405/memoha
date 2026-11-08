@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -567,6 +568,19 @@ export function GiftFinderQuizModal({
                 )}
               </div>
 
+              {/* Affiliate Disclosure Banner */}
+              <div className="rounded-2xl border border-amber-200/80 bg-amber-50/75 px-3.5 py-2.5 text-[11px] text-[#35302C] leading-relaxed">
+                ℹ️ <strong>Minh bạch tiếp thị liên kết:</strong> Liên kết tiếp thị liên kết — Memoha có thể nhận hoa hồng từ đối tác khi bạn mua qua liên kết này mà không làm tăng giá mua của bạn.{" "}
+                <Link
+                  href="/terms#affiliate"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#C86D51] underline underline-offset-2 hover:opacity-85"
+                >
+                  Tìm hiểu thêm ↗
+                </Link>
+              </div>
+
               {/* Recommendations List */}
               {recommendations.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[#EBE7DF] p-6 text-center text-xs text-[#7A6E63]">
@@ -641,9 +655,10 @@ export function GiftFinderQuizModal({
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="rounded-xl border border-[#EBE7DF] p-1.5 text-[#7A6E63] hover:text-[#35302C]"
-                            title="Xem sản phẩm"
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#EBE7DF] px-2.5 py-1.5 text-[11px] font-medium text-[#7A6E63] hover:text-[#35302C]"
+                            title="Liên kết tiếp thị (Affiliate) — Chuyển đến sàn TMĐT đối tác, không tăng giá mua của bạn"
                           >
+                            <span>Liên kết tiếp thị</span>
                             <ExternalLink className="size-3.5" />
                           </a>
                         </div>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Promote a tested staging branch to production (NHA-99).
 # Run from the production worktree as the single writer (Single-Writer Gate).
-# Steps: staging health -> push staging -> merge into prod branch -> push -> migrate -> rebuild prod -> verify :3000.
+# Steps: staging health -> push staging -> merge into prod branch -> push -> build prod image -> migrate prod DB -> restart prod -> verify :3000.
 set -euo pipefail
 
 PROD_DIR="${PROD_DIR:-/srv/memoha}"
@@ -10,6 +10,7 @@ PROD_BRANCH="${PROD_BRANCH:-feature/memoha-events-reminders}"
 STAGING_BRANCH="${STAGING_BRANCH:-staging}"
 STAGING_HEALTH="${STAGING_HEALTH:-http://127.0.0.1:3001/api/health}"
 PROD_HEALTH="${PROD_HEALTH:-http://127.0.0.1:3000/api/health}"
+PROD_IMAGE="${PROD_IMAGE:-memoha:release}"
 COMPOSE=(docker compose -f compose.prod.yml -f compose.ec2.yml --env-file .env.production)
 
 say() { printf '==> %s\n' "$*"; }
@@ -31,10 +32,10 @@ git merge --no-edit "$STAGING_BRANCH"
 say "4/6 push $PROD_BRANCH"
 git push origin "$PROD_BRANCH"
 
-say "5/6 migrate and rebuild production"
-"${COMPOSE[@]}" build web
+say "5/6 build $PROD_IMAGE, migrate production DB, and restart production containers"
+docker build -t "$PROD_IMAGE" .
 "${COMPOSE[@]}" run --rm migrate
-"${COMPOSE[@]}" up -d --no-deps web worker
+"${COMPOSE[@]}" up -d --no-deps --force-recreate web worker
 
 say "6/6 verify production health"
 for _ in $(seq 1 30); do

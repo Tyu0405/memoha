@@ -218,6 +218,13 @@ export async function submitPublicWishlist(
   token: string,
   input: SubmitPublicWishlistInput
 ): Promise<SubmitPublicWishlistResponse> {
+  if (input?.guestConsentAccepted !== true) {
+    throw new WishlistError(
+      "Vui lòng xác nhận đồng ý để gửi lựa chọn quà tặng và lời nhắn đến người gửi.",
+      400
+    );
+  }
+
   const cleanToken = token?.trim();
   if (!cleanToken || cleanToken.length < 24 || cleanToken.length > 64) {
     throw new WishlistError("Đường dẫn chọn quà không tồn tại hoặc đã hết hạn", 404);
@@ -241,6 +248,8 @@ export async function submitPublicWishlist(
     req.input("share_token", sql.VarChar(64), cleanToken);
     req.input("selected_item_ids_json", sql.NVarChar(sql.MAX), JSON.stringify(selectedIds));
     req.input("guest_note", sql.NVarChar(500), guestNote);
+    req.input("guest_consent_accepted", sql.Bit, 1);
+    req.input("guest_consent_policy_version", sql.VarChar(32), input.policyVersion?.trim() || "2026-11-v1");
 
     const res = await req.execute("dbo.SubmitPublicWishlistSelection");
     const resultRow = res.recordset?.[0] || {};
@@ -259,6 +268,9 @@ export async function submitPublicWishlist(
     }
     if (err?.number === 51074) {
       throw new WishlistError("Đường dẫn chọn quà này đã hết hạn hoặc không còn tồn tại", 410);
+    }
+    if (err?.number === 50400) {
+      throw new WishlistError(err.message || "Vui lòng xác nhận đồng ý để gửi lựa chọn quà tặng và lời nhắn đến người gửi.", 400);
     }
     if (err?.number === 51075 || err?.number === 51072) {
       throw new WishlistError(err.message || "Vui lòng chọn từ 1 đến 5 món quà hợp lệ", 400);
