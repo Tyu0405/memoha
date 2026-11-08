@@ -231,7 +231,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
           <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>⭐ Người đặc biệt (Nhân vật chính)</label>
           {relatives.length === 0 ? (
             <p style={{ fontSize: "0.85rem", color: "#666" }}>
-              Bạn chưa có người thân nào. <Link href="/relationships/new">Thêm người thân</Link> trước.
+              Bạn chưa có người thân nào. <Link href="/relationships?new=1">Thêm người thân</Link> trước.
             </p>
           ) : (
             <div className="event-relative-picker" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSpecialOpen(false); }}>
@@ -254,7 +254,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
           <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Người liên quan</label>
           {relatives.length === 0 ? (
             <p style={{ fontSize: "0.85rem", color: "#666" }}>
-              Bạn chưa có người thân nào. <Link href="/relationships/new">Thêm người thân</Link> trước để gắn vào sự kiện.
+              Bạn chưa có người thân nào. <Link href="/relationships?new=1">Thêm người thân</Link> trước để gắn vào sự kiện.
             </p>
           ) : (
             <div className="event-relative-picker" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setRelativeOpen(false); }}>

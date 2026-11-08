@@ -167,12 +167,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         const rels: Relative[] = data.items || [];
         setRelatives(rels);
         if (!selectedRecipientId && rels.length > 0) {
-          const ba = rels.find(
-            (r) =>
-              r.fullName.toLowerCase().includes("ba") ||
-              (r.nickname && r.nickname.toLowerCase().includes("ba"))
-          );
-          setSelectedRecipientId(ba ? ba.relativeId : rels[0].relativeId);
+          setSelectedRecipientId(rels[0].relativeId);
         }
       }
       if (evRes.ok) {
@@ -595,70 +590,184 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     return relatives.find((r) => r.relativeId === id)?.fullName || "Người thân";
   };
 
-  // Tính toán sự kiện sắp tới cho Banner & Alert Box
+  // Tính toán sự kiện sắp tới CHỈ từ dữ liệu thật của tài khoản (không dùng dữ liệu giả mặc định)
   const upcomingEventData = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const validRelativeIds = new Set(relatives.map((r) => r.relativeId));
 
-    let nearest = {
-      daysUntil: 7,
-      occasionLabel: "Sinh nhật",
-      dateStr: "12/11",
-      eventTitle: "Sinh nhật Ba",
-      hasChosenGift: false,
-      eventId: "",
-    };
+    let nearest: {
+      daysUntil: number;
+      occasionLabel: string;
+      dateStr: string;
+      eventTitle: string;
+      hasChosenGift: boolean;
+      eventId: string;
+      relativeId: string;
+    } | null = null;
+    let minDiff = Infinity;
 
-    if (events.length > 0) {
-      let minDiff = Infinity;
-      for (const ev of events) {
-        const next = nextOccurrence(ev.date, new Date(today.getTime() - 86400000));
-        if (next) {
-          const occDate = new Date(`${next.date}T00:00:00`);
-          const diffDays = Math.ceil(
-            (occDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    // a) Duyệt events đang active của tài khoản
+    for (const ev of events) {
+      const linkedPersons = [...(ev.specialPersons || []), ...(ev.participants || [])];
+      let matchedRelativeId = "";
+      if (linkedPersons.length > 0) {
+        const existingRel = linkedPersons.find((p) => validRelativeIds.has(p.relativeId));
+        if (!existingRel) {
+          // Bỏ qua sự kiện mồ côi của người thân đã xóa
+          continue;
+        }
+        matchedRelativeId = existingRel.relativeId;
+      }
+
+      const next = nextOccurrence(ev.date, new Date(today.getTime() - 86400000));
+      if (next) {
+        const occDate = new Date(`${next.date}T00:00:00`);
+        const diffDays = Math.ceil(
+          (occDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        if (diffDays >= 0 && diffDays < minDiff) {
+          minDiff = diffDays;
+          const hasGift = items.some(
+            (g) =>
+              g.eventId === ev.eventId ||
+              (matchedRelativeId && g.relativeId === matchedRelativeId && g.status !== "GIVEN") ||
+              (g.targetOccasion &&
+                g.targetOccasion.toLowerCase() === ev.title.toLowerCase())
           );
-          if (diffDays >= 0 && diffDays < minDiff) {
-            minDiff = diffDays;
-            const hasGift = items.some(
-              (g) =>
-                g.eventId === ev.eventId ||
-                (g.targetOccasion &&
-                  g.targetOccasion.toLowerCase() === ev.title.toLowerCase())
-            );
-            const dateParts = next.date.split("-");
-            nearest = {
-              daysUntil: diffDays === 0 ? 0 : diffDays,
-              occasionLabel: ev.eventType || "Dịp lễ",
-              dateStr: `${dateParts[2]}/${dateParts[1]}`,
-              eventTitle: ev.title,
-              hasChosenGift: hasGift,
-              eventId: ev.eventId,
-            };
-          }
+          const dateParts = next.date.split("-");
+          nearest = {
+            daysUntil: diffDays === 0 ? 0 : diffDays,
+            occasionLabel: ev.eventType || "Dịp lễ",
+            dateStr: `${dateParts[2]}/${dateParts[1]}`,
+            eventTitle: ev.title,
+            hasChosenGift: hasGift,
+            eventId: ev.eventId,
+            relativeId: matchedRelativeId,
+          };
         }
       }
     }
-    return nearest;
-  }, [events, items]);
 
-  const bannerRecipientId = useMemo(() => {
-    if (upcomingEventData.eventId) {
-      const ev = events.find((e) => e.eventId === upcomingEventData.eventId);
-      if (ev) {
-        const p = [...(ev.specialPersons || []), ...(ev.participants || [])];
-        if (p.length > 0) return p[0].relativeId;
+    // b) Duyệt thêm danh sách relatives thật có lưu ngày sinh
+    for (const rel of relatives) {
+      let bdayEventDate: EventDate | null = null;
+      if (rel.birthdayCalendar === "SOLAR" && rel.solarMonth && rel.solarDay) {
+        bdayEventDate = {
+          recurrenceType: "SOLAR_ANNUAL",
+          solarMonth: rel.solarMonth,
+          solarDay: rel.solarDay,
+        };
+      } else if (rel.birthdayCalendar === "LUNAR" && rel.lunarMonth && rel.lunarDay) {
+        bdayEventDate = {
+          recurrenceType: "LUNAR_ANNUAL",
+          lunarMonth: rel.lunarMonth,
+          lunarDay: rel.lunarDay,
+          lunarIsLeapMonth: Boolean(rel.lunarIsLeapMonth),
+        };
+      } else if (rel.solarMonth && rel.solarDay) {
+        bdayEventDate = {
+          recurrenceType: "SOLAR_ANNUAL",
+          solarMonth: rel.solarMonth,
+          solarDay: rel.solarDay,
+        };
+      } else if (rel.lunarMonth && rel.lunarDay) {
+        bdayEventDate = {
+          recurrenceType: "LUNAR_ANNUAL",
+          lunarMonth: rel.lunarMonth,
+          lunarDay: rel.lunarDay,
+          lunarIsLeapMonth: Boolean(rel.lunarIsLeapMonth),
+        };
+      }
+
+      if (!bdayEventDate) continue;
+      const next = nextOccurrence(bdayEventDate, new Date(today.getTime() - 86400000));
+      if (next) {
+        const occDate = new Date(`${next.date}T00:00:00`);
+        const diffDays = Math.ceil(
+          (occDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        if (diffDays >= 0 && diffDays < minDiff) {
+          minDiff = diffDays;
+          const bdayTitle = `Sinh nhật ${rel.fullName}`;
+          const hasGift = items.some(
+            (g) =>
+              g.relativeId === rel.relativeId ||
+              (g.targetOccasion &&
+                g.targetOccasion.toLowerCase() === bdayTitle.toLowerCase())
+          );
+          const dateParts = next.date.split("-");
+          nearest = {
+            daysUntil: diffDays === 0 ? 0 : diffDays,
+            occasionLabel: "Sinh nhật",
+            dateStr: `${dateParts[2]}/${dateParts[1]}`,
+            eventTitle: bdayTitle,
+            hasChosenGift: hasGift,
+            eventId: "",
+            relativeId: rel.relativeId,
+          };
+        }
       }
     }
-    return selectedRecipientId || relatives[0]?.relativeId || "";
-  }, [upcomingEventData.eventId, events, selectedRecipientId, relatives]);
+
+    return nearest;
+  }, [events, relatives, items]);
+
+  const bannerRecipientId = useMemo(() => {
+    if (upcomingEventData?.relativeId) {
+      return upcomingEventData.relativeId;
+    }
+    return relatives[0]?.relativeId || "";
+  }, [upcomingEventData, relatives]);
+
+  const bannerRecipientName = useMemo(() => {
+    if (!bannerRecipientId) return "";
+    return relatives.find((r) => r.relativeId === bannerRecipientId)?.fullName || "";
+  }, [bannerRecipientId, relatives]);
+
+  const [bannerRecs, setBannerRecs] = useState<CatalogItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    async function fetchBannerRecs() {
+      if (!bannerRecipientId) {
+        setBannerRecs(catalogItems);
+        return;
+      }
+      if (bannerRecipientId === selectedRecipientId && recipientRecommendations.length > 0) {
+        setBannerRecs(recipientRecommendations);
+        return;
+      }
+      try {
+        const res = await fetch(`/api/gift-recommendations?relativeId=${encodeURIComponent(bannerRecipientId)}`);
+        if (!active) return;
+        if (res.ok) {
+          const data = await res.json();
+          const recs: CatalogItem[] = data.items || [];
+          const matchedIds = new Set(recs.map((r) => r.catalogItemId));
+          const fillers = catalogItems.filter((c) => !matchedIds.has(c.catalogItemId));
+          setBannerRecs([...recs, ...fillers]);
+        } else {
+          setBannerRecs(catalogItems);
+        }
+      } catch {
+        if (active) setBannerRecs(catalogItems);
+      }
+    }
+    void fetchBannerRecs();
+    return () => {
+      active = false;
+    };
+  }, [bannerRecipientId, selectedRecipientId, recipientRecommendations, catalogItems]);
 
   const bannerTop3Gifts = useMemo(() => {
+    if (bannerRecs.length > 0) {
+      return bannerRecs.slice(0, 3);
+    }
     if (recipientRecommendations.length > 0) {
       return recipientRecommendations.slice(0, 3);
     }
     return catalogItems.slice(0, 3);
-  }, [recipientRecommendations, catalogItems]);
+  }, [bannerRecs, recipientRecommendations, catalogItems]);
 
   // EXP-01 Phân hệ 4 & 6: Ghi nhận Impressions tự động cho Top 3 món quà phù hợp
   const reportedImpressionRef = useRef<string>("");
@@ -678,14 +787,13 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     }).catch(() => {});
   }, [bannerTop3Gifts]);
 
-
   function handleOpenChooseGiftModal() {
     let defaultRelId = bannerRecipientId || selectedRecipientId;
     if (!defaultRelId && relatives.length > 0) {
       defaultRelId = relatives[0].relativeId;
     }
     setModalRecipientId(defaultRelId);
-    setModalEventId(upcomingEventData.eventId || "");
+    setModalEventId(upcomingEventData?.eventId || "");
     setIsChooseGiftModalOpen(true);
   }
 
@@ -722,7 +830,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
   const selectedRecipientName = useMemo(() => {
     return (
-      relatives.find((r) => r.relativeId === selectedRecipientId)?.fullName || "Ba"
+      relatives.find((r) => r.relativeId === selectedRecipientId)?.fullName || ""
     );
   }, [relatives, selectedRecipientId]);
 
@@ -822,47 +930,91 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         <div className="animate-in fade-in duration-200">
           {/* SECTION 1: BANNER DỊP SẮP TỚI + 3 GỢI Ý NHANH */}
           <section className="mt-8 grid gap-6 rounded-3xl bg-gradient-warm p-6 shadow-card md:grid-cols-[auto_1fr] md:p-8">
-            <div className="flex items-center gap-5">
-              <div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-card">
-                <div>
-                  <div className="font-display text-5xl font-semibold leading-none text-primary">
-                    {upcomingEventData.daysUntil}
-                  </div>
-                  <div className="mt-1 text-sm font-medium text-muted-foreground">
-                    ngày nữa
+            {upcomingEventData ? (
+              <div className="flex items-center gap-5">
+                <div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-card">
+                  <div>
+                    <div className="font-display text-5xl font-semibold leading-none text-primary">
+                      {upcomingEventData.daysUntil}
+                    </div>
+                    <div className="mt-1 text-sm font-medium text-muted-foreground">
+                      ngày nữa
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div>
-                <div className="text-sm font-medium text-accent-foreground">
-                  {upcomingEventData.occasionLabel} · {upcomingEventData.dateStr}
+                <div>
+                  <div className="text-sm font-medium text-accent-foreground">
+                    {upcomingEventData.occasionLabel} · {upcomingEventData.dateStr}
+                  </div>
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
+                    {upcomingEventData.eventTitle}
+                  </h2>
+                  <p className="mt-1 text-[15px] text-muted-foreground">
+                    {upcomingEventData.hasChosenGift
+                      ? "Đã chuẩn bị quà cho dịp này."
+                      : "Bạn chưa chốt món quà nào."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleOpenChooseGiftModal}
+                    className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 transition cursor-pointer"
+                  >
+                    <Gift className="size-4" />
+                    <span>Chọn quà ngay</span>
+                  </button>
                 </div>
-                <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
-                  {upcomingEventData.eventTitle}
-                </h2>
-                <p className="mt-1 text-[15px] text-muted-foreground">
-                  {upcomingEventData.hasChosenGift
-                    ? "Đã chuẩn bị quà cho dịp này."
-                    : "Bạn chưa chốt món quà nào."}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleOpenChooseGiftModal}
-                  className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 transition cursor-pointer"
-                >
-                  <Gift className="size-4" />
-                  <span>Chọn quà ngay</span>
-                </button>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center gap-5 max-w-md">
+                <div className="grid size-24 shrink-0 place-items-center rounded-2xl bg-card text-primary shadow-card">
+                  <CalendarDays className="size-10 stroke-[1.6]" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-primary">
+                    Nhắc lịch chuẩn bị quà
+                  </div>
+                  <h2 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-foreground">
+                    Chưa có dịp kỷ niệm sắp tới
+                  </h2>
+                  <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    Thêm ngày sinh người thân hoặc sự kiện mới để Memoha nhắc chuẩn bị quà đúng lúc.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Link
+                      href="/events"
+                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs sm:text-sm font-semibold text-primary-foreground hover:opacity-90 transition"
+                    >
+                      <CalendarDays className="size-4" />
+                      <span>Thêm sự kiện / dịp lễ</span>
+                    </Link>
+                    {relatives.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleOpenChooseGiftModal}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs sm:text-sm font-semibold text-foreground hover:bg-muted transition cursor-pointer"
+                      >
+                        <Gift className="size-4 text-primary" />
+                        <span>Chọn quà ngay</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Top 3 món quà phù hợp */}
             <div className="flex flex-col justify-center">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
                   <Sparkles className="size-3.5" />
-                  <span>Top 3 món quà phù hợp</span>
+                  <span>
+                    {upcomingEventData?.relativeId && bannerRecipientName
+                      ? `Top 3 món quà phù hợp cho ${bannerRecipientName}`
+                      : bannerRecipientName
+                        ? `Top 3 gợi ý cho ${bannerRecipientName}`
+                        : "Top 3 quà tặng tinh tuyển"}
+                  </span>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
                   <span>Liên kết tiếp thị liên kết · Không tăng giá mua</span>
@@ -938,7 +1090,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                               e.stopPropagation();
                               void saveDiscoveryItem(item, {
                                 relativeId: bannerRecipientId,
-                                eventId: upcomingEventData.eventId || undefined,
+                                eventId: upcomingEventData?.eventId || undefined,
                               });
                             }}
                             className={`text-xs font-semibold inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
@@ -1170,7 +1322,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                 <div className="flex items-center gap-2">
                   <Sparkles className="size-5 text-primary" />
                   <h2 className="font-display text-2xl font-semibold text-foreground">
-                    Gợi ý cho {selectedRecipientName}
+                    Gợi ý cho {selectedRecipientName || "người thương"}
                   </h2>
                 </div>
                 <p className="mt-1 text-[15px] text-muted-foreground">
@@ -1326,26 +1478,37 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               <div className="size-11 rounded-xl bg-orange-100 flex items-center justify-center text-primary shrink-0">
                 <CalendarDays className="size-5" />
               </div>
-              <div>
-                <h3 className="font-bold text-sm text-stone-800">
-                  {upcomingEventData.eventTitle} · {upcomingEventData.dateStr}
-                </h3>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  Còn {upcomingEventData.daysUntil} ngày nữa đến ngày đặc biệt của{" "}
-                  {selectedRecipientName}.
-                </p>
-              </div>
+              {upcomingEventData ? (
+                <div>
+                  <h3 className="font-bold text-sm text-stone-800">
+                    {upcomingEventData.eventTitle} · {upcomingEventData.dateStr}
+                  </h3>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    Còn {upcomingEventData.daysUntil} ngày nữa đến ngày đặc biệt của{" "}
+                    {bannerRecipientName || selectedRecipientName || "người thân"}.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <h3 className="font-bold text-sm text-stone-800">
+                    Chưa có dịp kỷ niệm sắp tới
+                  </h3>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    Thêm ngày sinh người thân hoặc sự kiện mới để theo dõi tiến độ chuẩn bị quà.
+                  </p>
+                </div>
+              )}
             </div>
             <button
               type="button"
               onClick={() => {
                 setPrefilledDrawerItem(null);
-                setDrawerTargetRelativeId(selectedRecipientId || "");
+                setDrawerTargetRelativeId(selectedRecipientId || bannerRecipientId || "");
                 setIsDrawerOpen(true);
               }}
               className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-800 hover:border-primary hover:text-primary transition-colors cursor-pointer"
             >
-              Chọn quà cho {selectedRecipientName} &rarr;
+              Chọn quà cho {selectedRecipientName || bannerRecipientName || "người thân"} &rarr;
             </button>
           </div>
 
@@ -1394,7 +1557,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
             <div className="flex items-center gap-2">
               <Sparkles className="size-5 text-primary" />
               <h2 className="font-display text-2xl font-semibold text-foreground">
-                Gợi ý cho {selectedRecipientName}
+                Gợi ý cho {selectedRecipientName || "người thương"}
               </h2>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">

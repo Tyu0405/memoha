@@ -21,13 +21,13 @@ interface UrgentCalloutBannerProps {
 }
 
 export function UrgentCalloutBanner({
-  title = "Còn 7 ngày nữa là Sinh nhật Ba, bạn chưa chuẩn bị quà!",
-  targetRelativeName = "Ba",
+  title,
+  targetRelativeName = "người thân",
   items = DEFAULT_BANNER_ITEMS,
   onSaveIdea,
 }: UrgentCalloutBannerProps) {
   const displayItems = items && items.length > 0 ? items.slice(0, 3) : DEFAULT_BANNER_ITEMS;
-  if (!displayItems.length) return null;
+  if (!title || !displayItems.length) return null;
 
   return (
     <section
@@ -40,7 +40,7 @@ export function UrgentCalloutBanner({
           <span>{title}</span>
         </div>
         <div className="flex items-center gap-1.5 text-xs text-[#9a6015]/80">
-          <span>Gợi ý nhanh cho {targetRelativeName}</span>
+          <span>Gợi ý nhanh cho {targetRelativeName || "người thân"}</span>
           <span>·</span>
           <span>giao hỏa tốc</span>
           <span>·</span>

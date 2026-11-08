@@ -73,8 +73,8 @@ export function AppShell({ children, section, actorRole, quickBlurred = false, u
 
   const userNavItems = [
     { href: "/home", label: "Dashboard", icon: Sprout },
-    { href: "/interactions", label: "Tương tác", icon: MessageSquare },
     { href: "/relationships", label: "Mối quan hệ", icon: Users },
+    { href: "/interactions", label: "Tương tác", icon: MessageSquare },
     { href: "/events", label: "Sự kiện/dịp lễ", icon: CalendarDays },
     { href: "/gifts", label: "Quà Tặng", icon: Gift },
   ];

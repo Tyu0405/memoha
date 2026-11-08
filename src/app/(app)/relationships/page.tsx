@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useMemo, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, useMemo, type FormEvent } from "react";
 import {
   Heart,
   Users,
@@ -34,7 +35,11 @@ function removeVietnameseTones(str: string): string {
     .toLowerCase();
 }
 
-export default function RelationshipsPage() {
+function RelationshipsPageContent() {
+  const searchParams = useSearchParams();
+  const queryRelativeId = searchParams.get("id") || "";
+  const queryNew = searchParams.get("new") || "";
+
   const [relatives, setRelatives] = useState<Relative[]>([]);
   const [groups, setGroups] = useState<RelationshipGroupItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,6 +134,21 @@ export default function RelationshipsPage() {
     void loadGroups();
     void loadRelatives();
   }, []);
+
+  useEffect(() => {
+    if (queryNew === "1") {
+      setEditingRelative(null);
+      setFormError("");
+      setShowAddModal(true);
+    }
+  }, [queryNew]);
+
+  useEffect(() => {
+    if (queryRelativeId && relatives.some(r => r.relativeId === queryRelativeId)) {
+      setActiveRelativeId(queryRelativeId);
+      setMobileView("detail");
+    }
+  }, [queryRelativeId, relatives]);
 
   // Filtered relatives: by selected group and search query
   const filteredRelatives = useMemo(() => {
@@ -635,19 +655,17 @@ export default function RelationshipsPage() {
 
                         {/* Name & Subtitle */}
                         <div className="min-w-0">
-                          <Link
-                            href={`/relationships/${r.relativeId}`}
-                            onClick={e => {
-                              // On desktop, clicking the item just changes detail pane without navigating away
-                              if (window.innerWidth >= 1024) {
-                                e.preventDefault();
-                                setActiveRelativeId(r.relativeId);
-                              }
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveRelativeId(r.relativeId);
+                              setMobileView("detail");
                             }}
-                            className="text-sm font-semibold text-foreground truncate block sensitive-content memoha-sensitive hover:text-primary transition-colors"
+                            className="text-left text-sm font-semibold text-foreground truncate block sensitive-content memoha-sensitive hover:text-primary transition-colors cursor-pointer"
                           >
                             {r.fullName}
-                          </Link>
+                          </button>
                           <p className="text-xs text-muted-foreground truncate">
                             <span className="font-medium text-foreground/80">{r.relationshipGroup}</span>
                             {r.nickname ? (
@@ -677,13 +695,6 @@ export default function RelationshipsPage() {
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                         </button>
-                        {/* Hidden link for test automation if needed */}
-                        <Link
-                          href={`/relationships/${r.relativeId}`}
-                          className="text-xs text-primary font-medium hover:underline inline-flex items-center"
-                        >
-                          Chi tiết →
-                        </Link>
                         <ChevronRight
                           className={`h-4 w-4 ${
                             isActive ? "text-primary" : "text-muted-foreground"
@@ -806,10 +817,18 @@ export default function RelationshipsPage() {
                         setFormError("");
                         setShowAddModal(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background hover:bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors shrink-0 shadow-xs"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background hover:bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors shrink-0 shadow-xs cursor-pointer"
                     >
                       <Pencil className="h-3 w-3 text-muted-foreground" />
                       Chỉnh sửa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteRelative(activeRelative.relativeId)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-terracotta/30 bg-background hover:bg-terracotta/10 px-3.5 py-1.5 text-xs font-medium text-terracotta hover:text-destructive transition-colors shrink-0 shadow-xs cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Xóa hồ sơ
                     </button>
                   </div>
                 </div>
@@ -1350,5 +1369,14 @@ export default function RelationshipsPage() {
         />
       )}
     </div>
+  );
+}
+
+
+export default function RelationshipsPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Đang tải...</div>}>
+      <RelationshipsPageContent />
+    </Suspense>
   );
 }

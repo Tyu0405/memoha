@@ -355,7 +355,7 @@ export default function TimelinePage() {
                       <span>cùng </span>
                       {relativeId ? (
                         <Link
-                          href={`/relationships/${relativeId}`}
+                          href={`/relationships?id=${relativeId}`}
                           className="sensitive-content memoha-sensitive font-medium hover:underline"
                         >
                           {relativeName}
