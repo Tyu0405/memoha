@@ -482,7 +482,7 @@ function RelationshipsPageContent() {
             Nhóm quan hệ
           </button>
 
-          {/* + Thêm người thân Button */}
+          {/* Thêm mối quan hệ Button */}
           <button
             type="button"
             onClick={() => {
@@ -493,7 +493,7 @@ function RelationshipsPageContent() {
             className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-1.5 text-xs font-medium transition-colors shadow-xs"
           >
             <Plus className="h-3.5 w-3.5" />
-            + Thêm người thân
+            Thêm mối quan hệ
           </button>
         </div>
       </header>
@@ -1212,7 +1212,7 @@ function RelationshipsPageContent() {
           <div className="w-full max-w-lg rounded-3xl bg-background border border-border shadow-2xl p-6 md:p-8 space-y-5">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-heading font-bold uppercase tracking-wide text-foreground">
-                {editingRelative ? "Chỉnh sửa hồ sơ" : "Thêm người thân mới"}
+                {editingRelative ? "Chỉnh sửa hồ sơ" : "Thêm mối quan hệ mới"}
               </h3>
               <button
                 type="button"

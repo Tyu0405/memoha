@@ -637,7 +637,7 @@ export default function Home() {
             <div className="garden-empty py-4 text-center space-y-2">
               <p className="text-xs text-muted-foreground">Bạn chưa có hồ sơ người thân nào để ghi chú.</p>
               <Link href="/relationships" className="text-xs font-semibold text-primary underline">
-                Thêm người thân
+                Thêm mối quan hệ
               </Link>
             </div>
           ) : (
