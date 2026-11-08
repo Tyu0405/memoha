@@ -1030,7 +1030,7 @@ export default function InteractionsPage() {
           >
             {/* Drawer Header */}
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-              <h2 id="interaction-drawer-title" className="font-serif font-bold text-lg text-stone-900">
+              <h2 id="interaction-drawer-title" className="font-serif font-bold uppercase tracking-wide text-lg text-stone-900">
                 {editingId ? "Chỉnh sửa tương tác" : "Thêm tương tác mới"}
               </h2>
               <button
@@ -1281,7 +1281,7 @@ export default function InteractionsPage() {
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-              <h2 id="type-modal-title" className="font-serif font-bold text-lg text-stone-900 flex items-center gap-2">
+              <h2 id="type-modal-title" className="font-serif font-bold uppercase tracking-wide text-lg text-stone-900 flex items-center gap-2">
                 <Settings className="w-5 h-5 text-stone-500" />
                 Quản lý kiểu tương tác
               </h2>
@@ -1399,10 +1399,10 @@ export default function InteractionsPage() {
 
             {/* Form Add New Type */}
             <form onSubmit={handleAddType} className="mt-5 pt-4 border-t border-stone-100 space-y-3">
-              <label className="text-xs font-semibold text-stone-800 block">Thêm kiểu tương tác mới</label>
+              <label className="text-xs font-bold uppercase tracking-wide text-stone-800 block">Thêm kiểu tương tác mới</label>
               <div className="space-y-3">
                 <div>
-                  <label className="text-xs font-medium text-stone-700 block mb-1">
+                  <label className="text-xs font-semibold text-stone-700 block mb-1">
                     Tên kiểu tương tác <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1449,7 +1449,7 @@ export default function InteractionsPage() {
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
               <Trash2 className="w-6 h-6" />
             </div>
-            <h3 id="confirm-delete-title" className="font-serif font-bold text-base text-stone-900 mb-1">
+            <h3 id="confirm-delete-title" className="font-serif font-bold uppercase tracking-wide text-base text-stone-900 mb-1">
               Xóa ghi chú tương tác?
             </h3>
             <p className="text-xs text-stone-500 mb-5 leading-relaxed">

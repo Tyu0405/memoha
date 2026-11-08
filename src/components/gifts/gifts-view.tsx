@@ -24,7 +24,10 @@ import {
   Smile,
   HelpCircle,
   ChevronDown,
+  Flame,
 } from "lucide-react";
+import { GiftEscalationBanner } from "../reminders/gift-escalation-banner.tsx";
+import { GreetingStudioModal } from "../greetings/greeting-studio-modal.tsx";
 import confetti from "canvas-confetti";
 import type { UserGift, GiftStatus } from "../../features/gifts/types.ts";
 import type { Relative } from "../../features/relationships/types.ts";
@@ -46,6 +49,8 @@ export interface CatalogItem {
   affiliateUrl?: string | null;
   reason?: string;
   categorySnapshot?: string | null;
+  campaignBadge?: string | null;
+  campaignTitle?: string | null;
 }
 
 interface GiftsViewProps {
@@ -119,6 +124,16 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
   // Confirmation modal for GIVEN status
   const [giftedItem, setGiftedItem] = useState<UserGift | null>(null);
+
+  // EXP-01 Phân hệ 1: Trợ lý Lời chúc Cá nhân hóa
+  const [greetingModalOpen, setGreetingModalOpen] = useState(false);
+  const [greetingModalData, setGreetingModalData] = useState<{
+    eventId?: string;
+    relativeId?: string;
+    relativeName?: string;
+    occasion?: string;
+  }>({});
+
   const [givenAt, setGivenAt] = useState(toVnDateString(new Date()));
   const [reaction, setReaction] = useState<"LOVED" | "NEUTRAL" | "UNUSED" | "">("");
   const [reactionNote, setReactionNote] = useState("");
@@ -645,6 +660,25 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
     return catalogItems.slice(0, 3);
   }, [recipientRecommendations, catalogItems]);
 
+  // EXP-01 Phân hệ 4 & 6: Ghi nhận Impressions tự động cho Top 3 món quà phù hợp
+  const reportedImpressionRef = useRef<string>("");
+  useEffect(() => {
+    if (!bannerTop3Gifts || bannerTop3Gifts.length === 0) return;
+    const ids = bannerTop3Gifts
+      .map((g) => g.catalogItemId)
+      .filter(Boolean);
+    const key = [...ids].sort().join(",");
+    if (!key || reportedImpressionRef.current === key) return;
+    reportedImpressionRef.current = key;
+
+    void fetch("/api/catalog/impressions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ catalogItemIds: ids }),
+    }).catch(() => {});
+  }, [bannerTop3Gifts]);
+
+
   function handleOpenChooseGiftModal() {
     let defaultRelId = bannerRecipientId || selectedRecipientId;
     if (!defaultRelId && relatives.length > 0) {
@@ -724,18 +758,34 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           <h1 className="font-display text-4xl font-semibold text-foreground">
             Quà tặng
           </h1>
-          <button
-            type="button"
-            onClick={() => {
-              setPrefilledDrawerItem(null);
-              setDrawerTargetRelativeId(selectedRecipientId || "");
-              setIsDrawerOpen(true);
-            }}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground shadow-card transition hover:opacity-90 cursor-pointer"
-          >
-            <Plus className="size-5" />
-            <span>Thêm ý tưởng</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setGreetingModalData({
+                  relativeId: selectedRecipientId || undefined,
+                  relativeName: selectedRecipientName || undefined,
+                });
+                setGreetingModalOpen(true);
+              }}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-terracotta/40 bg-soft-orange/30 hover:bg-soft-orange/60 px-4 text-sm font-semibold text-terracotta transition shadow-2xs cursor-pointer"
+            >
+              <Sparkles className="size-4 text-terracotta" />
+              <span>Viết lời chúc AI</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPrefilledDrawerItem(null);
+                setDrawerTargetRelativeId(selectedRecipientId || "");
+                setIsDrawerOpen(true);
+              }}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground shadow-card transition hover:opacity-90 cursor-pointer"
+            >
+              <Plus className="size-5" />
+              <span>Thêm ý tưởng</span>
+            </button>
+          </div>
         </div>
 
         {/* THANH CHUYỂN TAB CHÍNH */}
@@ -846,6 +896,14 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                             </div>
                           )}
                           <div className="min-w-0 flex flex-col justify-center">
+                            {(item.campaignBadge || item.campaignTitle) && (
+                              <div className="mb-1">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-[10px] font-bold">
+                                  <Flame size={10} className="text-rose-600" />
+                                  {item.campaignBadge || item.campaignTitle}
+                                </span>
+                              </div>
+                            )}
                             <div className="text-[14px] font-semibold leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
                               {item.title}
                             </div>
@@ -1051,7 +1109,6 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                         key={gift.giftId}
                         gift={gift}
                         recipientName={getRecipientName(gift.relativeId)}
-                        onStatusChange={changeStatus}
                         onRemove={removeItem}
                         onEdit={editItem}
                         onViewDetail={(g) => setViewingGift(g)}
@@ -1867,6 +1924,22 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           </div>
         </div>
       )}
+
+      {/* EXP-01 Phân hệ 1: Trợ lý Lời chúc Cá nhân hóa */}
+      <GreetingStudioModal
+        isOpen={greetingModalOpen}
+        onClose={() => setGreetingModalOpen(false)}
+        eventId={greetingModalData.eventId}
+        relativeId={greetingModalData.relativeId}
+        relativeName={greetingModalData.relativeName}
+        defaultOccasion={greetingModalData.occasion}
+        relatives={relatives.map((r) => ({
+          relativeId: r.relativeId,
+          fullName: r.fullName,
+          relationshipGroup: r.relationshipGroup,
+          nickname: r.nickname || undefined,
+        }))}
+      />
     </div>
   );
 }

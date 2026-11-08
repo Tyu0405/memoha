@@ -614,7 +614,7 @@ export default function Home() {
           className="rounded-2xl bg-white border border-orange-900/5 p-5 shadow-[0_8px_30px_-4px_rgba(250,124,72,0.08)] space-y-3"
         >
           <div className="flex items-center justify-between">
-            <h2 id="quick-note-heading" className="font-heading font-semibold text-sm text-foreground">
+            <h2 id="quick-note-heading" className="font-heading font-bold uppercase tracking-wide text-sm text-foreground">
               Ghi chú nhanh<span className="sr-only"> (Quick Note)</span>
             </h2>
             <span className="text-[11px] text-muted-foreground">Giữ lại khi còn nhớ</span>
@@ -644,7 +644,7 @@ export default function Home() {
             <form onSubmit={handleQuickNoteSubmit} aria-busy={submittingNote} className="space-y-3">
             <div className="space-y-2">
               <div>
-                <label htmlFor="quick-relative" className="text-xs font-medium text-muted-foreground block mb-1">
+                <label htmlFor="quick-relative" className="text-xs font-semibold text-foreground block mb-1">
                   Người thân
                 </label>
                 <select
@@ -667,7 +667,7 @@ export default function Home() {
               </div>
 
               <div>
-                <label htmlFor="quick-type" className="text-xs font-medium text-muted-foreground block mb-1">
+                <label htmlFor="quick-type" className="text-xs font-semibold text-foreground block mb-1">
                   Hình thức tương tác
                 </label>
                 <select
@@ -873,7 +873,7 @@ export default function Home() {
             className="w-full max-w-lg rounded-3xl bg-cream dark:bg-card p-6 border border-border shadow-lift relative"
           >
             <div className="flex items-center justify-between pb-3 border-b border-border/40">
-              <h2 id="quick-note-modal-title" className="font-heading font-semibold text-lg text-foreground">
+              <h2 id="quick-note-modal-title" className="font-heading font-bold uppercase tracking-wide text-lg text-foreground">
                 Ghi nhanh trong 15 giây
               </h2>
               <button
@@ -899,7 +899,7 @@ export default function Home() {
               )}
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">
+                <label className="text-xs font-semibold text-foreground block mb-1">
                   Người thân *
                 </label>
                 <select
@@ -917,7 +917,7 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                <label className="text-xs font-semibold text-foreground block mb-1.5">
                   Hình thức tương tác
                 </label>
                 <div className="flex flex-wrap gap-2">

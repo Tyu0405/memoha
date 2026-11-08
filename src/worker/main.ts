@@ -5,6 +5,7 @@ import { sendReminder } from "./send-reminder.ts";
 import { createWorkerPool } from "../server/db/pools.ts";
 import { processFeedbackAttachmentCleanup, processUserUploadCleanup } from "./feedback-cleanup.ts";
 import { processDateMediaCleanup } from "./date-media-cleanup.ts";
+import { runCatalogWatchdogBatch } from "./catalog-watchdog.ts";
 import { isSystemSenderReady, readSystemMailSender } from "../server/mail/system-sender.ts";
 
 const intervalMs = 60_000;
@@ -51,6 +52,11 @@ while (!shutdown.signal.aborted) {
   try { await processDateMediaCleanup(); }
   catch (error) {
     console.warn("Date media cleanup skipped/failed:", error instanceof Error ? error.message : error);
+  }
+
+  try { await runCatalogWatchdogBatch(new Date()); }
+  catch (error) {
+    console.warn("Catalog watchdog batch skipped/failed:", error instanceof Error ? error.message : error);
   }
 
   if (!shutdown.signal.aborted) {

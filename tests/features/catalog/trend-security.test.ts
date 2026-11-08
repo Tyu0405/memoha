@@ -56,6 +56,7 @@ test("scanTrends rejects invalid query parameters with validation error", async 
   // Excessive string lengths for occasion / season
   await assert.rejects(scanTrends({ occasion: "x".repeat(129) }), /Bộ lọc không hợp lệ/);
   await assert.rejects(scanTrends({ season: "x".repeat(129) }), /Bộ lọc không hợp lệ/);
+  await assert.rejects(scanTrends({ keyword: "x".repeat(121) }), /Bộ lọc không hợp lệ/);
 });
 
 test("enrichGift handles regex special characters in titles without throwing", () => {
@@ -84,4 +85,60 @@ test("Admin guard protects trending endpoint against unauthenticated and CSRF re
   const deniedUnauth = await guard(reqUnauth);
   assert.ok(deniedUnauth);
   assert.equal(deniedUnauth.status, 401);
+});
+
+import { POST as watchdogPost } from "../../../src/app/api/admin/catalog/watchdog/route.ts";
+import { getAuth } from "../../../src/server/auth/auth.ts";
+import { runWatchdogScan } from "../../../src/features/catalog/watchdog.ts";
+
+test("Admin Watchdog endpoint rejects unauthenticated requests and blocks simulatedOverrides injection at HTTP boundary", async () => {
+  // 1. Unauthenticated request rejected by guard
+  const reqUnauth = new Request("http://localhost:3000/api/admin/catalog/watchdog", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ limit: 10 }),
+  });
+  const resUnauth = await watchdogPost(reqUnauth);
+  assert.equal(resUnauth.status, 401);
+
+  // 2. Authenticated request with simulatedOverrides is strictly rejected at HTTP boundary (HTTP 400)
+  const auth = getAuth();
+  (auth.api as any).getSession = async () => ({
+    session: { id: "test-sess", userId: "test-user" },
+    user: {
+      id: "test-user",
+      name: "Admin",
+      email: "admin@memoha.vn",
+      emailVerified: true,
+      account_status: "ACTIVE",
+      app_role: "CATALOG_ADMIN",
+      createdAt: new Date(),
+    },
+  });
+
+  const reqOverrides = new Request("http://localhost:3000/api/admin/catalog/watchdog", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "host": "localhost:3000",
+    },
+    body: JSON.stringify({
+      limit: 10,
+      simulatedOverrides: {
+        "fake-id": { httpStatus: 200 },
+      },
+    }),
+  });
+  const resOverrides = await watchdogPost(reqOverrides);
+  assert.equal(resOverrides.status, 400);
+  const jsonOverrides = await resOverrides.json();
+  assert.match(jsonOverrides.error.message, /Không được phép truyền simulatedOverrides qua API/);
+
+  // 3. Service guard: runWatchdogScan rejects simulatedOverrides on default DB pool without write
+  await assert.rejects(
+    runWatchdogScan({
+      simulatedOverrides: { "fake-id": { httpStatus: 200 } },
+    }),
+    /Không được phép dùng simulatedOverrides với database chính/
+  );
 });

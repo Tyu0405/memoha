@@ -56,7 +56,7 @@ export function FeedbackModal({ onClose, onSuccess }: { onClose: () => void; onS
   return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget && !loading) onClose(); }}>
     <section role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-stone-200 bg-[#fffdf8] p-5 shadow-2xl sm:p-7">
       <header className="flex items-start justify-between gap-4">
-        <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-orange-800">Memoha lắng nghe</p><h2 id="feedback-title" className="mt-1 font-heading text-2xl font-semibold text-stone-900">Góp ý &amp; Báo lỗi</h2><p className="mt-2 text-sm text-stone-600">Ý kiến của bạn giúp chúng tôi hoàn thiện Memoha mỗi ngày.</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-orange-800">Memoha lắng nghe</p><h2 id="feedback-title" className="mt-1 font-heading text-2xl font-bold uppercase tracking-wide text-stone-900">Góp ý &amp; Báo lỗi</h2><p className="mt-2 text-sm text-stone-600">Ý kiến của bạn giúp chúng tôi hoàn thiện Memoha mỗi ngày.</p></div>
         <button type="button" aria-label="Đóng biểu mẫu" disabled={loading} onClick={onClose} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-stone-100 disabled:opacity-50"><X size={20}/></button>
       </header>
       <form onSubmit={submit} className="mt-6 space-y-5">
@@ -71,8 +71,11 @@ export function FeedbackModal({ onClose, onSuccess }: { onClose: () => void; onS
           <span className="mt-1 block text-xs font-normal text-stone-500">5–120 ký tự</span>
         </label>
         <label className="block text-sm font-semibold text-stone-800">Mô tả
-          <textarea required minLength={10} maxLength={2000} rows={5} value={description} onChange={event => setDescription(event.target.value)} disabled={loading} placeholder="Mô tả các bước xảy ra lỗi hoặc điều bạn mong muốn…" className="mt-2 w-full resize-y rounded-xl border border-stone-300 bg-white p-3 font-normal outline-none focus:border-orange-700 focus:ring-2 focus:ring-orange-100" />
-          <span className={`mt-1 block text-right text-xs font-normal ${description.length >= 2000 ? "text-rose-700" : description.length > 1800 ? "text-amber-700" : "text-stone-500"}`}>{description.length} / 2000</span>
+          <textarea required minLength={5} maxLength={2000} rows={5} value={description} onChange={event => setDescription(event.target.value)} disabled={loading} placeholder="Mô tả các bước xảy ra lỗi hoặc điều bạn mong muốn…" className="mt-2 w-full resize-y rounded-xl border border-stone-300 bg-white p-3 font-normal outline-none focus:border-orange-700 focus:ring-2 focus:ring-orange-100" />
+          <div className="mt-1 flex items-center justify-between text-xs font-normal">
+            <span className="text-stone-500">5–2.000 ký tự</span>
+            <span className={description.length >= 2000 ? "text-rose-700" : description.length > 1800 ? "text-amber-700" : "text-stone-500"}>{description.length} / 2000</span>
+          </div>
         </label>
         <div>
           <p className="mb-2 text-sm font-semibold text-stone-800">Ảnh minh họa <span className="font-normal text-stone-500">(tùy chọn, tối đa 5 MB)</span></p>
@@ -85,7 +88,7 @@ export function FeedbackModal({ onClose, onSuccess }: { onClose: () => void; onS
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-stone-200 pt-4">
           <button type="button" disabled={loading} onClick={onClose} className="min-h-11 rounded-full border border-stone-300 px-5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50">Hủy</button>
-          <button type="submit" disabled={loading || title.trim().length < 5 || description.trim().length < 10} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-orange-800 px-5 text-sm font-semibold text-white hover:bg-orange-900 disabled:cursor-not-allowed disabled:opacity-50">{loading && <LoaderCircle className="animate-spin" size={16}/>} {loading ? "Đang gửi…" : "Gửi góp ý"}</button>
+          <button type="submit" disabled={loading || title.trim().length < 5 || description.trim().length < 5} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-orange-800 px-5 text-sm font-semibold text-white hover:bg-orange-900 disabled:cursor-not-allowed disabled:opacity-50">{loading && <LoaderCircle className="animate-spin" size={16}/>} {loading ? "Đang gửi…" : "Gửi góp ý"}</button>
         </div>
       </form>
     </section>

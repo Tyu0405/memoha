@@ -1,8 +1,6 @@
-import { lstat, unlink } from "node:fs/promises";
-import path from "node:path";
 import sql from "mssql";
 import { createWorkerPool } from "../server/db/pools.ts";
-import { uploadsRoot } from "../server/uploads/storage.ts";
+import { deleteUploadedObject, userStorageKey } from "../server/uploads/storage.ts";
 
 type CleanupItem = {
   cleanup_id: string;
@@ -16,36 +14,7 @@ type CleanupItem = {
 const validOriginal = /^[0-9a-f-]{36}\.(?:jpg|png|webp|heic)$/i;
 const validThumbnail = /^[0-9a-f-]{36}\.thumb\.webp$/i;
 
-async function removeFile(root: string, userHash: string, fileName: string, pattern: RegExp) {
-  if (!pattern.test(fileName)) throw new Error("Invalid cleanup filename");
-  const directory = path.resolve(root, userHash);
-  if (path.dirname(directory) !== path.resolve(root) || path.basename(directory) !== userHash) {
-    throw new Error("Cleanup directory escaped uploads root");
-  }
-  let directoryInfo;
-  try { directoryInfo = await lstat(directory); }
-  catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return;
-    throw error;
-  }
-  if (directoryInfo.isSymbolicLink() || !directoryInfo.isDirectory()) throw new Error("Cleanup owner folder is not a regular directory");
-  const target = path.resolve(directory, fileName);
-  if (path.dirname(target) !== directory) throw new Error("Cleanup file escaped owner folder");
-  try {
-    const fileInfo = await lstat(target);
-    if (fileInfo.isSymbolicLink() || !fileInfo.isFile()) throw new Error("Cleanup target is not a regular file");
-    await unlink(target);
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return;
-    throw error;
-  }
-}
-
 export async function processDateMediaCleanup() {
-  const root = uploadsRoot();
-  const rootInfo = await lstat(root);
-  if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new Error("Uploads root is unavailable");
-
   const pool = createWorkerPool();
   try {
     await pool.connect();
@@ -55,8 +24,12 @@ export async function processDateMediaCleanup() {
       let succeeded = false;
       try {
         if (!/^[a-f0-9]{64}$/.test(item.user_hash)) throw new Error("Invalid owner hash");
-        await removeFile(root, item.user_hash, item.file_name, validOriginal);
-        if (item.thumbnail_file_name) await removeFile(root, item.user_hash, item.thumbnail_file_name, validThumbnail);
+        if (!validOriginal.test(item.file_name)) throw new Error("Invalid cleanup filename");
+        await deleteUploadedObject(userStorageKey(item.user_hash, item.file_name));
+        if (item.thumbnail_file_name) {
+          if (!validThumbnail.test(item.thumbnail_file_name)) throw new Error("Invalid cleanup thumbnail filename");
+          await deleteUploadedObject(userStorageKey(item.user_hash, item.thumbnail_file_name));
+        }
         succeeded = true;
       } catch (error) {
         const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "CLEANUP_ERROR";

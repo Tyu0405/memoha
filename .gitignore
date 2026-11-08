@@ -28,3 +28,8 @@ tests/qa/fixtures/*.png
 
 start_server.bat
 server.log
+
+# Secrets, runtime data and tooling output (NHA-99)
+secrets/
+data/
+graphify-out/

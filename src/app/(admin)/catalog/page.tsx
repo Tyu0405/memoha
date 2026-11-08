@@ -17,12 +17,27 @@ import {
   PlugZap,
   ShieldCheck,
   Flame,
+  BarChart3,
+  CalendarHeart,
+  Activity,
 } from "lucide-react";
 import { CATALOG_GROUPS, type CatalogGift, type CatalogGroup, type CatalogPlatform } from "../../../features/catalog/types.ts";
 import { AccessTradeConfigModal, type AccessTradeSettings } from "../../../components/catalog/accesstrade-config-modal.tsx";
 import { AiTrendRadarModal } from "../../../components/catalog/ai-trend-radar-modal.tsx";
 import { StagingQueueTab, type DraftItem } from "../../../components/catalog/staging-queue-tab.tsx";
 import { MagicFillCard, type MagicFillResult } from "../../../components/catalog/magic-fill-card.tsx";
+import { AffiliateAnalyticsPanel } from "../../../components/catalog/affiliate-analytics-panel.tsx";
+import { SeasonalCampaignModal } from "../../../components/catalog/seasonal-campaign-modal.tsx";
+import { WatchdogModal } from "../../../components/catalog/watchdog-modal.tsx";
+
+type CatalogGiftExtended = CatalogGift & {
+  linkHealthStatus?: "OK" | "HEALTHY" | "PRICE_DRIFT" | "OUT_OF_STOCK" | "LINK_BROKEN" | string;
+  healthStatus?: string;
+  priceEstimateVnd?: number | null;
+  previousPriceVnd?: number | null;
+  impressionCount?: number;
+  saveCount?: number;
+};
 
 const PAGE_SIZE = 10;
 
@@ -45,10 +60,12 @@ export default function CatalogAdminPage() {
   const skipFilterReset = useRef(true);
 
   // Tab & Automation States
-  const [activeTab, setActiveTab] = useState<"published" | "drafts">("published");
+  const [activeTab, setActiveTab] = useState<"published" | "drafts" | "analytics">("published");
   const [accessTradeSettings, setAccessTradeSettings] = useState<AccessTradeSettings | null>(null);
   const [accessTradeModalOpen, setAccessTradeModalOpen] = useState(false);
   const [aiTrendModalOpen, setAiTrendModalOpen] = useState(false);
+  const [watchdogModalOpen, setWatchdogModalOpen] = useState(false);
+  const [campaignModalOpen, setCampaignModalOpen] = useState(false);
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [editingDraft, setEditingDraft] = useState<DraftItem | null>(null);
@@ -74,7 +91,7 @@ export default function CatalogAdminPage() {
     const requestedPage = Number(params.get("page"));
     setPage(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
     const tabParam = params.get("tab");
-    if (tabParam === "drafts") setActiveTab("drafts");
+    if (tabParam === "drafts" || tabParam === "analytics") setActiveTab(tabParam);
     urlReady.current = true;
     const restoreFromUrl = () => {
       const current = new URLSearchParams(window.location.search);
@@ -86,7 +103,7 @@ export default function CatalogAdminPage() {
       const nextPage = Number(current.get("page"));
       setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
       const nextTab = current.get("tab");
-      if (nextTab === "drafts" || nextTab === "published") setActiveTab(nextTab as "published" | "drafts");
+      if (nextTab === "drafts" || nextTab === "published" || nextTab === "analytics") setActiveTab(nextTab as "published" | "drafts" | "analytics");
     };
     window.addEventListener("popstate", restoreFromUrl);
     return () => window.removeEventListener("popstate", restoreFromUrl);
@@ -185,7 +202,7 @@ export default function CatalogAdminPage() {
     if (platformFilter !== "ALL") params.set("platform", platformFilter);
     if (visibilityFilter !== "ALL") params.set("visibility", visibilityFilter);
     if (groupFilter !== "ALL") params.set("group", groupFilter);
-    if (activeTab === "drafts") params.set("tab", "drafts");
+    if (activeTab === "drafts" || activeTab === "analytics") params.set("tab", activeTab);
     const query = params.toString();
     const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}`;
     window.history.replaceState({}, "", nextUrl);
@@ -321,6 +338,26 @@ export default function CatalogAdminPage() {
             <span>Quét Quà Trending AI & Nhập Hàng Loạt</span>
           </button>
 
+          {/* EXP-01 Phân hệ 5: Nút Kiểm tra sức khỏe liên kết & Giá (Watchdog) */}
+          <button
+            type="button"
+            onClick={() => setWatchdogModalOpen(true)}
+            className="h-[42px] px-3.5 rounded-xl border border-[#EBE7DF] bg-white hover:bg-[#FAF9F6] text-[#35302C] text-xs font-semibold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-2xs"
+          >
+            <Activity size={16} className="text-[#6C896F]" />
+            <span>Kiểm tra sức khỏe liên kết</span>
+          </button>
+
+          {/* EXP-01 Phân hệ 6: Nút Quản lý Chiến dịch Mùa Lễ */}
+          <button
+            type="button"
+            onClick={() => setCampaignModalOpen(true)}
+            className="h-[42px] px-3.5 rounded-xl border border-[#C86D51]/30 bg-[#FDF2EE] hover:bg-[#C86D51]/15 text-[#C86D51] text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-2xs"
+          >
+            <CalendarHeart size={16} />
+            <span>Quản lý Chiến dịch Mùa Lễ</span>
+          </button>
+
           <button
             type="button"
             className="catalog-btn-ghost inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px]"
@@ -394,6 +431,19 @@ export default function CatalogAdminPage() {
           >
             {drafts.length}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("analytics")}
+          className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            activeTab === "analytics"
+              ? "bg-white text-stone-900 shadow-xs"
+              : "text-stone-600 hover:text-stone-900"
+          }`}
+        >
+          <BarChart3 size={14} className="text-[#6C896F]" />
+          <span>Hiệu quả Tiếp thị & Chuyển đổi</span>
         </button>
       </div>
 
@@ -489,7 +539,40 @@ export default function CatalogAdminPage() {
                       <Gift className="catalog-thumb-fallback" size={22} aria-hidden="true" />
                     </span>
                     <div className="catalog-row-main">
-                      <strong className="catalog-row-title">{item.title}</strong>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="catalog-row-title">{item.title}</strong>
+                        {(() => {
+                          const ext = item as CatalogGiftExtended;
+                          const hs = ext.linkHealthStatus || ext.healthStatus || "OK";
+                          if (hs === "LINK_BROKEN" || hs === "OUT_OF_STOCK") {
+                            return (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 border border-rose-300 px-2 py-0.5 text-[10px] font-bold animate-pulse">
+                                {hs === "OUT_OF_STOCK" ? "Hết hàng" : "Link lỗi"}
+                              </span>
+                            );
+                          }
+                          if (hs === "PRICE_DRIFT") {
+                            return (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300 px-2 py-0.5 text-[10px] font-bold">
+                                Đổi giá:{" "}
+                                {ext.previousPriceVnd ? (
+                                  <span className="line-through opacity-75">
+                                    {Number(ext.previousPriceVnd).toLocaleString("vi-VN")}đ
+                                  </span>
+                                ) : null}
+                                {ext.priceEstimateVnd ? (
+                                  <span>→ {Number(ext.priceEstimateVnd).toLocaleString("vi-VN")}đ</span>
+                                ) : null}
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold">
+                              Hoạt động tốt
+                            </span>
+                          );
+                        })()}
+                      </div>
                       <a className="catalog-row-link" href={item.affiliateUrl} target="_blank" rel="noopener noreferrer">Xem liên kết tiếp thị</a>
                       {item.tags.length > 0 && (
                         <div className="catalog-tags" role="group" aria-label="Gift tags">
@@ -570,7 +653,7 @@ export default function CatalogAdminPage() {
             </>
           )}
         </>
-      ) : (
+      ) : activeTab === "drafts" ? (
         /* TAB 2: HÀNG ĐỢI DUYỆT NHÁP (NHA-69) */
         <StagingQueueTab
           drafts={drafts}
@@ -581,6 +664,14 @@ export default function CatalogAdminPage() {
           onApproveSelected={handleApproveSelectedDrafts}
           onDeleteSelected={handleDeleteSelectedDrafts}
           onRefresh={loadDrafts}
+        />
+      ) : (
+        /* TAB 3: BẢNG ĐIỀU KHIỂN HIỆU QUẢ AFFILIATE & CHUYỂN ĐỔI (EXP-01 PHÂN HỆ 4) */
+        <AffiliateAnalyticsPanel
+          onRefreshAnalytics={() => {
+            void load();
+          }}
+          showToast={showToast}
         />
       )}
 
@@ -633,6 +724,28 @@ export default function CatalogAdminPage() {
         onSuccess={() => {
           setActiveTab("drafts");
           void loadDrafts();
+        }}
+        showToast={showToast}
+      />
+
+      {/* EXP-01 Phân hệ 5: Modal Kiểm tra Sức khỏe Liên kết & Biến động Giá (Watchdog) */}
+      <WatchdogModal
+        isOpen={watchdogModalOpen}
+        onClose={() => setWatchdogModalOpen(false)}
+        totalActiveItems={stats.active}
+        onCompleted={() => {
+          void load();
+        }}
+        showToast={showToast}
+      />
+
+      {/* EXP-01 Phân hệ 6: Modal Quản lý Chiến dịch Mùa Lễ Tự động */}
+      <SeasonalCampaignModal
+        isOpen={campaignModalOpen}
+        onClose={() => setCampaignModalOpen(false)}
+        catalogItems={items}
+        onChanged={() => {
+          void load();
         }}
         showToast={showToast}
       />

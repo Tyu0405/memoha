@@ -1,0 +1,18 @@
+{
+  "testCaseA_Security_PureEmptyShell": {
+    "description": "Pure empty SPA shell without any product title or metadata",
+    "html": "<!doctype html><html><head><title>Shopee Việt Nam | Mua và Bán Trên Ứng Dụng Di Động</title></head><body><div id=\"main\"></div><noscript>Please enable JavaScript.</noscript></body></html>",
+    "expectedStatus": "OK",
+    "expectedRateLimited": true,
+    "statusOnImage_ccd8f4c4": "PASS (Pending)"
+  },
+  "testCaseB_QA_CrawlerMetaShell": {
+    "description": "Shopee crawler-rendered metadata shell containing og:title but zero availability, zero price, and pure spinner body",
+    "html": "<!doctype html><html dir=\"ltr\"><head><title data-rh=\"true\">Bánh Nấm Socola Hộp 40g | Shopee Việt Nam</title><meta data-rh=\"true\" property=\"og:title\" content=\"Bánh Nấm Socola Hộp 40g | Shopee Việt Nam\"/><meta data-rh=\"true\" property=\"og:type\" content=\"website\"/><meta data-rh=\"true\" property=\"og:url\" content=\"https://shopee.vn/product/52686604/9610711776\"/><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"http://schema.org\",\"@type\":\"WebSite\",\"url\":\"https://shopee.vn\"}</script></head><body><div id=\"main\"><div class=\"app-container\"><div class=\"stardust-spinner\"></div></div></div><noscript>Please enable JavaScript on your browser.</noscript></body></html>",
+    "expectedStatus": "OK",
+    "expectedRateLimited": true,
+    "expectedNote": "Phản hồi SPA shell không có dữ liệu tồn kho — Chưa thể xác minh",
+    "statusOnImage_ccd8f4c4": "FAIL (Returned false HEALTHY due to og:title matching hasProductSpecificEvidence)",
+    "assertionRule": "assert(probeOutcome.rateLimited === true && probeOutcome.apiHealthStatus === 'OK', 'Meta title without price or inStock evidence must NOT be treated as verified HEALTHY')"
+  }
+}

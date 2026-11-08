@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, unlink } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireActiveActor } from "../../../server/auth/require-user.ts";
 import { createCrmPool } from "../../../server/db/pools.ts";
-import { uploadDirectory } from "../../../server/uploads/storage.ts";
+import { catalogStorageKey, deleteUploadedObject, putUploadedObject, userStorageKey } from "../../../server/uploads/storage.ts";
 import { RequestBodyTooLargeError, readBoundedFormData } from "../../../server/uploads/form-data.ts";
 import { withActiveUserUploadLease } from "../../../server/uploads/user-upload-lease.ts";
 
@@ -30,21 +28,12 @@ export async function POST(request: Request) {
     : ["GIF87a", "GIF89a"].includes(bytes.toString("ascii", 0, 6)) ? "gif" : null;
   if (!extension) return NextResponse.json({ message: "Chỉ hỗ trợ PNG, JPG, WEBP hoặc GIF." }, { status: 400 });
   const name = `${randomUUID()}.${extension}`;
-  const filePath = path.join(uploadDirectory(catalogUpload ? "catalog" : actor.userId), name);
+  const s3Key = catalogUpload ? catalogStorageKey(name) : userStorageKey(actor.userId, name);
+  const mimeType = extension === "jpg" ? "image/jpeg" : `image/${extension}`;
   let fileMayExist = false;
   const writeUpload = async () => {
-    await mkdir(path.dirname(filePath), { recursive: true });
-    const handle = await open(filePath, "wx");
+    await putUploadedObject(s3Key, bytes, mimeType);
     fileMayExist = true;
-    try {
-      await handle.writeFile(bytes);
-      await handle.close();
-    }
-    catch (error) {
-      await handle.close().catch(() => undefined);
-      await unlink(filePath).catch(() => undefined);
-      throw error;
-    }
     return NextResponse.json({ url: catalogUpload ? `/api/uploads/catalog/${name}` : `/api/uploads/${name}` }, { status: 201 });
   };
   if (catalogUpload) return writeUpload();
@@ -53,7 +42,7 @@ export async function POST(request: Request) {
   try {
     await pool.connect();
     return await withActiveUserUploadLease(pool, actor.userId, writeUpload, async () => {
-      if (fileMayExist) await unlink(filePath);
+      if (fileMayExist) await deleteUploadedObject(s3Key).catch(() => undefined);
     });
   } catch (error) {
     const inactive = error && typeof error === "object" && "number" in error && error.number === 51035;

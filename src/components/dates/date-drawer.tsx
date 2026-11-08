@@ -116,7 +116,7 @@ export function DateDrawer({ journey, onClose, onUpdated }: Props) {
           <header className="relative flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7">
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.18em] text-stone-400"><Sparkles className="h-3.5 w-3.5 text-amber-200" /> Ký ức của bạn</p>
-              <h2 id="date-drawer-title" className="mt-2 truncate font-serif text-2xl font-medium sm:text-[28px]">{detail?.title ?? journey.title}</h2>
+              <h2 id="date-drawer-title" className="mt-2 truncate font-serif text-2xl font-bold uppercase tracking-wide sm:text-[28px]">{detail?.title ?? journey.title}</h2>
               <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-400"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />{formatDate(detail?.journeyDate ?? journey.journeyDate)}</span><span className="rounded-full border border-white/10 px-2 py-1">{statusLabel[detail?.status ?? journey.status]}</span></p>
             </div>
             <button type="button" onClick={onClose} aria-label="Đóng chi tiết" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 text-stone-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"><X className="h-5 w-5" /></button>

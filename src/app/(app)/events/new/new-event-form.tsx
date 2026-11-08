@@ -195,7 +195,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
     <div ref={dialogRef} className={drawer ? "event-drawer-panel" : "event-form-page"} role={drawer ? "dialog" : undefined} aria-modal={drawer || undefined} aria-labelledby="new-event-title" tabIndex={-1}>
       <div className="event-form-heading">
         {drawer ? <button type="button" className="event-form-back" onClick={() => router.back()}>← Đóng</button> : <Link href="/events" className="event-form-back">← Quay lại danh sách</Link>}
-        <h1 id="new-event-title">Tạo sự kiện mới</h1>
+        <h1 id="new-event-title" className="uppercase font-bold tracking-wide">Tạo sự kiện mới</h1>
       </div>
 
       {error && (
@@ -205,21 +205,21 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
       )}
 
       <form onSubmit={handleSubmit} className="occasion-form">
-        <div className="event-floating-field">
-          <label className="event-floating-label"><span>Tên sự kiện *</span>
+        <div>
+          <label htmlFor="new-event-title-input" style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Tên sự kiện *</label>
           <input
+            id="new-event-title-input"
             type="text"
             required
             value={title}
             onChange={e => setTitle(e.target.value)}
             onInvalid={() => setError("Vui lòng nhập tên sự kiện.")}
-            placeholder=" "
+            placeholder="Nhập tên sự kiện..."
           />
-          </label>
         </div>
 
         <div>
-          <label htmlFor="new-event-type">Loại sự kiện *</label>
+          <label htmlFor="new-event-type" style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Loại sự kiện *</label>
           <select id="new-event-type" value={eventType} onChange={e => setEventType(e.target.value)} disabled={typesLoading || eventTypes.length === 0} required>
             {!eventType && <option value="">Chọn loại dịp</option>}
             {eventTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
@@ -228,7 +228,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
         </div>
 
         <div>
-          <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500 }}>⭐ Người đặc biệt (Nhân vật chính)</label>
+          <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>⭐ Người đặc biệt (Nhân vật chính)</label>
           {relatives.length === 0 ? (
             <p style={{ fontSize: "0.85rem", color: "#666" }}>
               Bạn chưa có người thân nào. <Link href="/relationships/new">Thêm người thân</Link> trước.
@@ -251,7 +251,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
         </div>
 
         <div>
-          <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500 }}>Người liên quan</label>
+          <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Người liên quan</label>
           {relatives.length === 0 ? (
             <p style={{ fontSize: "0.85rem", color: "#666" }}>
               Bạn chưa có người thân nào. <Link href="/relationships/new">Thêm người thân</Link> trước để gắn vào sự kiện.
@@ -301,7 +301,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
         <summary>Ngày và cách lặp</summary>
         <div className="event-accordion-body">
         <div>
-          <label style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500 }}>Kiểu lặp lại *</label>
+          <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Kiểu lặp lại *</label>
           <select value={recurrenceType} onChange={e => setRecurrenceType(e.target.value as RecurrenceType)}>
             <option value="SOLAR_ANNUAL">Hằng năm (Dương lịch)</option>
             <option value="LUNAR_ANNUAL">Hằng năm (Âm lịch)</option>
@@ -311,7 +311,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
 
         {recurrenceType === "ONE_TIME" && (
           <div>
-            <label style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500 }}>Ngày diễn ra (Dương lịch) *</label>
+            <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Ngày diễn ra (Dương lịch) *</label>
             <input
               type="date"
               required
@@ -325,7 +325,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
         {recurrenceType === "SOLAR_ANNUAL" && (
           <div style={{ display: "flex", gap: "1rem" }}>
             <div style={{ flex: 1 }}>
-              <label style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500 }}>Tháng (Dương) *</label>
+              <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Tháng (Dương) *</label>
               <input
                 type="number"
                 min={1}
@@ -337,7 +337,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
               />
             </div>
             <div style={{ flex: 1 }}>
-              <label style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500 }}>Ngày (Dương) *</label>
+              <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Ngày (Dương) *</label>
               <input
                 type="number"
                 min={1}
@@ -355,7 +355,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
           <div>
             <div style={{ display: "flex", gap: "1rem" }}>
               <div style={{ flex: 1 }}>
-                <label style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500 }}>Tháng (Âm) *</label>
+                <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Tháng (Âm) *</label>
                 <input
                   type="number"
                   min={1}
@@ -367,7 +367,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <label style={{ display: "block", marginBottom: "0.25rem", fontWeight: 500 }}>Ngày (Âm) *</label>
+                <label style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Ngày (Âm) *</label>
                 <input
                   type="number"
                   min={1}
@@ -380,7 +380,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
               </div>
             </div>
             <div style={{ marginTop: "0.5rem" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem", fontWeight: 600 }}>
                 <input
                   type="checkbox"
                   checked={lunarIsLeapMonth}
@@ -394,15 +394,15 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
         </div>
         </details>
 
-        <div className="event-floating-field">
-          <label className="event-floating-label"><span>Địa điểm (không bắt buộc)</span>
+        <div>
+          <label htmlFor="new-event-location" style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Địa điểm (không bắt buộc)</label>
           <input
+            id="new-event-location"
             type="text"
             value={location}
             onChange={e => setLocation(e.target.value)}
-            placeholder=" "
+            placeholder="Nhập địa điểm..."
           />
-          </label>
         </div>
 
         <button

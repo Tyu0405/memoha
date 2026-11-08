@@ -161,7 +161,7 @@ export default function SettingsClient({ actorRole, initialProfile }: { actorRol
     {message && <p role="status" className="settings-feedback status">{message}</p>}
 
     <section className="settings-section" aria-labelledby="settings-account-title">
-      <div className="settings-section-heading"><span>01</span><div><h2 id="settings-account-title">Thông tin tài khoản</h2><p>Chỉnh sửa tên hiển thị; thông tin đăng nhập vẫn được bảo vệ.</p></div></div>
+      <div className="settings-section-heading"><span>01</span><div><h2 id="settings-account-title" className="uppercase font-bold tracking-wide">Thông tin tài khoản</h2><p>Chỉnh sửa tên hiển thị; thông tin đăng nhập vẫn được bảo vệ.</p></div></div>
       <form className="settings-profile-form" onSubmit={saveProfile}>
         <label>Tên hiển thị {editingName ? <input autoFocus maxLength={255} value={nameDraft} onChange={event => setNameDraft(event.target.value)} aria-describedby="profile-name-help" /> : <span>{profile.name}</span>}</label>
         {editingName && <small id="profile-name-help">Từ 1 đến 255 ký tự.</small>}
@@ -173,17 +173,17 @@ export default function SettingsClient({ actorRole, initialProfile }: { actorRol
     </section>
 
     <section className="settings-section" aria-labelledby="settings-reminders-title">
-      <div className="settings-section-heading"><span>02</span><div><h2 id="settings-reminders-title">Nhắc lịch & Gmail</h2><p>Chọn mốc nhắc và xem tình trạng dịch vụ gửi.</p></div></div>
+      <div className="settings-section-heading"><span>02</span><div><h2 id="settings-reminders-title" className="uppercase font-bold tracking-wide">Nhắc lịch & Gmail</h2><p>Chọn mốc nhắc và xem tình trạng dịch vụ gửi.</p></div></div>
       {actorRole === "USER" ? <>
         <label className="settings-toggle-row"><span><strong>Nhắc lịch qua email</strong><small>Bạn có thể bật hoặc tắt bất cứ lúc nào.</small></span><input type="checkbox" checked={Boolean(settings?.serviceRemindersEnabled)} disabled={!settings || privacySaving !== ""} onChange={event => void setReminderConsent(event.target.checked)} /></label>
         <div className="settings-mail-status"><span aria-hidden="true" className={mailStatus === "ACTIVE" ? "status-dot active" : "status-dot"} /> Dịch vụ gửi thông báo Gmail: <strong>{mailStatus === "ACTIVE" ? "Đang hoạt động" : "Tính năng gửi email tạm hoãn"}</strong></div>
-        <div className="settings-offset-editor"><div><h3>Mốc nhắc trước</h3><p>Chọn tối đa 5 mốc từ 1 đến 90 ngày. Mặc định: 14, 7 và 1 ngày.</p></div>
+        <div className="settings-offset-editor"><div><h3 className="uppercase font-bold tracking-wide">Mốc nhắc trước</h3><p>Chọn tối đa 5 mốc từ 1 đến 90 ngày. Mặc định: 14, 7 và 1 ngày.</p></div>
           <div className="settings-offset-chips">{offsets.map(offset => <button key={offset} type="button" aria-label={`Xóa mốc ${offset} ngày`} onClick={() => setOffsets(current => current.filter(item => item !== offset))}>{offset} ngày <span aria-hidden="true">×</span></button>)}{!offsets.length && <span>Không có mốc nhắc tùy chỉnh.</span>}</div>
           <div className="settings-offset-add"><label htmlFor="reminder-offset">Thêm mốc ngày</label><input id="reminder-offset" type="number" min={1} max={90} step={1} value={offsetDraft} onChange={event => setOffsetDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addOffset(); } }} /><button type="button" onClick={addOffset} disabled={offsets.length >= 5}>Thêm</button><button type="button" onClick={() => void saveOffsets()} disabled={offsetSaving}>{offsetSaving ? "Đang lưu…" : "Lưu mốc nhắc"}</button></div>
           {offsetError && <p role="alert" className="settings-feedback alert">{offsetError}</p>}
         </div>
       </> : <form className="settings-sender-form" onSubmit={saveSender}>
-        <h3>Cấu hình Gmail Hệ thống (Admin)</h3>
+        <h3 className="uppercase font-bold tracking-wide">Cấu hình Gmail Hệ thống (Admin)</h3>
         <div className="settings-mail-status"><span aria-hidden="true" className={sender?.status === "ACTIVE" ? "status-dot active" : "status-dot"} /> Gmail hệ thống: <strong>{sender?.status === "ACTIVE" ? "Đang hoạt động" : sender?.configured ? "Đã tạm dừng" : "Chưa cấu hình"}</strong></div>
         <label>Địa chỉ email gửi<input type="email" required maxLength={255} value={senderEmail} onChange={event => setSenderEmail(event.target.value)} /></label>
         <label>Tên người gửi<input required maxLength={128} value={senderName} onChange={event => setSenderName(event.target.value)} /></label>
@@ -195,15 +195,15 @@ export default function SettingsClient({ actorRole, initialProfile }: { actorRol
     </section>
 
     <section className="settings-section" aria-labelledby="settings-privacy-title">
-      <div className="settings-section-heading"><span>03</span><div><h2 id="settings-privacy-title">Quyền riêng tư & cá nhân hóa</h2><p>Mỗi lựa chọn độc lập, có thể thay đổi bất cứ lúc nào.</p></div></div>
+      <div className="settings-section-heading"><span>03</span><div><h2 id="settings-privacy-title" className="uppercase font-bold tracking-wide">Quyền riêng tư & cá nhân hóa</h2><p>Mỗi lựa chọn độc lập, có thể thay đổi bất cứ lúc nào.</p></div></div>
       <div className="settings-choices-list">{privacyChoices.map(choice => <label key={choice.key} className="settings-choice-card"><input type="checkbox" checked={Boolean(settings?.[choice.field])} disabled={!settings || privacySaving !== ""} onChange={event => void togglePrivacy(choice.key, event.target.checked)} aria-label={choice.title} /><span><strong>{choice.title}</strong><small>{choice.description}</small></span></label>)}</div>
     </section>
 
     {showDataManagementSection && (
       <section className="settings-section" aria-labelledby="settings-data-title">
-        <div className="settings-section-heading"><span>04</span><div><h2 id="settings-data-title">Quản trị dữ liệu</h2><p>Tải bản sao dữ liệu hoặc gửi yêu cầu xóa tài khoản.</p></div></div>
-        <div className="settings-export-section"><h3>Tải dữ liệu của bạn</h3><p>Bản JSON gồm hồ sơ và dữ liệu trong Memoha; CSV tải từng bảng riêng.</p><div className="settings-export-actions"><a href="/api/account/export?format=json" className="settings-btn-primary">Tải JSON</a><div className="settings-csv-group"><label htmlFor="export-table">Bảng CSV</label><select id="export-table" value={exportTable} onChange={event => setExportTable(event.target.value as (typeof exportTables)[number])}>{exportTables.map(table => <option key={table} value={table}>{table}</option>)}</select><a href={`/api/account/export?format=csv&table=${exportTable}`} className="settings-btn-link">Tải CSV ↗</a></div></div></div>
-        <div className="settings-delete-section"><h3>Xóa tài khoản</h3><p className="settings-delete-warning">Yêu cầu sẽ chặn quyền truy cập ngay. Nếu quá trình xóa chưa hoàn tất, bạn có thể đăng nhập lại để thử tiếp. Bản sao lưu được xử lý theo thời hạn lưu giữ đã công bố.</p>
+        <div className="settings-section-heading"><span>04</span><div><h2 id="settings-data-title" className="uppercase font-bold tracking-wide">Quản trị dữ liệu</h2><p>Tải bản sao dữ liệu hoặc gửi yêu cầu xóa tài khoản.</p></div></div>
+        <div className="settings-export-section"><h3 className="uppercase font-bold tracking-wide">Tải dữ liệu của bạn</h3><p>Bản JSON gồm hồ sơ và dữ liệu trong Memoha; CSV tải từng bảng riêng.</p><div className="settings-export-actions"><a href="/api/account/export?format=json" className="settings-btn-primary">Tải JSON</a><div className="settings-csv-group"><label htmlFor="export-table">Bảng CSV</label><select id="export-table" value={exportTable} onChange={event => setExportTable(event.target.value as (typeof exportTables)[number])}>{exportTables.map(table => <option key={table} value={table}>{table}</option>)}</select><a href={`/api/account/export?format=csv&table=${exportTable}`} className="settings-btn-link">Tải CSV ↗</a></div></div></div>
+        <div className="settings-delete-section"><h3 className="uppercase font-bold tracking-wide">Xóa tài khoản</h3><p className="settings-delete-warning">Yêu cầu sẽ chặn quyền truy cập ngay. Nếu quá trình xóa chưa hoàn tất, bạn có thể đăng nhập lại để thử tiếp. Bản sao lưu được xử lý theo thời hạn lưu giữ đã công bố.</p>
           {deletionStatus === "PENDING" && <p role="status" className="settings-feedback status">Quyền truy cập đã bị chặn; dữ liệu đang chờ xóa. Hãy thử lại sau.</p>}
           {deletionStatus === "DELETED" ? <p role="status" className="settings-feedback status">Tài khoản và dữ liệu đang hoạt động đã được xóa.</p> : <button type="button" onClick={deleteMyAccount} disabled={deleting} className="settings-delete-btn">{deleting ? "Đang xử lý…" : deletionStatus === "PENDING" ? "Thử xóa lại" : "Yêu cầu xóa tài khoản"}</button>}
         </div>

@@ -18,6 +18,9 @@ export const CATALOG_GROUPS = [
 
 export type CatalogGroup = (typeof CATALOG_GROUPS)[number];
 
+export type CatalogPriceRange = "UNDER_300K" | "FROM_300K_TO_1M" | "OVER_1M";
+export type CatalogLinkHealthStatus = "OK" | "HEALTHY" | "PRICE_DRIFT" | "OUT_OF_STOCK" | "LINK_BROKEN";
+
 export interface CatalogGiftInput {
   title: string;
   description?: string | null;
@@ -26,6 +29,10 @@ export interface CatalogGiftInput {
   provider?: string | null;
   affiliateUrl: string;
   originalUrl?: string | null;
+  priceEstimateVnd?: number | null;
+  priceRange?: CatalogPriceRange | null;
+  occasionTag?: string | null;
+  seasonTag?: string | null;
   tags?: Array<{ type: CatalogTagType; text: string }>;
   groups?: CatalogGroup[];
 }
@@ -40,6 +47,17 @@ export interface CatalogGift extends Omit<CatalogGiftInput, "tags" | "groups"> {
   originalUrl: string | null;
   isActive: boolean;
   clickCount: number;
+  impressionCount?: number;
+  saveCount?: number;
+  priceEstimateVnd?: number | null;
+  previousPriceVnd?: number | null;
+  priceRange?: CatalogPriceRange | null;
+  occasionTag?: string | null;
+  seasonTag?: string | null;
+  linkHealthStatus?: CatalogLinkHealthStatus;
+  healthStatus?: CatalogLinkHealthStatus;
+  lastCheckedAt?: string | null;
+  checkNote?: string | null;
   tags: Array<{ type: CatalogTagType; text: string; normalizedTag: string }>;
   groups: CatalogGroup[];
 }

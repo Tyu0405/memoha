@@ -107,7 +107,7 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
         <p className="auth-story-note">Một không gian riêng cho những người bạn trân trọng.</p>
       </aside>
       <section className="auth-card" aria-labelledby="auth-title">
-        <h1 id="auth-title">{modes[mode].title}</h1>
+        <h1 id="auth-title" className="uppercase font-bold tracking-wide">{modes[mode].title}</h1>
         <p className="auth-intro">{modes[mode].intro}</p>
         {invalidReset ? (
           <p role="alert">Link không hợp lệ, đã dùng hoặc hết hạn. Hãy yêu cầu link mới.</p>

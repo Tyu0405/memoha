@@ -5,6 +5,9 @@ services:
       - '100.74.43.13:3000:3000'
     environment:
       CATALOG_DATABASE_URL: ${CATALOG_DATABASE_URL}
+      WORKER_DATABASE_URL_FILE: /run/secrets/worker_database_url
+    secrets:
+      - worker_database_url
   proxy:
     profiles:
       - disabled

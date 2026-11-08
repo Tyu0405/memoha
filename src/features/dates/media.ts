@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readFile, realpath, unlink } from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
 import sql from "mssql";
 import { createCrmPool } from "../../server/db/pools.ts";
 import { withUserContext } from "../../server/db/tenant.ts";
-import { uploadDirectory } from "../../server/uploads/storage.ts";
+import { deleteUploadedObject, getUploadedObject, putUploadedObject, userStorageKey } from "../../server/uploads/storage.ts";
 import { withActiveUserUploadLease } from "../../server/uploads/user-upload-lease.ts";
 import { DatesError } from "./errors.ts";
 
@@ -26,32 +24,6 @@ function detectedMime(bytes: Buffer): string | null {
 
 function extensionFor(mime: string) {
   return mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "heic";
-}
-
-async function writeExclusive(filePath: string, bytes: Buffer) {
-  const handle = await open(filePath, "wx");
-  try {
-    await handle.writeFile(bytes);
-  } catch (error) {
-    await handle.close().catch(() => undefined);
-    await unlink(filePath).catch(() => undefined);
-    throw error;
-  }
-  await handle.close();
-}
-
-async function ensureOwnerDirectory(directory: string, create: boolean) {
-  const root = path.resolve(path.dirname(directory));
-  if (create) await mkdir(root, { recursive: true });
-  const rootInfo = await lstat(root);
-  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error("Upload root is not a regular directory");
-  if (create) await mkdir(directory, { recursive: true });
-  const directoryInfo = await lstat(directory);
-  if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) throw new Error("Upload owner folder is not a regular directory");
-  const canonicalRoot = await realpath(root);
-  const canonicalDirectory = await realpath(directory);
-  if (path.dirname(canonicalDirectory) !== canonicalRoot) throw new Error("Upload owner folder escaped its root");
-  return canonicalDirectory;
 }
 
 export async function stageDateMedia(userId: string, form: FormData) {
@@ -84,23 +56,21 @@ export async function stageDateMedia(userId: string, form: FormData) {
   const mediaId = randomUUID();
   const originalName = `${mediaId}.${extensionFor(mimeType)}`;
   const thumbnailName = `${mediaId}.thumb.webp`;
-  const directory = uploadDirectory(userId);
-  const originalPath = path.join(directory, originalName);
-  const thumbnailPath = path.join(directory, thumbnailName);
+  const originalKey = userStorageKey(userId, originalName);
+  const thumbnailKey = userStorageKey(userId, thumbnailName);
   let wroteOriginal = false;
   let wroteThumbnail = false;
   const cleanup = async () => {
-    if (wroteOriginal) await unlink(originalPath).catch(() => undefined);
-    if (wroteThumbnail) await unlink(thumbnailPath).catch(() => undefined);
+    if (wroteOriginal) await deleteUploadedObject(originalKey).catch(() => undefined);
+    if (wroteThumbnail) await deleteUploadedObject(thumbnailKey).catch(() => undefined);
   };
   const pool = createCrmPool();
   try {
     await pool.connect();
     return await withActiveUserUploadLease(pool, userId, async () => {
-      const safeDirectory = await ensureOwnerDirectory(directory, true);
-      await writeExclusive(path.join(safeDirectory, originalName), bytes);
+      await putUploadedObject(originalKey, bytes, mimeType);
       wroteOriginal = true;
-      await writeExclusive(path.join(safeDirectory, thumbnailName), thumbnail);
+      await putUploadedObject(thumbnailKey, thumbnail, "image/webp");
       wroteThumbnail = true;
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
       await withUserContext(userId, async tx => {
@@ -108,7 +78,7 @@ export async function stageDateMedia(userId: string, form: FormData) {
           .input("mimeType", sql.VarChar(32), mimeType).input("fileName", sql.NVarChar(64), originalName)
           .input("thumbnail", sql.NVarChar(64), thumbnailName).input("size", sql.BigInt, bytes.byteLength)
           .input("expiresAt", sql.DateTime2(3), expiresAt).query(`INSERT dbo.JourneyStopMedia(user_id,media_id,media_kind,mime_type,file_name,thumbnail_file_name,size_bytes,state,staged_expires_at)
-            VALUES(@userId,@mediaId,'IMAGE',@mimeType,@fileName,@thumbnail,@size,'STAGED',@expiresAt)`);
+            VALUES(@userId,@mediaId,IMAGE,@mimeType,@fileName,@thumbnail,@size,STAGED,@expiresAt)`);
       });
       return {
         mediaId, kind: "IMAGE", mimeType, sizeBytes: bytes.byteLength, durationSeconds: null,
@@ -135,14 +105,8 @@ export async function readAttachedDateMedia(userId: string, media: {
   if (!fileName || !/^[0-9a-f-]{36}(?:\.thumb)?\.(?:jpg|png|webp|heic)$/i.test(fileName)) {
     throw new DatesError("NOT_FOUND", 404, "Image not found.");
   }
-  const directory = await ensureOwnerDirectory(uploadDirectory(userId), false);
-  const filePath = path.resolve(directory, fileName);
-  if (path.dirname(filePath) !== path.resolve(directory)) throw new DatesError("NOT_FOUND", 404, "Image not found.");
-  try {
-    const info = await lstat(filePath);
-    if (info.isSymbolicLink() || !info.isFile() || info.size > imageLimit) throw new Error("Invalid media file");
-    return { bytes: await readFile(filePath), mimeType: variant === "thumbnail" ? "image/webp" : media.mime_type };
-  } catch {
-    throw new DatesError("NOT_FOUND", 404, "Image not found.");
-  }
+  const s3Key = userStorageKey(userId, fileName);
+  const bytes = await getUploadedObject(s3Key);
+  if (!bytes) throw new DatesError("NOT_FOUND", 404, "Image not found.");
+  return { bytes: new Uint8Array(bytes), mimeType: variant === "thumbnail" ? "image/webp" : media.mime_type };
 }

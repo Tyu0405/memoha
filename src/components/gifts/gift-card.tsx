@@ -15,7 +15,7 @@ import {
   Smile,
   HelpCircle,
 } from "lucide-react";
-import type { UserGift, GiftStatus } from "../../features/gifts/types.ts";
+import type { UserGift } from "../../features/gifts/types.ts";
 
 export interface ParsedMeta {
   source: string;
@@ -84,7 +84,6 @@ export function parseGiftMeta(rawNotes?: string | null): ParsedMeta {
 interface GiftCardProps {
   gift: UserGift;
   recipientName: string;
-  onStatusChange?: (gift: UserGift, status: GiftStatus) => void;
   onRemove: (gift: UserGift) => void;
   onEdit?: (gift: UserGift) => void;
   onViewDetail?: (gift: UserGift) => void;
@@ -94,7 +93,6 @@ interface GiftCardProps {
 export function GiftCard({
   gift,
   recipientName,
-  onStatusChange,
   onRemove,
   onEdit,
   onViewDetail,
@@ -186,39 +184,25 @@ export function GiftCard({
               {meta.price}
             </div>
 
-            <div className="mt-1 flex items-center justify-between">
+            <div className="mt-1 flex items-center justify-between gap-2">
               {productLink ? (
                 <a
                   href={productLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors"
                 >
-                  <span>{meta.source}</span>
-                  <ExternalLink className="size-3.5" />
+                  <span className="truncate">{meta.source}</span>
+                  <ExternalLink className="size-3.5 shrink-0" />
                 </a>
               ) : (
-                <span className="text-sm text-muted-foreground">
+                <span className="min-w-0 truncate text-sm text-muted-foreground">
                   {meta.source}
                 </span>
               )}
 
-              {/* Action buttons + Status dropdown */}
-              <div className="flex gap-1.5 items-center">
-                {onStatusChange && (
-                  <select
-                    value={gift.status}
-                    disabled={updating}
-                    onChange={(e) => onStatusChange(gift, e.target.value as GiftStatus)}
-                    aria-label="Đổi trạng thái quà"
-                    className="rounded-xl border border-input/80 bg-background px-2 py-1 text-xs font-semibold text-foreground hover:border-border focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50"
-                  >
-                    <option value="IDEA">Ý tưởng</option>
-                    <option value="READY">Đang chuẩn bị</option>
-                    <option value="GIVEN">Đã tặng</option>
-                  </select>
-                )}
-
+              {/* Action buttons */}
+              <div className="flex shrink-0 gap-1 items-center">
                 <button
                   type="button"
                   aria-label="Xem chi tiết"

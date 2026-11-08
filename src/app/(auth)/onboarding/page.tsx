@@ -60,7 +60,7 @@ export default function OnboardingPage() {
       </aside>
 
       <section className="auth-card" aria-labelledby="onboarding-title">
-        <h1 id="onboarding-title">Điều khoản & Sự đồng ý</h1>
+        <h1 id="onboarding-title" className="uppercase font-bold tracking-wide">Điều khoản & Sự đồng ý</h1>
         <p className="auth-intro">Vui lòng xem và xác nhận trước khi bắt đầu chăm sóc khu vườn quan hệ của mình.</p>
 
         <form onSubmit={handleSubmit} aria-busy={pending}>

@@ -22,6 +22,8 @@ import {
 import type { Relative, RelationshipGroupItem } from "../../../features/relationships/types.ts";
 import type { RelativeTag, TagType } from "../../../features/relationships/tags.ts";
 import { getInitials } from "../../../features/dashboard/home-helpers.ts";
+import { GreetingStudioModal } from "../../../components/greetings/greeting-studio-modal.tsx";
+import { GiftFinderQuizModal } from "../../../components/relationships/gift-finder-quiz-modal.tsx";
 
 function removeVietnameseTones(str: string): string {
   return str
@@ -40,6 +42,12 @@ export default function RelationshipsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGroupName, setSelectedGroupName] = useState<string>("");
   const [activeRelativeId, setActiveRelativeId] = useState<string | null>(null);
+
+  // EXP-01: Greeting Studio & Gift Finder Quiz modals
+  const [greetingModalOpen, setGreetingModalOpen] = useState(false);
+  const [greetingTargetRelative, setGreetingTargetRelative] = useState<{ id: string; fullName: string; nickname?: string } | null>(null);
+  const [quizModalOpen, setQuizModalOpen] = useState(false);
+  const [quizTargetRelative, setQuizTargetRelative] = useState<{ id: string; fullName: string } | null>(null);
 
   // Tags for active relative
   const [activeTags, setActiveTags] = useState<RelativeTag[]>([]);
@@ -652,6 +660,23 @@ export default function RelationshipsPage() {
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setGreetingTargetRelative({
+                              id: r.relativeId,
+                              fullName: r.fullName,
+                              nickname: r.nickname || undefined,
+                            });
+                            setGreetingModalOpen(true);
+                          }}
+                          title="Viết lời chúc AI"
+                          aria-label={`Viết lời chúc cho ${r.fullName}`}
+                          className="p-1 rounded-full text-terracotta/80 hover:text-terracotta hover:bg-soft-orange/40 transition-colors"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                        </button>
                         {/* Hidden link for test automation if needed */}
                         <Link
                           href={`/relationships/${r.relativeId}`}
@@ -743,19 +768,50 @@ export default function RelationshipsPage() {
                     </div>
                   </div>
 
-                  {/* Chỉnh sửa button */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingRelative(activeRelative);
-                      setFormError("");
-                      setShowAddModal(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background hover:bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors shrink-0 shadow-xs"
-                  >
-                    <Pencil className="h-3 w-3 text-muted-foreground" />
-                    Chỉnh sửa
-                  </button>
+                  {/* EXP-01: Viết lời chúc AI, Quiz 1 phút, Chỉnh sửa */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGreetingTargetRelative({
+                          id: activeRelative.relativeId,
+                          fullName: activeRelative.fullName,
+                          nickname: activeRelative.nickname || undefined,
+                        });
+                        setGreetingModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-terracotta/40 bg-soft-orange/30 hover:bg-soft-orange/60 px-3 py-1.5 text-xs font-semibold text-terracotta transition-colors shadow-2xs cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-terracotta" />
+                      Viết lời chúc AI
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuizTargetRelative({
+                          id: activeRelative.relativeId,
+                          fullName: activeRelative.fullName,
+                        });
+                        setQuizModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary-soft hover:bg-primary/20 px-3 py-1.5 text-xs font-semibold text-primary transition-colors shadow-2xs cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Trắc nghiệm 1 phút
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRelative(activeRelative);
+                        setFormError("");
+                        setShowAddModal(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background hover:bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors shrink-0 shadow-xs"
+                    >
+                      <Pencil className="h-3 w-3 text-muted-foreground" />
+                      Chỉnh sửa
+                    </button>
+                  </div>
                 </div>
 
                 {/* Ghi chú riêng tư */}
@@ -831,6 +887,32 @@ export default function RelationshipsPage() {
                         </button>
                       </div>
                     </form>
+                  )}
+
+                  {/* EXP-01 Phân hệ 3: Gợi ý trắc nghiệm nếu chưa có sở thích */}
+                  {tabooTags.length === 0 && likeTags.length === 0 && (
+                    <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-espresso">Hồ sơ chưa có sở thích rõ ràng</p>
+                        <p className="text-[11px] text-stone-600 mt-0.5">
+                          Khảo sát nhanh 1 phút để AI xác định gu và gợi ý món quà tinh tế nhất.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuizTargetRelative({
+                            id: activeRelative.relativeId,
+                            fullName: activeRelative.fullName,
+                          });
+                          setQuizModalOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta text-white px-3 py-1.5 font-bold hover:bg-terracotta/90 transition shadow-2xs whitespace-nowrap cursor-pointer text-xs"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Trắc nghiệm chọn quà 1 phút
+                      </button>
+                    </div>
                   )}
 
                   {/* Điều kiêng kỵ */}
@@ -944,7 +1026,7 @@ export default function RelationshipsPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Users className="h-5 w-5 text-primary" />
-                <h3 className="text-lg font-heading font-semibold text-foreground">
+                <h3 className="text-lg font-heading font-bold uppercase tracking-wide text-foreground">
                   Quản lý nhóm quan hệ
                 </h3>
               </div>
@@ -1081,7 +1163,7 @@ export default function RelationshipsPage() {
 
             {/* Bottom Form: + Thêm nhóm mới */}
             <form onSubmit={handleCreateGroup} className="pt-3 border-t border-border space-y-2">
-              <span className="text-xs font-heading font-semibold text-foreground block">
+              <span className="text-xs font-heading font-bold uppercase tracking-wide text-foreground block">
                 + Thêm nhóm mới
               </span>
               <div className="flex gap-2">
@@ -1110,7 +1192,7 @@ export default function RelationshipsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-lg rounded-3xl bg-background border border-border shadow-2xl p-6 md:p-8 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-heading font-semibold text-foreground">
+              <h3 className="text-lg font-heading font-bold uppercase tracking-wide text-foreground">
                 {editingRelative ? "Chỉnh sửa hồ sơ" : "Thêm người thân mới"}
               </h3>
               <button
@@ -1133,7 +1215,7 @@ export default function RelationshipsPage() {
 
             <form onSubmit={handleSaveRelative} className="space-y-4">
               <div>
-                <label htmlFor="fullName" className="block text-xs font-medium text-foreground mb-1">
+                <label htmlFor="fullName" className="block text-xs font-semibold text-foreground mb-1">
                   Tên gọi chính *
                 </label>
                 <input
@@ -1148,7 +1230,7 @@ export default function RelationshipsPage() {
               </div>
 
               <div>
-                <label htmlFor="nickname" className="block text-xs font-medium text-foreground mb-1">
+                <label htmlFor="nickname" className="block text-xs font-semibold text-foreground mb-1">
                   Biệt danh thân mật
                 </label>
                 <input
@@ -1162,7 +1244,7 @@ export default function RelationshipsPage() {
               </div>
 
               <div>
-                <label htmlFor="relationshipGroup" className="block text-xs font-medium text-foreground mb-1">
+                <label htmlFor="relationshipGroup" className="block text-xs font-semibold text-foreground mb-1">
                   Nhóm quan hệ *
                 </label>
                 {groups.length === 0 ? (
@@ -1187,7 +1269,7 @@ export default function RelationshipsPage() {
               </div>
 
               <div>
-                <label htmlFor="privateNote" className="block text-xs font-medium text-foreground mb-1">
+                <label htmlFor="privateNote" className="block text-xs font-semibold text-foreground mb-1">
                   Ghi chú riêng tư
                 </label>
                 <textarea
@@ -1226,6 +1308,46 @@ export default function RelationshipsPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* EXP-01 Phân hệ 1: Trợ lý Lời chúc Cá nhân hóa */}
+      {greetingTargetRelative && (
+        <GreetingStudioModal
+          isOpen={greetingModalOpen}
+          onClose={() => {
+            setGreetingModalOpen(false);
+            setGreetingTargetRelative(null);
+          }}
+          relativeId={greetingTargetRelative.id}
+          relativeName={greetingTargetRelative.fullName}
+          relatives={relatives.map((r) => ({
+            relativeId: r.relativeId,
+            fullName: r.fullName,
+            relationshipGroup: r.relationshipGroup,
+            nickname: r.nickname || undefined,
+          }))}
+        />
+      )}
+
+      {/* EXP-01 Phân hệ 3: Khảo sát Nhanh Sở thích 1 Phút */}
+      {quizTargetRelative && (
+        <GiftFinderQuizModal
+          isOpen={quizModalOpen}
+          onClose={() => {
+            setQuizModalOpen(false);
+            setQuizTargetRelative(null);
+          }}
+          relativeId={quizTargetRelative.id}
+          relativeName={quizTargetRelative.fullName}
+          onQuizCompleted={() => {
+            if (activeRelativeId) {
+              fetch(`/api/relatives/${activeRelativeId}/tags`)
+                .then((r) => (r.ok ? r.json() : { tags: [] }))
+                .then((data) => setActiveTags(data.tags || []))
+                .catch(() => {});
+            }
+          }}
+        />
       )}
     </div>
   );

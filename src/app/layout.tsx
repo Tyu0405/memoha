@@ -10,6 +10,14 @@ const bodyFont = localFont({ src: [
 export const metadata: Metadata = {
   title: "Memoha — Một chút nhớ, một mối thân",
   description: "Ghi lại điều nhỏ, nhớ ngày quan trọng và giữ ấm những mối quan hệ thân thương theo nhịp của bạn.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    apple: "/apple-icon.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

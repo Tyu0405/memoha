@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { CalendarDays, Pencil, Plus, Tag, Trash2, X, Gift, CheckCircle2, Circle, Search } from "lucide-react";
+import { CalendarDays, Pencil, Plus, Tag, Trash2, X, Gift, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
+import { GiftEscalationBanner } from "../../../components/reminders/gift-escalation-banner.tsx";
+import { GreetingStudioModal } from "../../../components/greetings/greeting-studio-modal.tsx";
 import { GiftFollowupCards } from "../../../components/gifts/followup-cards.tsx";
 import type { EventModel } from "../../../features/events/types.ts";
 import type { UserGift } from "../../../features/gifts/types.ts";
@@ -55,6 +57,15 @@ export default function EventsPage() {
   const [linkingGift, setLinkingGift] = useState(false);
   const [giftModalError, setGiftModalError] = useState("");
   const [completingEvent, setCompletingEvent] = useState<string | null>(null);
+
+  // EXP-01 Phân hệ 1: Trợ lý Lời chúc Cá nhân hóa
+  const [greetingModalOpen, setGreetingModalOpen] = useState(false);
+  const [greetingModalData, setGreetingModalData] = useState<{
+    eventId?: string;
+    relativeId?: string;
+    relativeName?: string;
+    occasion?: string;
+  }>({});
   const [unlinkingGift, setUnlinkingGift] = useState<string | null>(null);
   const [completedEvents, setCompletedEvents] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -494,6 +505,22 @@ export default function EventsPage() {
                     {!counts ? "Đang xem lịch nhắc…" : <>{counts.pending > 0 && <span>{counts.pending} mốc nhắc đang chờ</span>}{counts.sent > 0 && <span>{counts.sent} email đã gửi</span>}{counts.skipped > 0 && <span>{counts.skipped} mốc đã tạm dừng</span>}{counts.pending + counts.sent + counts.skipped === 0 && <span>Chưa có mốc nhắc</span>}</>}
                   </p>}
                   <div className="event-card-actions">
+                    <button
+                      type="button"
+                      className="event-detail-action text-terracotta border-terracotta/30 hover:bg-terracotta/10 inline-flex items-center gap-1.5"
+                      onClick={() => {
+                        const primaryPerson = event.specialPersons?.[0] || event.participants?.[0];
+                        setGreetingModalData({
+                          eventId: event.eventId,
+                          relativeId: primaryPerson?.relativeId,
+                          relativeName: primaryPerson?.fullName,
+                          occasion: event.title,
+                        });
+                        setGreetingModalOpen(true);
+                      }}
+                    >
+                      <Sparkles size={14} className="text-terracotta" /> Viết lời chúc
+                    </button>
                     <button type="button" className="event-detail-action" onClick={() => void openEdit(event)}><Pencil size={14} aria-hidden="true" /> Sửa</button>
                     <button type="button" className="event-delete-action" onClick={() => setDeleteEventTarget(event)}><Trash2 size={14} aria-hidden="true" /> Xóa</button>
                     <button type="button" disabled={completingEvent !== null || !next || completedEvents.includes(event.eventId)} onClick={() => void completeEvent(event)}>
@@ -509,7 +536,7 @@ export default function EventsPage() {
 
       {showTypes && <div className="events-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setShowTypes(false); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="event-types-title" className="events-dialog">
-          <header><div><h2 id="event-types-title">Loại dịp lễ trong Memoha</h2><p>Phân loại những ngày đặc biệt để bạn dễ tìm và chuẩn bị chu đáo.</p></div><button type="button" aria-label="Đóng loại dịp lễ" onClick={() => setShowTypes(false)}><X size={18} /></button></header>
+          <header><div><h2 id="event-types-title" className="uppercase font-bold tracking-wide">Loại dịp lễ trong Memoha</h2><p>Phân loại những ngày đặc biệt để bạn dễ tìm và chuẩn bị chu đáo.</p></div><button type="button" aria-label="Đóng loại dịp lễ" onClick={() => setShowTypes(false)}><X size={18} /></button></header>
           <h3>Loại dịp của bạn</h3>
           {typesLoading ? <p role="status">Đang tải loại dịp…</p> : typesLoadError ? <p role="alert">{typesLoadError}</p> : eventTypes.length === 0 ? <p>Bạn chưa có loại dịp nào. Hãy thêm loại mới để tạo sự kiện.</p> : null}
           <ul className="event-type-list">{eventTypes.map(type => <li key={type.id}>
@@ -518,7 +545,7 @@ export default function EventsPage() {
               <button type="submit" disabled={typeSaving}>Lưu</button><button type="button" onClick={() => { setEditingType(null); setEditingName(""); }}>Hủy</button>
             </form> : <><span>{type.name}</span><small>Đang dùng: {type.usedEventsCount} sự kiện</small><button type="button" aria-label={`Sửa ${type.name}`} onClick={() => { setEditingType(type.id); setEditingName(type.name); setTypeError(""); }}><Pencil size={15} /></button><button type="button" aria-label={`Xóa ${type.name}`} onClick={() => { setDeleteType(type); setTypeError(""); }}><Trash2 size={15} /></button></>}
           </li>)}</ul>
-          <form className="event-type-create" onSubmit={createType}><label htmlFor="new-event-type">Thêm loại dịp mới</label><div><input id="new-event-type" maxLength={64} value={typeName} onChange={event => setTypeName(event.target.value)} placeholder="Ví dụ: Đầy tháng" /><button type="submit" disabled={typeSaving}><Plus size={16} /> Thêm loại</button></div></form>
+          <form className="event-type-create" onSubmit={createType}><label htmlFor="new-event-type" className="font-semibold" style={{ fontWeight: 600 }}>Thêm loại dịp mới</label><div><input id="new-event-type" maxLength={64} value={typeName} onChange={event => setTypeName(event.target.value)} placeholder="Ví dụ: Đầy tháng" /><button type="submit" disabled={typeSaving}><Plus size={16} /> Thêm loại</button></div></form>
           {typeError && <p role="alert" className="settings-feedback alert">{typeError}</p>}
           <footer><button type="button" onClick={() => setShowTypes(false)}>Đóng</button></footer>
         </section>
@@ -526,7 +553,7 @@ export default function EventsPage() {
 
       {deleteType && <div className="events-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDeleteType(null); }}>
         <section role="alertdialog" aria-modal="true" aria-labelledby="delete-event-type-title" className="events-confirm-dialog">
-          <h2 id="delete-event-type-title">{deleteType.usedEventsCount > 0 ? "Không thể xóa loại dịp đang sử dụng" : "Xóa loại dịp?"}</h2>
+          <h2 id="delete-event-type-title" className="uppercase font-bold tracking-wide">{deleteType.usedEventsCount > 0 ? "Không thể xóa loại dịp đang sử dụng" : "Xóa loại dịp?"}</h2>
           <p>{deleteType.usedEventsCount > 0
             ? `Không thể xóa loại dịp '${deleteType.name}' vì đang có ${deleteType.usedEventsCount} sự kiện sử dụng. Vui lòng chuyển các sự kiện này sang loại khác trước khi xóa.`
             : `Bạn có chắc chắn muốn xóa loại dịp '${deleteType.name}'?`}</p>
@@ -537,7 +564,7 @@ export default function EventsPage() {
 
       {editingEvent && <div className="events-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setEditingEvent(null); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="edit-event-title" className="events-dialog events-edit-dialog">
-          <header><div><h2 id="edit-event-title">Sửa sự kiện</h2><p>Chỉnh lại thông tin ngày đặc biệt của bạn.</p></div><button type="button" aria-label="Đóng chỉnh sửa sự kiện" onClick={() => setEditingEvent(null)}><X size={18} /></button></header>
+          <header><div><h2 id="edit-event-title" className="uppercase font-bold tracking-wide">Sửa sự kiện</h2><p>Chỉnh lại thông tin ngày đặc biệt của bạn.</p></div><button type="button" aria-label="Đóng chỉnh sửa sự kiện" onClick={() => setEditingEvent(null)}><X size={18} /></button></header>
           <form onSubmit={saveEdit} className="event-edit-form">
             <label>Tên sự kiện *
               <input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={255} required autoFocus />
@@ -600,7 +627,7 @@ export default function EventsPage() {
           <section role="dialog" aria-modal="true" aria-labelledby="select-gift-title" className="events-dialog flex flex-col max-h-[85vh] w-full max-w-xl">
             <header className="flex justify-between items-start pb-3 border-b border-[#ebdccd]">
               <div>
-                <h2 id="select-gift-title" className="text-lg font-bold text-espresso">
+                <h2 id="select-gift-title" className="text-lg font-bold uppercase tracking-wide text-espresso">
                   Chọn quà cho sự kiện
                 </h2>
                 <p className="text-xs text-[#7d7167]">
@@ -745,12 +772,22 @@ export default function EventsPage() {
 
       {deleteEventTarget && <div className="events-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDeleteEventTarget(null); }}>
         <section role="alertdialog" aria-modal="true" aria-labelledby="delete-event-title" className="events-confirm-dialog">
-          <h2 id="delete-event-title">Xóa sự kiện?</h2>
+          <h2 id="delete-event-title" className="uppercase font-bold tracking-wide">Xóa sự kiện?</h2>
           <p className="memoha-sensitive">Bạn có chắc chắn muốn xóa sự kiện &apos;{deleteEventTarget.title}&apos;? Thao tác này không thể hoàn tác.</p>
           {error && <p role="alert" className="settings-feedback alert">{error}</p>}
           <div><button type="button" onClick={() => setDeleteEventTarget(null)}>Hủy</button><button type="button" disabled={deletingEvent} onClick={() => void confirmDeleteEvent()}>{deletingEvent ? "Đang xóa…" : "Xác nhận xóa"}</button></div>
         </section>
       </div>}
+
+      {/* EXP-01 Phân hệ 1: Trợ lý Lời chúc Cá nhân hóa */}
+      <GreetingStudioModal
+        isOpen={greetingModalOpen}
+        onClose={() => setGreetingModalOpen(false)}
+        eventId={greetingModalData.eventId}
+        relativeId={greetingModalData.relativeId}
+        relativeName={greetingModalData.relativeName}
+        defaultOccasion={greetingModalData.occasion}
+      />
     </section>
   );
 }

@@ -58,8 +58,9 @@ export function createCatalogPool(): sql.ConnectionPool {
   if (!process.env.CATALOG_DATABASE_URL) throw new Error("Set CATALOG_DATABASE_URL for the catalog admin");
   const catalog = databaseConfig(process.env.CATALOG_DATABASE_URL);
   const { auth, crm } = applicationConfigs();
-  const worker = workerConfig();
-  if ([auth, crm, worker].some(config => config.user!.toLowerCase() === catalog.user!.toLowerCase()) || catalog.user!.toLowerCase() === "sa") {
+  const worker = process.env.WORKER_DATABASE_URL ? workerConfig() : null;
+  const others = worker ? [auth, crm, worker] : [auth, crm];
+  if (others.some(config => config.user!.toLowerCase() === catalog.user!.toLowerCase()) || catalog.user!.toLowerCase() === "sa") {
     throw new Error("Catalog requires a distinct non-SA login");
   }
   return new sql.ConnectionPool({ ...catalog, pool: { min: 0, max: 1 } });

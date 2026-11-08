@@ -1007,7 +1007,7 @@ input:not([type="checkbox"]), select, textarea { accent-color: var(--sage); }
 .event-card-actions .event-delete-action { border-color: #e7c7c0; color: #b5483a; }
 .event-card-actions .event-delete-action:hover { background: #fdf1ef; }
 .event-edit-form { display: grid; gap: .75rem; margin-top: 1rem; }
-.event-edit-form label { display: grid; gap: .3rem; color: var(--ink-muted); font-size: .82rem; }
+.event-edit-form label { display: grid; gap: .3rem; color: var(--ink-muted); font-size: .82rem; font-weight: 600; }
 .event-edit-form input, .event-edit-form select { min-height: 42px; padding: .55rem .7rem; border: 1px solid #ebdacb; border-radius: 12px; font-size: .92rem; color: var(--charcoal); }
 .event-edit-date-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .event-edit-check { display: flex !important; align-items: center; gap: .5rem; }
@@ -1053,19 +1053,17 @@ input:not([type="checkbox"]), select, textarea { accent-color: var(--sage); }
 .event-drawer-panel { max-width: none; padding: clamp(1.2rem, 4vw, 2.3rem); }
 .event-form-page { max-width: 42rem; margin: 0 auto; padding: 0 0 1rem; }
 .event-form-heading { margin-bottom: 1.2rem; }
-.event-form-heading h1 { margin: .4rem 0 0; color: var(--charcoal); }
+.event-form-heading h1 { margin: .4rem 0 0; color: var(--charcoal); text-transform: uppercase; font-weight: 700; letter-spacing: 0.025em; }
 .event-form-back { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--sage); font-weight: 650; text-decoration: none; cursor: pointer; }
 .event-floating-field { min-width: 0; }
-.event-floating-label { position: relative; display: block !important; min-height: 62px !important; margin: 0 !important; }
-.event-floating-label > span { position: absolute; z-index: 1; top: 1.1rem; left: .9rem; color: var(--ink-muted); font-size: .9rem; pointer-events: none; transition: top .16s ease, font-size .16s ease, color .16s ease; }
-.event-floating-label input { width: 100%; min-height: 62px; padding: 1.5rem .9rem .45rem; border: 1px solid #d9d4d0; border-radius: 14px; background: #fffdf9; color: var(--charcoal); }
-.event-floating-label:focus-within > span, .event-floating-label:has(input:not(:placeholder-shown)) > span { top: .4rem; color: var(--sage); font-size: .72rem; }
-.event-floating-label input:focus { outline: 3px solid rgba(41, 30, 25, .18); border-color: var(--sage); }
+.event-floating-label { display: block !important; min-height: auto !important; margin: 0 0 .35rem !important; }
+.event-floating-label > span { display: block; margin-bottom: .35rem; color: var(--charcoal); font-size: .9rem; font-weight: 600; }
+.event-floating-label input { width: 100%; min-height: 46px; padding: .6rem .8rem; border: 1px solid #d9d4d0; border-radius: 12px; background: #fffdf9; color: var(--charcoal); }
 .event-date-accordion { border: 1px solid #e5e3da; border-radius: 16px; background: rgba(255,255,255,.55); }
 .event-date-accordion summary { min-height: 48px; padding: .8rem 1rem; color: var(--charcoal); font-weight: 700; cursor: pointer; }
 .event-accordion-body { display: grid; gap: 1rem; padding: .2rem 1rem 1rem; }
-.occasion-form .event-accordion-body label, .occasion-form > div > label:not(.event-floating-label) { display: block; min-height: auto; margin: 0 0 .35rem; }
-.occasion-form .event-accordion-body input:not([type="checkbox"]), .occasion-form .event-accordion-body select, .occasion-form > div > select { width: 100%; min-height: 46px; padding: .6rem .8rem; border: 1px solid #d9d4d0; border-radius: 12px; background: #fffdf9; color: var(--charcoal); }
+.occasion-form .event-accordion-body label, .occasion-form > div > label { display: block; min-height: auto; margin: 0 0 .35rem; font-weight: 600; }
+.occasion-form .event-accordion-body input:not([type="checkbox"]), .occasion-form .event-accordion-body select, .occasion-form > div > select, .occasion-form > div > input:not([type="checkbox"]) { width: 100%; min-height: 46px; padding: .6rem .8rem; border: 1px solid #d9d4d0; border-radius: 12px; background: #fffdf9; color: var(--charcoal); }
 .occasion-form .event-relative-tag { min-height: 42px; padding: .4rem .75rem; border: 1px solid #d8d3cf; border-radius: 99px; background: #fff; color: var(--sage); transition: background .18s ease, color .18s ease, transform .18s ease; }
 .occasion-form .event-relative-tag[aria-pressed="true"] { border-color: var(--sage); background: var(--sage); color: white; }
 .occasion-form .event-relative-tag:hover { transform: translateY(-2px); }
@@ -1341,3 +1339,17 @@ select.catalog-toolbar-filter { flex:0 1 170px; min-width:190px; }
 .bg-info-soft { background-color: var(--info-soft); }
 .text-info { color: var(--info); }
 .font-display { font-family: Fraunces, Georgia, serif; }
+
+/* Standardized Modal, Drawer & Form Titles: UPPERCASE + BOLD */
+[role="dialog"] header h1, [role="dialog"] header h2, [role="dialog"] header h3,
+[role="alertdialog"] h1, [role="alertdialog"] h2, [role="alertdialog"] h3,
+.event-form-heading h1,
+.events-dialog header h2,
+.events-confirm-dialog h2,
+.catalog-drawer-heading h2,
+.settings-section-heading h2,
+.auth-card h1 {
+  text-transform: uppercase !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.025em;
+}

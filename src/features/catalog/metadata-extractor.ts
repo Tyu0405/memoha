@@ -7,6 +7,7 @@ import { CATALOG_GROUPS, type CatalogGroup } from "./types.ts";
 import type { DraftInput } from "./drafts-repository.ts";
 
 const SHORT_HOSTS = new Set(["s.shopee.vn", "shp.ee", "s.lazada.vn", "vt.tiktok.com", "shorten.asia", "go.isclix.com"]);
+export const GIFT_PLACEHOLDER_IMAGE = "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=80";
 const OCCASION_HINTS: Record<string, string> = {
   OCC_TET: "Tết", OCC_VALENTINE: "Valentine", OCC_8_3: "8/3", OCC_20_10: "20/10",
   OCC_TRUNG_THU: "Trung thu", OCC_XMAS: "Giáng sinh", OCC_BIRTHDAY: "sinh nhật",
@@ -125,7 +126,9 @@ export function enrichGift(title: string, sourceDescription = "", occasion?: str
   if (!groups.length) groups.push("Chung");
   const unique = tags.slice(0, 8);
   const hint = occasion ? OCCASION_HINTS[occasion] || occasion : null;
-  const description = `Một gợi ý quà tặng ${hint ? `cho dịp ${hint}` : "chu đáo"}${season ? ` vào mùa ${season}` : ""}: ${cleanTitle}. ${cleanDescription.slice(0, 500)}`.trim().slice(0, 1000);
+  const description = cleanDescription.length >= 20
+    ? cleanDescription.replace(/\s+/g, " ").trim().slice(0, 1000)
+    : `Một gợi ý quà tặng ${hint ? `cho dịp ${hint}` : "chu đáo"}${season ? ` vào mùa ${season}` : ""}: ${cleanTitle}${cleanDescription ? `. ${cleanDescription}` : "."}`.trim().slice(0, 1000);
   return {description, groups, tags: unique};
 }
 
@@ -193,7 +196,7 @@ export async function extractOne(input: string): Promise<DraftInput> {
   const enriched = enrichGift(title, metadata.description);
   let affiliateUrl = originalUrl;
   try { affiliateUrl = (await convertOne(originalUrl)).value.affiliateUrl; } catch { /* admin can edit the draft */ }
-  const placeholder = "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=80";
+  const placeholder = GIFT_PLACEHOLDER_IMAGE;
   let imageUrl: string;
   if (metadata.image) {
     try { imageUrl = await mirrorCatalogImage(new URL(metadata.image, originalUrl).href); }
