@@ -273,7 +273,10 @@ export async function updateCatalogGift(id: string, input: CatalogGiftInput): Pr
   } catch (error) { if (active) await tx.rollback(); throw error; } finally { await pool.close(); }
 }
 
-export async function deleteUnusedCatalogGift(id: string): Promise<"DELETED" | "IN_USE" | "NOT_FOUND"> {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isCatalogGiftId = (id: string) => UUID_RE.test(id);
+
+export async function deleteUnusedCatalogGift(id: string): Promise<"DELETED" | "IN_USE" | "DRAFT_LINKED" | "NOT_FOUND"> {
   const pool = createCatalogPool();
   const tx = new sql.Transaction(pool);
   let active = false;
@@ -283,6 +286,8 @@ export async function deleteUnusedCatalogGift(id: string): Promise<"DELETED" | "
     if (!item.recordset.length) { await tx.rollback(); active = false; return "NOT_FOUND"; }
     const used = await tx.request().input("catalog_item_id", sql.UniqueIdentifier, id).execute("dbo.usp_CheckCatalogGiftInUse");
     if (used.recordset[0]?.is_in_use) { await tx.rollback(); active = false; return "IN_USE"; }
+    const linked = await tx.request().input("id", sql.UniqueIdentifier, id).query("SELECT 1 FROM dbo.CatalogGiftDrafts WHERE approved_catalog_item_id=@id");
+    if (linked.recordset.length) { await tx.rollback(); active = false; return "DRAFT_LINKED"; }
     await tx.request().input("id", sql.UniqueIdentifier, id).query("DELETE dbo.CatalogGifts WHERE catalog_item_id=@id");
     await tx.commit(); active = false; return "DELETED";
   } catch (error) { if (active) await tx.rollback(); throw new Error("Không thể kiểm tra hoặc xóa sản phẩm danh mục.", { cause: error }); } finally { await pool.close(); }
