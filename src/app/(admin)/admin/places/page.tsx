@@ -32,11 +32,13 @@ type CatalogPlace = {
   dishesToTry: string | null;
   imageUrl: string | null;
   mapUrl: string | null;
-  affiliateBookingUrl: string | null;
+  bookingUrl: string | null;
+  affiliateBookingUrl?: string | null;
   authorDisplayName: string;
   isFeatured: boolean;
   isActive: boolean;
-  rowVersionHex: string;
+  version: string;
+  rowVersionHex?: string;
 };
 
 type SubmissionItem = {
@@ -61,20 +63,18 @@ type SubmissionItem = {
 };
 
 const CATEGORIES = [
-  { value: "DINING", label: "Ăn tối & Nhà hàng" },
+  { value: "RESTAURANT", label: "Nhà hàng & Ăn uống" },
   { value: "CAFE", label: "Cà phê & Trà hoa" },
-  { value: "STROLL", label: "Đi dạo & Ngắm cảnh" },
-  { value: "ENTERTAINMENT", label: "Giải trí & Workshop" },
-  { value: "GETAWAY", label: "Du lịch ngắn ngày" },
-  { value: "OTHER", label: "Khác" },
+  { value: "ROOFTOP", label: "Rooftop & Bar ngắm cảnh" },
+  { value: "WORKSHOP", label: "Workshop & Trải nghiệm thủ công" },
+  { value: "EXPERIENCE", label: "Hoạt động & Trải nghiệm giải trí" },
 ];
 
 const PRICE_BANDS = [
-  { value: "BUDGET", label: "Hạt dẻ (< 200k)" },
-  { value: "MODERATE", label: "Vừa vặn (200k - 500k)" },
-  { value: "PREMIUM", label: "Chu đáo (500k - 1tr)" },
-  { value: "LUXURY", label: "Sang trọng (> 1tr)" },
-  { value: "FLEXIBLE", label: "Linh hoạt" },
+  { value: "UNDER_300K", label: "Dưới 300.000đ (< 300k)" },
+  { value: "FROM_300K_TO_1M", label: "Vừa vặn (300k - 1tr)" },
+  { value: "OVER_1M", label: "Cao cấp & Sang trọng (> 1tr)" },
+  { value: "FLEXIBLE", label: "Linh hoạt / Nhiều mức giá" },
 ];
 
 export default function AdminPlacesPage() {
@@ -93,11 +93,11 @@ export default function AdminPlacesPage() {
   // Form states for Add / Edit Catalog Place
   const [formData, setFormData] = useState({
     title: "",
-    category: "DINING",
+    category: "RESTAURANT",
     city: "Hà Nội",
     district: "",
     address: "",
-    priceBand: "MODERATE",
+    priceBand: "FROM_300K_TO_1M",
     avgPriceVnd: 250000,
     priceNote: "",
     vibeTags: "lãng mạn, ấm cúng",
@@ -204,7 +204,7 @@ export default function AdminPlacesPage() {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "If-Match": `"${editingPlace.rowVersionHex}"`,
+            "If-Match": `"${editingPlace.version || editingPlace.rowVersionHex}"`,
           },
           body: JSON.stringify({
             action: "UPDATE_CATALOG",
@@ -411,11 +411,11 @@ export default function AdminPlacesPage() {
                 setEditingPlace(null);
                 setFormData({
                   title: "",
-                  category: "DINING",
+                  category: "RESTAURANT",
                   city: "Hà Nội",
                   district: "",
                   address: "",
-                  priceBand: "MODERATE",
+                  priceBand: "FROM_300K_TO_1M",
                   avgPriceVnd: 250000,
                   priceNote: "",
                   vibeTags: "lãng mạn, ấm cúng",
@@ -474,13 +474,13 @@ export default function AdminPlacesPage() {
                           <p className="text-[11px] text-stone-500 truncate max-w-xs">{place.address}</p>
                         )}
                       </td>
-                      <td className="px-3 py-3">{place.category}</td>
+                      <td className="px-3 py-3">{CATEGORIES.find((c) => c.value === place.category)?.label || place.category}</td>
                       <td className="px-3 py-3">
                         {place.district ? `${place.district}, ` : ""}
                         {place.city}
                       </td>
                       <td className="px-3 py-3">
-                        {place.avgPriceVnd ? `${place.avgPriceVnd.toLocaleString("vi-VN")}đ` : place.priceBand}
+                        {place.avgPriceVnd ? `${place.avgPriceVnd.toLocaleString("vi-VN")}đ` : (PRICE_BANDS.find((p) => p.value === place.priceBand)?.label || place.priceBand)}
                       </td>
                       <td className="px-3 py-3 text-stone-600 max-w-xs truncate">{place.dishesToTry || "—"}</td>
                       <td className="px-3 py-3">
@@ -514,7 +514,7 @@ export default function AdminPlacesPage() {
                               dishesToTry: place.dishesToTry || "",
                               imageUrl: place.imageUrl || "",
                               mapUrl: place.mapUrl || "",
-                              bookingUrl: place.affiliateBookingUrl || "",
+                              bookingUrl: place.bookingUrl || place.affiliateBookingUrl || "",
                               isFeatured: place.isFeatured,
                               isActive: place.isActive,
                             });
@@ -794,15 +794,27 @@ export default function AdminPlacesPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700">Link Google Maps</label>
-                <input
-                  type="url"
-                  value={formData.mapUrl}
-                  onChange={(e) => setFormData({ ...formData, mapUrl: e.target.value })}
-                  placeholder="https://maps.google.com/..."
-                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700">Link Google Maps</label>
+                  <input
+                    type="url"
+                    value={formData.mapUrl}
+                    onChange={(e) => setFormData({ ...formData, mapUrl: e.target.value })}
+                    placeholder="https://maps.google.com/..."
+                    className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700">Link đặt chỗ (Booking / Affiliate)</label>
+                  <input
+                    type="url"
+                    value={formData.bookingUrl}
+                    onChange={(e) => setFormData({ ...formData, bookingUrl: e.target.value })}
+                    placeholder="https://booking.example.com/..."
+                    className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs"
+                  />
+                </div>
               </div>
 
               <div>

@@ -10,6 +10,8 @@ import {
   PlaceCategory,
   PlacePriceBand,
   ShareStatus,
+  VALID_PLACE_CATEGORIES,
+  VALID_PRICE_BANDS,
 } from "./types.ts";
 import { formatRowVersion, parseRowVersion } from "./image.ts";
 
@@ -45,30 +47,70 @@ export function validateMapUrl(url?: string | null): string | null {
     );
   }
 }
+export function validatePlaceCategory(cat?: any): PlaceCategory {
+  if (!cat || typeof cat !== "string" || !VALID_PLACE_CATEGORIES.includes(cat as any)) {
+    throw new PlaceServiceError(
+      "INVALID_CATEGORY",
+      `Thể loại '${cat}' không hợp lệ. Các thể loại hợp lệ: ${VALID_PLACE_CATEGORIES.join(", ")}.`,
+      400
+    );
+  }
+  return cat as PlaceCategory;
+}
 
-function mapPublicPlace(row: any): PublicPlace {
+export function validatePlacePriceBand(band?: any): PlacePriceBand {
+  if (band !== undefined && band !== null && (!band || typeof band !== "string" || !VALID_PRICE_BANDS.includes(band as any))) {
+    throw new PlaceServiceError(
+      "INVALID_PRICE_BAND",
+      `Mức giá '${band}' không hợp lệ. Các mức giá hợp lệ: ${VALID_PRICE_BANDS.join(", ")}.`,
+      400
+    );
+  }
+  return (band as PlacePriceBand) || "FLEXIBLE";
+}
+
+export function validatePlaceAvgPrice(price?: any): number | null {
+  if (price === undefined || price === null || price === "") return null;
+  const num = Number(price);
+  if (isNaN(num) || num < 0 || num > 1_000_000_000) {
+    throw new PlaceServiceError(
+      "INVALID_AVG_PRICE",
+      "Giá trung bình phải là số từ 0 đến 1.000.000.000 VND.",
+      400
+    );
+  }
+  return Math.round(num);
+}
+
+
+export function mapPublicPlace(row: any): PublicPlace {
+  const version = formatRowVersion(row.row_version);
+  const bookingUrl = row.affiliate_booking_url ?? null;
   return {
     placeId: row.place_id,
     title: row.title,
     category: row.category,
     city: row.city,
-    district: row.district,
-    address: row.address,
+    district: row.district ?? null,
+    address: row.address ?? null,
     priceBand: row.price_band,
-    avgPriceVnd: row.avg_price_vnd,
-    priceNote: row.price_note,
-    vibeTags: JSON.parse(row.vibe_tags || "[]"),
-    tabooTags: JSON.parse(row.taboo_tags || "[]"),
-    summary: row.summary,
-    storyMarkdown: row.story_markdown,
-    dishesToTry: row.dishes_to_try,
-    imageUrl: row.image_url,
-    mapUrl: row.map_url,
-    bookingUrl: row.affiliate_booking_url,
-    authorDisplayName: row.author_display_name,
+    avgPriceVnd: row.avg_price_vnd ?? null,
+    priceNote: row.price_note ?? null,
+    vibeTags: typeof row.vibe_tags === "string" ? JSON.parse(row.vibe_tags || "[]") : (row.vibe_tags || []),
+    tabooTags: typeof row.taboo_tags === "string" ? JSON.parse(row.taboo_tags || "[]") : (row.taboo_tags || []),
+    summary: row.summary ?? null,
+    storyMarkdown: row.story_markdown ?? null,
+    dishesToTry: row.dishes_to_try ?? null,
+    imageUrl: row.image_url ?? null,
+    mapUrl: row.map_url ?? null,
+    bookingUrl: bookingUrl,
+    affiliateBookingUrl: bookingUrl,
+    authorDisplayName: row.author_display_name ?? null,
     isFeatured: Boolean(row.is_featured),
+    isActive: Boolean(row.is_active),
     updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
-    version: formatRowVersion(row.row_version),
+    version: version,
+    rowVersionHex: version,
   };
 }
 
@@ -127,6 +169,7 @@ export async function listCatalogPlaces(options: {
   priceBand?: string;
   cursor?: string | null;
   limit?: number;
+  includeInactive?: boolean;
 }): Promise<{ items: PublicPlace[]; nextCursor: string | null }> {
   const pool = createCrmPool(); await pool.connect();
   const limit = Math.min(Math.max(1, options.limit || 20), 50);
@@ -135,7 +178,7 @@ export async function listCatalogPlaces(options: {
   const req = pool.request();
   req.input("limit", sql.Int, limit + 1);
 
-  let where = "WHERE is_active = 1";
+  let where = options.includeInactive ? "WHERE 1=1" : "WHERE is_active = 1";
   if (options.city) {
     req.input("city", sql.NVarChar(120), options.city);
     where += " AND city = @city";
@@ -158,7 +201,7 @@ export async function listCatalogPlaces(options: {
     SELECT TOP (@limit) place_id, title, category, city, district, address,
            price_band, avg_price_vnd, price_note, vibe_tags, taboo_tags, summary,
            story_markdown, dishes_to_try, image_url, map_url, affiliate_booking_url,
-           author_display_name, is_featured, updated_at, row_version
+           author_display_name, is_featured, is_active, updated_at, row_version
     FROM dbo.CatalogPlaces
     ${where}
     ORDER BY updated_at DESC, place_id DESC;
@@ -210,7 +253,7 @@ export async function listCommunityPlaces(options: {
     SELECT TOP (@limit) place_id, title, category, city, district, address,
            price_band, avg_price_vnd, price_note, vibe_tags, taboo_tags, summary,
            story_markdown, dishes_to_try, image_url, map_url, affiliate_booking_url,
-           author_display_name, is_featured, updated_at, row_version
+           author_display_name, is_featured, is_active, updated_at, row_version
     FROM dbo.CatalogPlaces
     ${where}
     ORDER BY updated_at DESC, place_id DESC;
@@ -238,7 +281,7 @@ export async function getCatalogPlace(placeId: string): Promise<PublicPlace | nu
     SELECT place_id, title, category, city, district, address,
            price_band, avg_price_vnd, price_note, vibe_tags, taboo_tags, summary,
            story_markdown, dishes_to_try, image_url, map_url, affiliate_booking_url,
-           author_display_name, is_featured, updated_at, row_version
+           author_display_name, is_featured, is_active, updated_at, row_version
     FROM dbo.CatalogPlaces
     WHERE place_id = @placeId AND is_active = 1;
   `);

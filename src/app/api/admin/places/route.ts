@@ -7,9 +7,13 @@ import {
   adminReviewPlace,
   listCatalogPlaces,
   validateMapUrl,
+  validatePlaceCategory,
+  validatePlacePriceBand,
+  validatePlaceAvgPrice,
+  mapPublicPlace,
   PlaceServiceError,
 } from "../../../../features/places/service.ts";
-import { parseRowVersion, formatRowVersion } from "../../../../features/places/image.ts";
+import { parseRowVersion, formatRowVersion, PlaceImageError } from "../../../../features/places/image.ts";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,14 +28,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(result, { status: 200 });
     }
 
-    // Default scope: catalog
+    // Default scope: catalog (admin view includes inactive items)
     const city = searchParams.get("city") || undefined;
     const category = searchParams.get("category") || undefined;
     const priceBand = searchParams.get("priceBand") || undefined;
     const cursor = searchParams.get("cursor");
     const limit = Number(searchParams.get("limit")) || 20;
 
-    const result = await listCatalogPlaces({ city, category, priceBand, cursor, limit });
+    const result = await listCatalogPlaces({
+      city,
+      category,
+      priceBand,
+      cursor,
+      limit,
+      includeInactive: true,
+    });
     return NextResponse.json(result, { status: 200 });
   } catch (err: any) {
     if (err.statusCode === 401 || err.statusCode === 403) {
@@ -39,6 +50,9 @@ export async function GET(request: NextRequest) {
     }
     if (err instanceof PlaceServiceError) {
       return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status });
+    }
+    if (err instanceof PlaceImageError) {
+      return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status || 400 });
     }
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Đã có lỗi xảy ra." } }, { status: 500 });
   }
@@ -55,22 +69,42 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: { code: "INVALID_JSON", message: "Payload JSON không hợp lệ." } }, { status: 400 });
     }
 
-    if (!body.title || !body.category || !body.city) {
+    const title = (body.title || "").trim();
+    const city = (body.city || "").trim();
+
+    if (!title || !body.category || !city) {
       return NextResponse.json(
         { error: { code: "VALIDATION_FAILED", message: "Tên địa điểm, phân loại và thành phố là bắt buộc." } },
         { status: 400 }
       );
     }
 
+    if (title.length < 1 || title.length > 200) {
+      return NextResponse.json(
+        { error: { code: "INVALID_TITLE", message: "Tên địa điểm phải từ 1 đến 200 ký tự." } },
+        { status: 400 }
+      );
+    }
+    if (city.length < 1 || city.length > 120) {
+      return NextResponse.json(
+        { error: { code: "INVALID_CITY", message: "Thành phố phải từ 1 đến 120 ký tự." } },
+        { status: 400 }
+      );
+    }
+
+    const category = validatePlaceCategory(body.category);
+    const priceBand = validatePlacePriceBand(body.priceBand);
+    const avgPriceVnd = validatePlaceAvgPrice(body.avgPriceVnd);
+
     const pool = createCatalogPool(); await pool.connect();
     const req = pool.request();
-    req.input("title", sql.NVarChar(200), body.title.trim());
-    req.input("category", sql.VarChar(16), body.category);
-    req.input("city", sql.NVarChar(120), body.city.trim());
+    req.input("title", sql.NVarChar(200), title);
+    req.input("category", sql.VarChar(16), category);
+    req.input("city", sql.NVarChar(120), city);
     req.input("district", sql.NVarChar(120), body.district?.trim() || null);
     req.input("address", sql.NVarChar(500), body.address?.trim() || null);
-    req.input("priceBand", sql.VarChar(24), body.priceBand || "FLEXIBLE");
-    req.input("avgPriceVnd", sql.BigInt, body.avgPriceVnd ?? null);
+    req.input("priceBand", sql.VarChar(24), priceBand);
+    req.input("avgPriceVnd", sql.BigInt, avgPriceVnd);
     req.input("priceNote", sql.NVarChar(500), body.priceNote?.trim() || null);
     req.input("vibeTags", sql.NVarChar(sql.MAX), JSON.stringify(body.vibeTags || []));
     req.input("tabooTags", sql.NVarChar(sql.MAX), JSON.stringify(body.tabooTags || []));
@@ -100,19 +134,17 @@ export async function POST(request: NextRequest) {
 
     const row = res.recordset[0];
     return NextResponse.json({
-      item: {
-        placeId: row.place_id,
-        title: row.title,
-        category: row.category,
-        city: row.city,
-        priceBand: row.price_band,
-        isFeatured: Boolean(row.is_featured),
-        isActive: Boolean(row.is_active),
-      },
+      item: mapPublicPlace(row),
     }, { status: 201 });
   } catch (err: any) {
     if (err.statusCode === 401 || err.statusCode === 403) {
       return NextResponse.json({ error: { code: "FORBIDDEN", message: "Yêu cầu quyền quản trị danh mục (CATALOG_ADMIN)." } }, { status: 403 });
+    }
+    if (err instanceof PlaceServiceError) {
+      return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status });
+    }
+    if (err instanceof PlaceImageError) {
+      return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status || 400 });
     }
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Đã có lỗi xảy ra." } }, { status: 500 });
   }
@@ -162,21 +194,34 @@ export async function PATCH(request: NextRequest) {
       const expectedVersion = parseRowVersion(ifMatch);
       const { placeId, changes } = body;
 
+      if (!changes || typeof changes !== "object") {
+        return NextResponse.json({ error: { code: "INVALID_CHANGES", message: "Yêu cầu payload changes." } }, { status: 400 });
+      }
+
       const req = pool.request();
       req.input("placeId", sql.UniqueIdentifier, placeId);
       req.input("expectedVersion", sql.VarBinary(8), expectedVersion);
 
       const updates: string[] = ["updated_at = SYSUTCDATETIME()"];
       if (changes.title !== undefined) {
-        req.input("title", sql.NVarChar(200), changes.title.trim());
+        const title = String(changes.title).trim();
+        if (title.length < 1 || title.length > 200) {
+          throw new PlaceServiceError("INVALID_TITLE", "Tên địa điểm phải từ 1 đến 200 ký tự.", 400);
+        }
+        req.input("title", sql.NVarChar(200), title);
         updates.push("title = @title");
       }
       if (changes.category !== undefined) {
-        req.input("category", sql.VarChar(16), changes.category);
+        const category = validatePlaceCategory(changes.category);
+        req.input("category", sql.VarChar(16), category);
         updates.push("category = @category");
       }
       if (changes.city !== undefined) {
-        req.input("city", sql.NVarChar(120), changes.city.trim());
+        const city = String(changes.city).trim();
+        if (city.length < 1 || city.length > 120) {
+          throw new PlaceServiceError("INVALID_CITY", "Thành phố phải từ 1 đến 120 ký tự.", 400);
+        }
+        req.input("city", sql.NVarChar(120), city);
         updates.push("city = @city");
       }
       if (changes.district !== undefined) {
@@ -188,11 +233,13 @@ export async function PATCH(request: NextRequest) {
         updates.push("address = @address");
       }
       if (changes.priceBand !== undefined) {
-        req.input("priceBand", sql.VarChar(24), changes.priceBand);
+        const priceBand = validatePlacePriceBand(changes.priceBand);
+        req.input("priceBand", sql.VarChar(24), priceBand);
         updates.push("price_band = @priceBand");
       }
       if (changes.avgPriceVnd !== undefined) {
-        req.input("avgPriceVnd", sql.BigInt, changes.avgPriceVnd ?? null);
+        const avgPriceVnd = validatePlaceAvgPrice(changes.avgPriceVnd);
+        req.input("avgPriceVnd", sql.BigInt, avgPriceVnd);
         updates.push("avg_price_vnd = @avgPriceVnd");
       }
       if (changes.priceNote !== undefined) {
@@ -254,7 +301,7 @@ export async function PATCH(request: NextRequest) {
 
       const row = res.recordset[0];
       const newVersion = formatRowVersion(row.row_version);
-      return NextResponse.json({ item: row, version: newVersion }, {
+      return NextResponse.json({ item: mapPublicPlace(row), version: newVersion }, {
         status: 200,
         headers: { ETag: `"${newVersion}"` },
       });
@@ -267,6 +314,9 @@ export async function PATCH(request: NextRequest) {
     }
     if (err instanceof PlaceServiceError) {
       return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status });
+    }
+    if (err instanceof PlaceImageError) {
+      return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status || 400 });
     }
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Đã có lỗi xảy ra." } }, { status: 500 });
   }
@@ -314,6 +364,12 @@ export async function DELETE(request: NextRequest) {
   } catch (err: any) {
     if (err.statusCode === 401 || err.statusCode === 403) {
       return NextResponse.json({ error: { code: "FORBIDDEN", message: "Yêu cầu quyền quản trị danh mục (CATALOG_ADMIN)." } }, { status: 403 });
+    }
+    if (err instanceof PlaceServiceError) {
+      return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status });
+    }
+    if (err instanceof PlaceImageError) {
+      return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status || 400 });
     }
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Đã có lỗi xảy ra." } }, { status: 500 });
   }

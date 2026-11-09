@@ -1,5 +1,20 @@
-export type PlaceCategory = "RESTAURANT" | "CAFE" | "ROOFTOP" | "WORKSHOP" | "EXPERIENCE";
-export type PlacePriceBand = "UNDER_300K" | "FROM_300K_TO_1M" | "OVER_1M" | "FLEXIBLE";
+export const VALID_PLACE_CATEGORIES = [
+  "RESTAURANT",
+  "CAFE",
+  "ROOFTOP",
+  "WORKSHOP",
+  "EXPERIENCE",
+] as const;
+
+export const VALID_PRICE_BANDS = [
+  "UNDER_300K",
+  "FROM_300K_TO_1M",
+  "OVER_1M",
+  "FLEXIBLE",
+] as const;
+
+export type PlaceCategory = (typeof VALID_PLACE_CATEGORIES)[number];
+export type PlacePriceBand = (typeof VALID_PRICE_BANDS)[number];
 export type ShareStatus = "PRIVATE" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED";
 
 export interface PublicPlace {
@@ -20,10 +35,13 @@ export interface PublicPlace {
   imageUrl: string | null;
   mapUrl: string | null;
   bookingUrl: string | null;
+  affiliateBookingUrl?: string | null;
   authorDisplayName: string | null;
   isFeatured: boolean;
+  isActive?: boolean;
   updatedAt: string;
   version: string;
+  rowVersionHex?: string;
 }
 
 export interface UserPlace {
