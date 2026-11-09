@@ -5,6 +5,7 @@ import { withUserContext } from "../../../server/db/tenant.ts";
 
 // Public "khám phá thêm quà" catalog for signed-in users. Active items only,
 // ordered newest first, limited to keep the discovery rail light.
+// Excludes known broken or out-of-stock links (NHA-108-BUG-01).
 export async function GET(request: Request) {
   try {
     const user = await requireUser(request.headers);
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
         SELECT TOP (@limit) catalog_item_id, title, description, image_url, platform, affiliate_url, provider
         FROM dbo.CatalogGifts
         WHERE is_active = 1
+          AND link_health_status NOT IN ('OUT_OF_STOCK', 'LINK_BROKEN')
         ORDER BY created_at DESC, catalog_item_id
       `)).recordset;
       return rows.map(row => ({
