@@ -1,7 +1,5 @@
 "use client";
 
-import { useTour } from "../../../components/onboarding-tour/index.ts";
-import { Compass } from "lucide-react";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -76,7 +74,6 @@ export default function SettingsClient({
   initialProfile: Profile;
 }) {
   const [profile, setProfile] = useState(initialProfile);
-  const { startTour } = useTour();
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(initialProfile.name);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -340,16 +337,7 @@ export default function SettingsClient({
           <h1>Cài đặt</h1>
           <p>Quản lý tài khoản, lịch nhắc, quyền riêng tư và dữ liệu.</p>
         </div>
-        <div>
-          <button
-            type="button"
-            onClick={() => startTour("replay")}
-            className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 shadow-xs hover:border-primary hover:text-primary transition-all cursor-pointer"
-          >
-            <Compass className="h-4 w-4 text-primary" />
-            <span>Xem lại hướng dẫn sử dụng</span>
-          </button>
-        </div>
+
       </header>
       {error && (
         <p role="alert" className="settings-feedback alert">

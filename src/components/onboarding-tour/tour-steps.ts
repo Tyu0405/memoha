@@ -16,7 +16,7 @@ export const TOUR_STEPS: TourStep[] = [
     "route": "/home",
     "anchor": "home-overview",
     "title": "🌿 Chào mừng bạn đến với khu vườn Memoha!",
-    "description": "*\"Đây là **Dashboard (Bảng điều khiển trung tâm)** — nơi mỗi ngày chào đón bạn bằng cái nhìn ấm áp và rõ ràng nhất về những người bạn trân quý. Chỉ cần vài phút dạo qua 6 khu vực nhỏ này, bạn sẽ nắm trọn cách Memoha giúp bạn ghi nhớ mọi điều thân thương.\"*"
+    "description": "*\"Đây là **Dashboard (Bảng điều khiển trung tâm)** — nơi mỗi ngày chào đón bạn bằng cái nhìn ấm áp và rõ ràng nhất về những người bạn trân quý. Bạn có thể theo dõi nhanh các ngày kỷ niệm và nhịp kết nối với người thân thương ngay tại đây.\"*"
   },
   {
     "step": 2,

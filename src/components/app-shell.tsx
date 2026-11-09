@@ -20,7 +20,7 @@ import {
   Compass,
 } from "lucide-react";
 import { FeedbackModal } from "./feedback/feedback-modal.tsx";
-import { TourProvider, useTour, TourOverlay, TourWelcomeModal } from "./onboarding-tour/index.ts";
+import { TourProvider, useTour, TourOverlay } from "./onboarding-tour/index.ts";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -33,10 +33,13 @@ interface AppShellProps {
 
 export function AppShell(props: AppShellProps) {
   return (
-    <TourProvider actorId={props.actorId}>
+    <TourProvider
+      actorId={props.actorId}
+      actorRole={props.actorRole}
+      section={props.section}
+    >
       <AppShellContent {...props} />
       <TourOverlay />
-      <TourWelcomeModal />
     </TourProvider>
   );
 }
@@ -50,7 +53,24 @@ function AppShellContent({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { startTour } = useTour();
+  const {
+    startTour,
+    available: tourAvailable,
+    statusMessage: tourStatusMessage,
+    clearStatusMessage,
+  } = useTour();
+  const [tourToast, setTourToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (tourStatusMessage) {
+      setTourToast(tourStatusMessage);
+      const timer = window.setTimeout(() => {
+        setTourToast(null);
+        clearStatusMessage();
+      }, 3500);
+      return () => window.clearTimeout(timer);
+    }
+  }, [tourStatusMessage, clearStatusMessage]);
   const [blurred, setBlurred] = useState(quickBlurred);
   const [profileOpen, setProfileOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -272,13 +292,13 @@ function AppShellContent({
             {isUserSurface && (
               <button
                 type="button"
-                onClick={() => startTour("replay")}
-                title="Xem lại toàn bộ 7 chặng hướng dẫn sử dụng"
-                aria-label="Hướng dẫn sử dụng"
+                onClick={() => startTour()}
+                title={tourAvailable ? "Xem lại hướng dẫn màn hình này" : "Màn hình này chưa có hướng dẫn riêng"}
+                aria-label="Hướng dẫn màn hình này"
                 className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-orange-900/10 bg-white px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-espresso shadow-sm transition-all hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0"
               >
                 <Compass className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
-                <span>Hướng dẫn sử dụng</span>
+                <span>Hướng dẫn màn hình này</span>
               </button>
             )}
 
@@ -376,6 +396,14 @@ function AppShellContent({
           className="fixed bottom-20 left-1/2 z-[80] w-[min(92vw,34rem)] -translate-x-1/2 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-center text-sm font-medium text-orange-900 shadow-lg md:bottom-6"
         >
           Cảm ơn bạn đã góp ý! Ý kiến của bạn giúp Memoha ngày càng hoàn thiện hơn.
+        </div>
+      )}
+      {tourToast && (
+        <div
+          role="status"
+          className="fixed top-20 right-6 z-[80] rounded-xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-xs font-medium text-orange-900 shadow-md transition-all"
+        >
+          {tourToast}
         </div>
       )}
     </div>

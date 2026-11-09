@@ -7,229 +7,183 @@ import React, {
   useEffect,
   useCallback,
   useRef,
+  useMemo,
 } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { TOUR_STEPS, type TourStep } from "./tour-steps.ts";
+import { resolveTourScope, type TourScope } from "./tour-scope.ts";
 import type { OnboardingTourStatus } from "../../features/onboarding-tour/types.ts";
 
 export interface TourContextValue {
+  available: boolean;
   active: boolean;
+  screenId: string | null;
+  screenTitle: string | null;
   mode: "initial" | "replay";
-  stepIndex: number;
-  currentStep: TourStep;
-  status: OnboardingTourStatus | null;
-  isWelcomeOpen: boolean;
+  stepIndex: number; // Global source step index (0-based) for backward compatibility (e.g. 4..6 in Relationships)
+  localStepIndex: number; // 0-based index within local screen steps
+  totalSteps: number; // Count of steps in current screen
+  currentStep: TourStep | null;
+  localSteps: TourStep[];
   isTemporarilyHidden: boolean;
-  isLoading: boolean;
-  startTour: (mode?: "initial" | "replay", startStep?: number) => void;
+  statusMessage: string | null;
+  clearStatusMessage: () => void;
+  startTour: (mode?: unknown, startStep?: number) => void;
   nextStep: () => void;
   prevStep: () => void;
-  goToStep: (index: number) => void;
+  goToLocalStep: (index: number) => void;
   skipTour: () => void;
   completeTour: () => void;
   hideTemporarily: () => void;
   resumeTour: () => void;
+  // Legacy backward-compatibility stubs:
+  isWelcomeOpen: boolean;
   closeWelcomeModal: () => void;
+  isLoading: boolean;
+  status: OnboardingTourStatus | null;
 }
 
 const TourContext = createContext<TourContextValue | null>(null);
 
-const STORAGE_PREFIX = "memoha_tour_";
-const STORAGE_VERSION = "_v1";
-
-interface TourStorageState {
-  active: boolean;
-  mode: "initial" | "replay";
-  stepIndex: number;
+interface TourProviderProps {
+  actorId?: string;
+  actorRole?: "USER" | "CATALOG_ADMIN";
+  section?: "user" | "catalog";
+  children: React.ReactNode;
 }
 
 export function TourProvider({
   actorId,
+  actorRole = "USER",
+  section = "user",
   children,
-}: {
-  actorId?: string;
-  children: React.ReactNode;
-}) {
-  const router = useRouter();
+}: TourProviderProps) {
   const pathname = usePathname();
 
-  const [status, setStatus] = useState<OnboardingTourStatus | null>(null);
-  const [active, setActive] = useState(false);
-  const [mode, setMode] = useState<"initial" | "replay">("initial");
-  const [stepIndex, setStepIndex] = useState(0);
-  const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
-  const [isTemporarilyHidden, setIsTemporarilyHidden] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  // Role Gate: Only USER role on 'user' section with valid actorId is enabled
+  const enabled = section === "user" && actorRole === "USER" && Boolean(actorId);
 
-  const storageKey = `${STORAGE_PREFIX}${actorId || "anon"}${STORAGE_VERSION}`;
-  const dismissKey = `memoha_tour_dismissed_${actorId || "anon"}`;
-
-  // 1. Fetch tour status on mount
+  // Runtime search string to avoid Suspense de-opt in layout wrapper
+  const [searchString, setSearchString] = useState("");
   useEffect(() => {
-    let mounted = true;
-    async function fetchTourStatus() {
+    if (typeof window !== "undefined") {
+      setSearchString(window.location.search);
+    }
+  }, [pathname]);
+
+  // Clean up legacy global sessionStorage on mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
       try {
-        const res = await fetch("/api/settings/onboarding-tour", { cache: "no-store" });
-        if (!res.ok) {
-          if (mounted) setIsLoading(false);
-          return;
-        }
-        const data = await res.json();
-        if (!mounted) return;
-        setStatus(data.status);
-
-        // Check if there is an in-flight tour in sessionStorage
-        const saved = sessionStorage.getItem(storageKey);
-        if (saved) {
-          try {
-            const parsed: TourStorageState = JSON.parse(saved);
-            if (parsed.active && typeof parsed.stepIndex === "number") {
-              setActive(true);
-              setMode(parsed.mode || "initial");
-              setStepIndex(Math.min(Math.max(0, parsed.stepIndex), TOUR_STEPS.length - 1));
-              setIsLoading(false);
-              return;
-            }
-          } catch {
-            // invalid session storage
-          }
-        }
-
-        // If NOT_STARTED and not dismissed in this session, open Welcome modal on /home
-        if (data.status === "NOT_STARTED") {
-          const dismissed = sessionStorage.getItem(dismissKey);
-          if (!dismissed) {
-            setIsWelcomeOpen(true);
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch tour status:", err);
-      } finally {
-        if (mounted) setIsLoading(false);
+        const legacyStorageKey = `memoha_tour_${actorId || "anon"}_v1`;
+        const legacyDismissKey = `memoha_tour_dismissed_${actorId || "anon"}`;
+        sessionStorage.removeItem(legacyStorageKey);
+        sessionStorage.removeItem(legacyDismissKey);
+      } catch {
+        // Storage access may be restricted
       }
     }
+  }, [actorId]);
 
-    void fetchTourStatus();
-    return () => {
-      mounted = false;
-    };
-  }, [storageKey, dismissKey]);
+  // Resolve scope for the current route
+  const currentScope: TourScope = useMemo(() => {
+    if (!enabled) {
+      return {
+        available: false,
+        screenId: null,
+        screenTitle: null,
+        sourceIndices: [],
+        localSteps: [],
+        message: "Màn hình này không hỗ trợ hướng dẫn.",
+      };
+    }
+    return resolveTourScope(pathname, searchString);
+  }, [enabled, pathname, searchString]);
 
-  // Persist tour progress to sessionStorage
-  const persistState = useCallback(
-    (nextActive: boolean, nextMode: "initial" | "replay", nextIndex: number) => {
-      if (nextActive) {
-        const state: TourStorageState = {
-          active: nextActive,
-          mode: nextMode,
-          stepIndex: nextIndex,
-        };
-        sessionStorage.setItem(storageKey, JSON.stringify(state));
-      } else {
-        sessionStorage.removeItem(storageKey);
-      }
-    },
-    [storageKey]
-  );
+  // Tour runtime state (Manual-only, pure React state, no auto-popup, no global persistence)
+  const [active, setActive] = useState(false);
+  const [localStepIndex, setLocalStepIndex] = useState(0);
+  const [isTemporarilyHidden, setIsTemporarilyHidden] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const startTour = useCallback(
-    (tourMode: "initial" | "replay" = "initial", startStep = 0) => {
-      setIsWelcomeOpen(false);
+  // Track the route identity where the tour started
+  const startedRouteKey = useRef<string | null>(null);
+  const currentRouteKey = `${pathname}?${searchString}`;
+
+  // Route Change Cleanup: If the user changes routes or tabs while tour is active, close immediately
+  useEffect(() => {
+    if (active && startedRouteKey.current && startedRouteKey.current !== currentRouteKey) {
+      setActive(false);
+      setLocalStepIndex(0);
       setIsTemporarilyHidden(false);
-      setActive(true);
-      setMode(tourMode);
-      const safeIndex = Math.min(Math.max(0, startStep), TOUR_STEPS.length - 1);
-      setStepIndex(safeIndex);
-      persistState(true, tourMode, safeIndex);
+      startedRouteKey.current = null;
+    }
+  }, [currentRouteKey, active]);
 
-      const targetRoute = TOUR_STEPS[safeIndex].route;
-      if (pathname !== targetRoute) {
-        router.push(targetRoute);
-      }
-    },
-    [pathname, router, persistState]
-  );
+  // Derived current step and compatibility global index
+  const currentStep =
+    active && currentScope.localSteps.length > 0
+      ? currentScope.localSteps[Math.min(localStepIndex, currentScope.localSteps.length - 1)]
+      : null;
 
-  const goToStep = useCallback(
-    (index: number) => {
-      const safeIndex = Math.min(Math.max(0, index), TOUR_STEPS.length - 1);
-      setStepIndex(safeIndex);
-      setIsTemporarilyHidden(false);
-      persistState(true, mode, safeIndex);
+  // Global stepIndex compatibility (0-based): e.g. Relationships mobile drilldown relies on 4..6
+  const stepIndex = currentStep ? currentStep.step - 1 : 0;
+  const totalSteps = currentScope.localSteps.length;
 
-      const targetRoute = TOUR_STEPS[safeIndex].route;
-      if (pathname !== targetRoute) {
-        router.push(targetRoute);
-      }
-    },
-    [mode, pathname, router, persistState]
-  );
+  const startTour = useCallback((_mode?: unknown, _startStep?: number) => {
+    if (!enabled) return;
+
+    if (!currentScope.available) {
+      setStatusMessage(currentScope.message || "Màn hình này chưa có hướng dẫn riêng.");
+      return;
+    }
+
+    setStatusMessage(null);
+    startedRouteKey.current = `${pathname}?${typeof window !== "undefined" ? window.location.search : ""}`;
+    setLocalStepIndex(0);
+    setIsTemporarilyHidden(false);
+    setActive(true);
+  }, [enabled, currentScope, pathname]);
+
+  const skipTour = useCallback(() => {
+    setActive(false);
+    setIsTemporarilyHidden(false);
+    setLocalStepIndex(0);
+    startedRouteKey.current = null;
+  }, []);
+
+  const completeTour = useCallback(() => {
+    setActive(false);
+    setIsTemporarilyHidden(false);
+    setLocalStepIndex(0);
+    startedRouteKey.current = null;
+  }, []);
 
   const nextStep = useCallback(() => {
-    if (stepIndex < TOUR_STEPS.length - 1) {
-      goToStep(stepIndex + 1);
+    if (!active) return;
+    if (localStepIndex < totalSteps - 1) {
+      setLocalStepIndex((prev) => prev + 1);
     } else {
       completeTour();
     }
-  }, [stepIndex, goToStep]);
+  }, [active, localStepIndex, totalSteps, completeTour]);
 
   const prevStep = useCallback(() => {
-    if (stepIndex > 0) {
-      goToStep(stepIndex - 1);
+    if (!active) return;
+    if (localStepIndex > 0) {
+      setLocalStepIndex((prev) => prev - 1);
     }
-  }, [stepIndex, goToStep]);
+  }, [active, localStepIndex]);
 
-  const skipTour = useCallback(async () => {
-    setActive(false);
-    setIsWelcomeOpen(false);
-    setIsTemporarilyHidden(false);
-    sessionStorage.removeItem(storageKey);
-    sessionStorage.setItem(dismissKey, "true");
-
-    // Only patch DB to SKIPPED if initial tour and not already COMPLETED
-    if (mode === "initial" && status !== "COMPLETED") {
-      try {
-        await fetch("/api/settings/onboarding-tour", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "SKIPPED" }),
-        });
-        setStatus("SKIPPED");
-      } catch (err) {
-        console.error("Failed to patch tour status to SKIPPED:", err);
+  const goToLocalStep = useCallback(
+    (index: number) => {
+      if (!active) return;
+      if (index >= 0 && index < totalSteps) {
+        setLocalStepIndex(index);
       }
-    }
-  }, [mode, status, storageKey, dismissKey]);
-
-  const completeTour = useCallback(async () => {
-    setActive(false);
-    setIsTemporarilyHidden(false);
-    sessionStorage.removeItem(storageKey);
-
-    // Call celebration confetti if dynamically imported or window confetti
-    try {
-      const confetti = (await import("canvas-confetti")).default;
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ["#FA7C48", "#2A4034", "#FFD166", "#06D6A0", "#118AB2"],
-      });
-    } catch {
-      // Confetti optional
-    }
-
-    try {
-      await fetch("/api/settings/onboarding-tour", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "COMPLETED" }),
-      });
-      setStatus("COMPLETED");
-    } catch (err) {
-      console.error("Failed to patch tour status to COMPLETED:", err);
-    }
-  }, [storageKey]);
+    },
+    [active, totalSteps]
+  );
 
   const hideTemporarily = useCallback(() => {
     setIsTemporarilyHidden(true);
@@ -239,73 +193,46 @@ export function TourProvider({
     setIsTemporarilyHidden(false);
   }, []);
 
-  const closeWelcomeModal = useCallback(() => {
-    setIsWelcomeOpen(false);
-    sessionStorage.setItem(dismissKey, "true");
-  }, [dismissKey]);
-
-  // Keyboard navigation
-  useEffect(() => {
-    if (!active || isTemporarilyHidden) return;
-
-    function handleKeyDown(e: KeyboardEvent) {
-      // Don't trigger if user is typing in an input, textarea, or select
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        nextStep();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        prevStep();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        void skipTour();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [active, isTemporarilyHidden, nextStep, prevStep, skipTour]);
-
-  const currentStep = TOUR_STEPS[stepIndex] || TOUR_STEPS[0];
+  const clearStatusMessage = useCallback(() => {
+    setStatusMessage(null);
+  }, []);
 
   const value: TourContextValue = {
-    active,
-    mode,
+    available: enabled && currentScope.available,
+    active: enabled && active,
+    screenId: currentScope.screenId,
+    screenTitle: currentScope.screenTitle,
+    mode: "replay",
     stepIndex,
+    localStepIndex,
+    totalSteps,
     currentStep,
-    status,
-    isWelcomeOpen,
+    localSteps: currentScope.localSteps,
     isTemporarilyHidden,
-    isLoading,
+    statusMessage,
+    clearStatusMessage,
     startTour,
     nextStep,
     prevStep,
-    goToStep,
+    goToLocalStep,
     skipTour,
     completeTour,
     hideTemporarily,
     resumeTour,
-    closeWelcomeModal,
+    // Stubs for backward compatibility
+    isWelcomeOpen: false,
+    closeWelcomeModal: () => {},
+    isLoading: false,
+    status: null,
   };
 
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;
 }
 
-export function useTour() {
-  const ctx = useContext(TourContext);
-  if (!ctx) {
+export function useTour(): TourContextValue {
+  const context = useContext(TourContext);
+  if (!context) {
     throw new Error("useTour must be used within a TourProvider");
   }
-  return ctx;
+  return context;
 }
