@@ -3,6 +3,7 @@ import type { Transporter } from "nodemailer";
 import type sql from "mssql";
 import type { ReminderJob, SendResult } from "./types.ts";
 import { buildReminderEmail, type PreparedEmail } from "./reminder-email.ts";
+import { withEmailBrand } from "../server/mail/email-brand.ts";
 import { isServiceRemindersEnabled } from "../features/reminders/planner.ts";
 import { createWorkerPool } from "../server/db/pools.ts";
 import { withUserContext } from "../server/db/tenant.ts";
@@ -42,13 +43,14 @@ export async function sendReminder(
 
   // 3. Dispatch via transport
   const sendEmail = options.transport || (async (mail: PreparedEmail) => {
+    const brand = await withEmailBrand(mail.html);
     const sender = await readSystemMailSender(poolOrTx);
     if (sender && isSystemSenderReady(sender)) {
       const transport = createGmailTransport(sender);
       try {
         const res = await transport.sendMail({
           from: { name: sender.sender_name, address: sender.sender_email },
-          to: mail.to, subject: mail.subject, html: mail.html, text: mail.text,
+          to: mail.to, subject: mail.subject, ...brand, text: mail.text,
         });
         return { messageId: res.messageId };
       } finally { transport.close(); }
@@ -67,7 +69,7 @@ export async function sendReminder(
     try {
       const res = await transport.sendMail({
         from: process.env.SMTP_FROM || "Memoha <no-reply@example.test>",
-        to: mail.to, subject: mail.subject, html: mail.html, text: mail.text,
+        to: mail.to, subject: mail.subject, ...brand, text: mail.text,
       });
       return { messageId: res.messageId };
     } finally { transport.close(); }

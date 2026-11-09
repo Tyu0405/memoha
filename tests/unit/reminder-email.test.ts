@@ -26,7 +26,7 @@ test("reminder email builds minimal non-PII notification with static brand logo"
   assert.ok(email.html.includes("Sinh nhật Mẹ"));
   assert.ok(email.html.includes("10/05/2026") || email.html.includes("2026-05-10"));
   assert.ok(email.html.includes("http://localhost:3000/events"));
-  assert.ok(email.html.includes("http://localhost:3000/memoha.png"));
+  assert.ok(email.html.includes("cid:memoha-logo@memoha"));
   assert.ok(email.html.includes('alt="Memoha"'));
 
   // Critical privacy checks: no notes, no TABOO, no affiliate
@@ -55,6 +55,6 @@ test("reminder email escapes user-provided HTML in its body and maintains truste
   assert.ok(email.html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
 
   // Trusted logo must be present
-  assert.ok(email.html.includes("http://localhost:3000/memoha.png"));
+  assert.ok(email.html.includes("cid:memoha-logo@memoha"));
   assert.ok(email.html.includes('alt="Memoha"'));
 });

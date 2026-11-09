@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { withEmailBrand } from "../mail/email-brand.ts";
 
 export async function sendAuthEmail(to: string, subject: string, html: string, text?: string): Promise<void> {
   if (!process.env.SMTP_HOST || !process.env.SMTP_FROM) throw new Error("SMTP_HOST and SMTP_FROM are required");
@@ -15,7 +16,7 @@ export async function sendAuthEmail(to: string, subject: string, html: string, t
       from: process.env.SMTP_FROM,
       to,
       subject,
-      html,
+      ...await withEmailBrand(html),
       ...(text ? { text } : {}),
     });
   } catch (err) {

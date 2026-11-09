@@ -4,6 +4,8 @@
  * Đặc tả thiết kế: UIUX-EMAIL-TEMPLATES-v1.0
  */
 
+import { EMAIL_LOGO_CID } from "../mail/email-brand.ts";
+
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -48,16 +50,10 @@ export interface ReminderEmailParams {
  * 1. Template: Xác minh địa chỉ email của bạn
  */
 /**
- * Renders static email brand header with transparent logo from same-origin baseUrl
+ * Renders the static email brand header with an inline logo.
  */
-function renderEmailBrandHeader(baseUrl: string, subtitle?: string): string {
-  let logoUrl = "/memoha.png";
-  try {
-    logoUrl = new URL("/memoha.png", baseUrl).toString();
-  } catch {
-    logoUrl = "/memoha.png";
-  }
-  const escapedLogoUrl = escapeHtml(logoUrl);
+function renderEmailBrandHeader(subtitle?: string): string {
+  const escapedLogoUrl = `cid:${EMAIL_LOGO_CID}`;
   const subtitleRow = subtitle
     ? `<tr>
                   <td align="center" style="padding-top: 4px;">
@@ -148,7 +144,7 @@ export function buildVerifyEmail(params: VerifyEmailParams): { subject: string; 
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          ${renderEmailBrandHeader(params.actionUrl, "Personal CRM &amp; Trân Quý Mối Quan Hệ")}
+          ${renderEmailBrandHeader("Personal CRM &amp; Trân Quý Mối Quan Hệ")}
 
           <!-- MAIN WHITE CARD -->
           <tr>
@@ -355,7 +351,7 @@ export function buildResetPasswordEmail(params: ResetPasswordEmailParams): { sub
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          ${renderEmailBrandHeader(params.actionUrl, "Bảo Mật Tài Khoản")}
+          ${renderEmailBrandHeader("Bảo Mật Tài Khoản")}
 
           <!-- MAIN WHITE CARD -->
           <tr>
@@ -569,7 +565,7 @@ export function buildPasswordChangedEmail(params: PasswordChangedEmailParams): {
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          ${renderEmailBrandHeader(params.resetPasswordUrl, "Cảnh Báo Bảo Mật")}
+          ${renderEmailBrandHeader("Cảnh Báo Bảo Mật")}
 
           <!-- MAIN WHITE CARD -->
           <tr>
@@ -783,7 +779,7 @@ export function buildReminderTemplate(params: ReminderEmailParams): { subject: s
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          ${renderEmailBrandHeader(params.eventsUrl, "Nhắc Nhở Dịp Ý Nghĩa")}
+          ${renderEmailBrandHeader("Nhắc Nhở Dịp Ý Nghĩa")}
 
           <!-- MAIN WHITE CARD -->
           <tr>

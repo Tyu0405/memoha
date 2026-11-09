@@ -27,7 +27,7 @@ test("buildVerifyEmail renders warm-minimalist layout with static brand logo and
   assert.ok(!email.html.includes("<script>"));
   assert.ok(email.html.includes("&lt;script&gt;alert(1)&lt;/script&gt;Lan"));
   assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/verify?token=abc"));
-  assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/memoha.png"));
+  assert.ok(email.html.includes("cid:memoha-logo@memoha"));
   assert.ok(email.html.includes('alt="Memoha"'));
   assert.ok(email.html.includes("#4B443E")); // Forest green primary button
   assert.ok(email.html.includes("#F7F5F0")); // Warm background
@@ -45,7 +45,7 @@ test("buildResetPasswordEmail renders reset layout with static brand logo and ex
   assert.ok(email.subject.includes("đặt lại"));
   assert.ok(email.html.includes("30"));
   assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/reset?token=xyz"));
-  assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/memoha.png"));
+  assert.ok(email.html.includes("cid:memoha-logo@memoha"));
   assert.ok(email.html.includes('alt="Memoha"'));
   assert.ok(email.text.includes("30"));
 });
@@ -61,7 +61,7 @@ test("buildPasswordChangedEmail renders security advisory with static brand logo
   assert.ok(email.subject.includes("thay đổi"));
   assert.ok(email.html.includes("14:00, 06/11/2026"));
   assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/forgot-password"));
-  assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/memoha.png"));
+  assert.ok(email.html.includes("cid:memoha-logo@memoha"));
   assert.ok(email.html.includes('alt="Memoha"'));
   assert.ok(email.text.includes("14:00, 06/11/2026"));
 });
@@ -80,7 +80,7 @@ test("buildReminderTemplate renders personalized reminder with static brand logo
   assert.ok(!email.html.includes("<img src=x"));
   assert.ok(!email.html.includes("<b>Hoàng</b>"));
   assert.ok(email.html.includes("&lt;img src=x onerror=alert(1)&gt;Sinh nhật Mẹ"));
-  assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/memoha.png"));
+  assert.ok(email.html.includes("cid:memoha-logo@memoha"));
   assert.ok(email.html.includes('alt="Memoha"'));
   assert.ok(email.html.includes("10/05/2026"));
   assert.ok(email.html.includes("https://memoha.giaiphapmktvn.id.vn/events"));
