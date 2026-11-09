@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "../brand/brand-mark.tsx";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, ArrowLeft, ShieldCheck, FileText, Settings, UserPlus } from "lucide-react";
 
@@ -20,20 +21,7 @@ interface LegalLayoutProps {
   children: ReactNode;
 }
 
-function LeafMark() {
-  return (
-    <svg viewBox="0 0 40 40" width="28" height="28" fill="none" aria-hidden="true">
-      <path
-        d="M20 34V19M20 24C10 24 7 16 9 7c8 0 13 6 11 17ZM20 19c0-8 6-12 14-12 0 8-4 14-14 12Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="20" cy="34" r="2" fill="currentColor" />
-    </svg>
-  );
-}
+
 
 export function LegalLayout({
   activePage,
@@ -58,9 +46,7 @@ export function LegalLayout({
               className="inline-flex items-center gap-2 font-serif text-lg font-bold tracking-tight text-[#291E19] hover:text-[#FA7C48] transition-colors"
               aria-label="Memoha — Về Trang chủ"
             >
-              <span className="text-[#2D4A3E]">
-                <LeafMark />
-              </span>
+              <BrandMark size={32} decorative />
               <span>memoha</span>
             </Link>
             <span className="hidden sm:inline-block h-4 w-px bg-[#291E19]/15" aria-hidden="true" />

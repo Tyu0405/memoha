@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "../../../components/brand/brand-mark.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -434,8 +435,11 @@ export default function PublicWishlistPage() {
 
           {/* Legal & Report Footer inside page body */}
           <footer className="pt-2 pb-4 text-center text-xs text-[#7A6E63] leading-relaxed">
-            <p>
-              Thiệp chọn quà bí mật được tạo trên <strong className="text-[#35302C]">Memoha</strong> (ẩn 100% giá tiền)
+            <p className="flex items-center justify-center gap-1.5 flex-wrap">
+              <BrandMark size={24} decorative />
+              <span>
+                Thiệp chọn quà bí mật được tạo trên <strong className="text-[#35302C]">Memoha</strong> (ẩn 100% giá tiền)
+              </span>
               {" · "}
               <Link
                 href="/privacy"

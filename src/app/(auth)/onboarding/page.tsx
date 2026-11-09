@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "../../../components/brand/brand-mark.tsx";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -82,9 +83,7 @@ export default function OnboardingPage() {
     <main className="auth-shell">
       <aside className="auth-story" aria-label="Memoha">
         <Link href="/" className="auth-brand" aria-label="Memoha">
-          <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <path d="M16 28V14M16 21C8 21 4 16 4 8c8 0 12 5 12 13ZM16 15C16 7 21 4 28 4c0 7-4 11-12 11Z" />
-          </svg>
+          <BrandMark size={32} decorative />
           Memoha
         </Link>
         <div className="auth-story-copy">

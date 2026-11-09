@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { buildReminderEmail } from "../../src/worker/reminder-email.ts";
 import type { ReminderJob } from "../../src/worker/types.ts";
 
-test("reminder email builds minimal non-PII notification", () => {
+test("reminder email builds minimal non-PII notification with static brand logo", () => {
   const job: ReminderJob = {
     reminderId: "rem-123",
     userId: "usr-123",
@@ -26,6 +26,8 @@ test("reminder email builds minimal non-PII notification", () => {
   assert.ok(email.html.includes("Sinh nhật Mẹ"));
   assert.ok(email.html.includes("10/05/2026") || email.html.includes("2026-05-10"));
   assert.ok(email.html.includes("http://localhost:3000/events"));
+  assert.ok(email.html.includes("http://localhost:3000/memoha.png"));
+  assert.ok(email.html.includes('alt="Memoha"'));
 
   // Critical privacy checks: no notes, no TABOO, no affiliate
   assert.ok(!email.html.toLowerCase().includes("taboo"));
@@ -33,7 +35,7 @@ test("reminder email builds minimal non-PII notification", () => {
   assert.ok(!email.html.toLowerCase().includes("affiliate"));
 });
 
-test("reminder email escapes user-provided HTML in its body", () => {
+test("reminder email escapes user-provided HTML in its body and maintains trusted logo", () => {
   const email = buildReminderEmail({
     reminderId: "rem-456",
     userId: "usr-456",
@@ -46,7 +48,13 @@ test("reminder email escapes user-provided HTML in its body", () => {
     attemptCount: 1,
   }, "http://localhost:3000");
 
-  assert.ok(!email.html.includes("<img"));
+  // Injected HTML must be sanitized - no injected unescaped tags
+  assert.ok(!email.html.includes("<img src=x"));
   assert.ok(!email.html.includes("<script>"));
+  assert.ok(email.html.includes("&lt;img src=x onerror=alert(1)&gt;"));
   assert.ok(email.html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+
+  // Trusted logo must be present
+  assert.ok(email.html.includes("http://localhost:3000/memoha.png"));
+  assert.ok(email.html.includes('alt="Memoha"'));
 });

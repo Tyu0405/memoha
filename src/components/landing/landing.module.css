@@ -1,0 +1,73 @@
+.landingScope {
+  font-family: var(--font-body), Arial, sans-serif;
+  font-synthesis: none;
+  color: #291E19;
+  background-color: #FDF8F4;
+}
+
+.landingScope h1,
+.landingScope h2,
+.landingScope h3,
+.landingScope button,
+.landingScope a {
+  font-family: var(--font-body), Arial, sans-serif;
+}
+
+/* Pillar 1 motion: hover/focus expands 2px / 200ms */
+.pillarCard1 {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.pillarCard1:hover,
+.pillarCard1:focus-within {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px rgba(41, 30, 25, 0.08);
+}
+
+/* Pillar 2 motion: gentle pulse 1 -> 1.04 -> 1 for 3.5s limited to 1 cycle */
+@keyframes singlePulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pillarPulse {
+  animation: singlePulse 3.5s ease-in-out 1;
+}
+
+/* Pillar 3 motion: tab transition 200ms */
+.tabContent {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+/* Primary CTA styling: #FA7C48 background, #291E19 text, #E56935 hover */
+.primaryCta {
+  background-color: #FA7C48;
+  color: #291E19;
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.primaryCta:hover {
+  background-color: #E56935;
+}
+
+/* Accessibility: prefers-reduced-motion: reduce */
+@media (prefers-reduced-motion: reduce) {
+  .pillarCard1,
+  .pillarCard1:hover,
+  .pillarCard1:focus-within,
+  .pillarPulse,
+  .tabContent,
+  .primaryCta {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

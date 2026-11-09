@@ -47,6 +47,49 @@ export interface ReminderEmailParams {
 /**
  * 1. Template: Xác minh địa chỉ email của bạn
  */
+/**
+ * Renders static email brand header with transparent logo from same-origin baseUrl
+ */
+function renderEmailBrandHeader(baseUrl: string, subtitle?: string): string {
+  let logoUrl = "/memoha.png";
+  try {
+    logoUrl = new URL("/memoha.png", baseUrl).toString();
+  } catch {
+    logoUrl = "/memoha.png";
+  }
+  const escapedLogoUrl = escapeHtml(logoUrl);
+  const subtitleRow = subtitle
+    ? `<tr>
+                  <td align="center" style="padding-top: 4px;">
+                    <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.5px; color: #7A6E63; text-transform: uppercase;">
+                      ${subtitle}
+                    </span>
+                  </td>
+                </tr>`
+    : "";
+
+  return `<!-- BRAND HEADER -->
+          <tr>
+            <td align="center" style="padding-bottom: 24px;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" style="padding-bottom: 8px;">
+                    <img src="${escapedLogoUrl}" width="36" height="36" alt="Memoha" style="display: block; width: 36px; height: 36px; border: 0; outline: none; text-decoration: none;" />
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center">
+                    <span style="font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #35302C; text-decoration: none; text-transform: uppercase;">
+                      MEMOHA
+                    </span>
+                  </td>
+                </tr>
+                ${subtitleRow}
+              </table>
+            </td>
+          </tr>`;
+}
+
 export function buildVerifyEmail(params: VerifyEmailParams): { subject: string; html: string; text: string } {
   const userName = escapeHtml(params.userName?.trim() || "bạn");
   const actionUrl = escapeHtml(params.actionUrl);
@@ -105,27 +148,7 @@ export function buildVerifyEmail(params: VerifyEmailParams): { subject: string; 
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          <!-- BRAND HEADER -->
-          <tr>
-            <td align="center" style="padding-bottom: 24px;">
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center">
-                    <span style="font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #35302C; text-decoration: none; text-transform: uppercase;">
-                      MEMOHA
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding-top: 4px;">
-                    <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.5px; color: #7A6E63; text-transform: uppercase;">
-                      Personal CRM &amp; Trân Quý Mối Quan Hệ
-                    </span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+          ${renderEmailBrandHeader(params.actionUrl, "Personal CRM &amp; Trân Quý Mối Quan Hệ")}
 
           <!-- MAIN WHITE CARD -->
           <tr>
@@ -332,27 +355,7 @@ export function buildResetPasswordEmail(params: ResetPasswordEmailParams): { sub
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          <!-- BRAND HEADER -->
-          <tr>
-            <td align="center" style="padding-bottom: 24px;">
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center">
-                    <span style="font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #35302C; text-decoration: none; text-transform: uppercase;">
-                      MEMOHA
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding-top: 4px;">
-                    <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.5px; color: #7A6E63; text-transform: uppercase;">
-                      Bảo Mật Tài Khoản
-                    </span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+          ${renderEmailBrandHeader(params.actionUrl, "Bảo Mật Tài Khoản")}
 
           <!-- MAIN WHITE CARD -->
           <tr>
@@ -566,27 +569,7 @@ export function buildPasswordChangedEmail(params: PasswordChangedEmailParams): {
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          <!-- BRAND HEADER -->
-          <tr>
-            <td align="center" style="padding-bottom: 24px;">
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center">
-                    <span style="font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #35302C; text-decoration: none; text-transform: uppercase;">
-                      MEMOHA
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding-top: 4px;">
-                    <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.5px; color: #7A6E63; text-transform: uppercase;">
-                      Cảnh Báo Bảo Mật
-                    </span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+          ${renderEmailBrandHeader(params.resetPasswordUrl, "Cảnh Báo Bảo Mật")}
 
           <!-- MAIN WHITE CARD -->
           <tr>
@@ -800,27 +783,7 @@ export function buildReminderTemplate(params: ReminderEmailParams): { subject: s
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 600px; width: 100%; margin: 0 auto;">
           
-          <!-- BRAND HEADER -->
-          <tr>
-            <td align="center" style="padding-bottom: 24px;">
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center">
-                    <span style="font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #35302C; text-decoration: none; text-transform: uppercase;">
-                      MEMOHA
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding-top: 4px;">
-                    <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.5px; color: #7A6E63; text-transform: uppercase;">
-                      Nhắc Nhở Dịp Ý Nghĩa
-                    </span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+          ${renderEmailBrandHeader(params.eventsUrl, "Nhắc Nhở Dịp Ý Nghĩa")}
 
           <!-- MAIN WHITE CARD -->
           <tr>

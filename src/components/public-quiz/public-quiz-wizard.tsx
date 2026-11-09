@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { BrandMark } from "../brand/brand-mark.tsx";
 import {
   Sparkles,
   Gift,
@@ -257,9 +258,7 @@ export function PublicQuizWizard() {
         {/* Brand header */}
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-terracotta text-white shadow-sm">
-              <Sparkles className="h-5 w-5" />
-            </span>
+            <BrandMark size={36} decorative />
             <span className="font-heading text-2xl font-bold tracking-tight text-espresso">
               Memoha Cứu Bồ
             </span>

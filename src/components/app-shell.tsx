@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import { BrandMark } from "./brand/brand-mark.tsx";
 import {
   Sprout,
   MapPin,
@@ -157,9 +158,7 @@ function AppShellContent({
           className="mb-10 flex items-center gap-2.5 transition-transform hover:scale-[1.02]"
           aria-label="Memoha"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-terracotta text-white shadow-sm">
-            <Sprout className="h-5 w-5" />
-          </span>
+          <BrandMark size={36} decorative />
           <span className="font-heading text-xl font-bold tracking-tight text-white">
             Memoha
           </span>
@@ -279,9 +278,7 @@ function AppShellContent({
             className="flex items-center gap-2 md:hidden"
             aria-label="Memoha"
           >
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <Sprout className="h-4 w-4" />
-            </span>
+            <BrandMark size={32} decorative />
             <span className="font-heading text-lg font-bold">Memoha</span>
           </Link>
 
