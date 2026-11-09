@@ -304,7 +304,7 @@ describe("Phase 3A - Places Image Sanitization (EXIF/GPS Stripping)", () => {
     assert.equal(validateImageMagicBytes(webp), "webp");
 
     const fakeSvg = Buffer.from("<svg><rect width='100'/></svg>", "utf8");
-    assert.throws(() => validateImageMagicBytes(fakeSvg), (err) => err.code === 'UNSUPPORTED_FORMAT');
+    assert.throws(() => validateImageMagicBytes(fakeSvg), (err: any) => err.code === 'UNSUPPORTED_FORMAT');
   });
 
   it("sanitizes image: produces WebP without EXIF metadata", async () => {
