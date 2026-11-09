@@ -113,6 +113,7 @@ function AppShellContent({
     { href: "/admin/feedbacks", label: "Góp ý", icon: MessageSquare },
   ];
 
+  const isUserSurface = section === "user" && actorRole !== "CATALOG_ADMIN";
   const navItems = section === "catalog" ? catalogNavItems : userNavItems;
 
   return (
@@ -183,15 +184,6 @@ function AppShellContent({
 
         {/* Bottom Sidebar: User Profile & Quick Guides */}
         <div ref={profileRef} className="relative mt-auto pt-4 border-t border-white/10">
-          <button
-            type="button"
-            onClick={() => startTour("replay")}
-            className="mb-1.5 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
-            title="Xem lại toàn bộ 7 chặng hướng dẫn sử dụng"
-          >
-            <Compass className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
-            <span>Hướng dẫn sử dụng</span>
-          </button>
 
           <button
             type="button"
@@ -242,18 +234,6 @@ function AppShellContent({
                 <User className="h-4 w-4 text-muted-foreground" />
                 <span>Thông tin tài khoản</span>
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setProfileOpen(false);
-                  startTour("replay");
-                }}
-                className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-foreground hover:bg-stone-100 transition-colors"
-              >
-                <Compass className="h-4 w-4 text-primary" />
-                <span>Hướng dẫn sử dụng</span>
-              </button>
               <div className="my-1 border-t border-stone-200" />
               <button
                 type="button"
@@ -271,8 +251,8 @@ function AppShellContent({
 
       {/* 2. MAIN CONTENT AREA */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Top bar with Privacy Shield */}
-        <header className="app-header sticky top-0 z-30 flex h-16 items-center justify-between px-6 backdrop-blur-md bg-cream/80 border-b border-orange-900/5">
+        {/* Top bar with Privacy Shield & User Guide */}
+        <header className="app-header sticky top-0 z-30 flex h-16 items-center justify-between px-4 sm:px-6 backdrop-blur-md bg-cream/80 border-b border-orange-900/5">
           {/* Mobile brand indicator */}
           <Link
             href={section === "catalog" ? "/catalog" : "/home"}
@@ -287,8 +267,21 @@ function AppShellContent({
 
           <div className="hidden md:block" />
 
-          {/* Privacy Shield Button */}
+          {/* Action buttons: User Guide Tour Replay & Privacy Shield */}
           <div className="flex items-center gap-2">
+            {isUserSurface && (
+              <button
+                type="button"
+                onClick={() => startTour("replay")}
+                title="Xem lại toàn bộ 7 chặng hướng dẫn sử dụng"
+                aria-label="Hướng dẫn sử dụng"
+                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-orange-900/10 bg-white px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-espresso shadow-sm transition-all hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0"
+              >
+                <Compass className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span>Hướng dẫn sử dụng</span>
+              </button>
+            )}
+
             <span id="memoha-quick-blur-description" className="sr-only">
               Chế độ này chỉ làm mờ giao diện
             </span>
@@ -303,20 +296,20 @@ function AppShellContent({
               aria-describedby="memoha-quick-blur-description"
               aria-pressed={blurred}
               title="Làm mờ thông tin nhạy cảm trên màn hình."
-              className={`memoha-quick-blur-button inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all shadow-sm ${
+              className={`memoha-quick-blur-button inline-flex items-center gap-1.5 sm:gap-2 rounded-full border px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium transition-all shadow-sm shrink-0 ${
                 blurred
                   ? "border-primary bg-primary-soft text-primary"
                   : "border-orange-900/10 bg-white text-espresso hover:bg-orange-50"
               }`}
             >
               {blurred ? (
-                <EyeOff className="h-3.5 w-3.5" />
+                <EyeOff className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <Eye className="h-3.5 w-3.5" />
+                <Eye className="h-3.5 w-3.5 shrink-0" />
               )}
               <span>Privacy Shield</span>
               {blurred && (
-                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse shrink-0" />
               )}
             </button>
           </div>
