@@ -1,7 +1,6 @@
 "use client";
 
 
-import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { PrivacyChoice, PrivacySettings } from "../../../features/privacy/settings.ts";
 
@@ -706,12 +705,6 @@ export default function SettingsClient({
             )}
 
             <div className="mt-4 pt-3 border-t border-stone-200/70 flex flex-wrap items-center gap-4 text-xs text-stone-600">
-              <Link href="/privacy" className="underline hover:text-stone-900">
-                Chính sách bảo vệ dữ liệu cá nhân (/privacy)
-              </Link>
-              <Link href="/terms" className="underline hover:text-stone-900">
-                Điều khoản dịch vụ (/terms)
-              </Link>
               <span>Liên hệ quyền riêng tư: privacy@memoha.vn</span>
             </div>
           </div>

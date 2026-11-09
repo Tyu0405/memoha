@@ -335,10 +335,20 @@ function AppShellContent({
         {/* Page children */}
         <main
           id="app-content"
-          className="flex-1 px-4 pt-4 pb-28 md:px-12 md:pt-6 md:pb-16 max-w-7xl w-full mx-auto"
+          className="flex-1 px-4 pt-4 pb-8 md:px-12 md:pt-6 md:pb-10 max-w-7xl w-full mx-auto"
         >
           {children}
         </main>
+        <footer className="mx-auto w-full max-w-7xl border-t border-orange-900/5 px-4 pt-4 pb-28 text-xs text-muted-foreground md:px-12 md:pb-6">
+          <nav aria-label="Pháp lý và quyền riêng tư" className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <Link href="/terms" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              Điều khoản dịch vụ
+            </Link>
+            <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              Chính sách bảo vệ dữ liệu cá nhân
+            </Link>
+          </nav>
+        </footer>
       </div>
 
       {/* 3. MOBILE FLOATING GLASS DOCK */}

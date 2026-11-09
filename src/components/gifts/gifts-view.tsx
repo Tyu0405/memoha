@@ -1016,12 +1016,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                         : "Top 3 quà tặng tinh tuyển"}
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
-                  <span>Liên kết tiếp thị liên kết · Không tăng giá mua</span>
-                  <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="underline font-semibold hover:text-primary">
-                    Chi tiết ↗
-                  </Link>
-                </span>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  Liên kết tiếp thị: Memoha có thể nhận hoa hồng khi bạn mua qua liên kết, không làm tăng giá mua của bạn.
+                </p>
               </div>
               {bannerTop3Gifts.length === 0 ? (
                 <div className="flex items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white/50 p-6 text-center text-xs text-muted-foreground">
@@ -1307,16 +1304,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
           {/* SECTION 3: GỢI Ý CHO NGƯỜI NHẬN */}
           <section id="gift-suggestions" className="mt-14 pb-10">
-            <div className="mb-4 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs text-stone-700 leading-relaxed">
-              ℹ️ <strong className="text-stone-900">Minh bạch tiếp thị liên kết:</strong> Liên kết tiếp thị liên kết — Memoha có thể nhận hoa hồng từ đối tác khi bạn mua qua liên kết này mà không làm tăng giá mua của bạn.{" "}
-              <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 underline underline-offset-2 hover:text-primary">
-                Tìm hiểu thêm tại Điều khoản dịch vụ ↗
-              </Link>{" "}
-              ·{" "}
-              <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 underline underline-offset-2 hover:text-primary">
-                Chính sách bảo vệ dữ liệu ↗
-              </Link>
-            </div>
+            <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
+              Liên kết tiếp thị: Memoha có thể nhận hoa hồng khi bạn mua qua liên kết, không làm tăng giá mua của bạn.
+            </p>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -1550,12 +1540,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
 
           {/* 4. KHỐI GỢI Ý AFFILIATE CHO NGƯỜI NHẬN */}
           <section className="mt-14 pb-10">
-            <div className="mb-4 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs text-stone-700 leading-relaxed">
-              ℹ️ <strong className="text-stone-900">Minh bạch tiếp thị liên kết:</strong> Liên kết tiếp thị liên kết — Memoha có thể nhận hoa hồng từ đối tác khi bạn mua qua liên kết này mà không làm tăng giá mua của bạn.{" "}
-              <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 underline underline-offset-2 hover:text-primary">
-                Tìm hiểu thêm ↗
-              </Link>
-            </div>
+            <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
+              Liên kết tiếp thị: Memoha có thể nhận hoa hồng khi bạn mua qua liên kết, không làm tăng giá mua của bạn.
+            </p>
             <div className="flex items-center gap-2">
               <Sparkles className="size-5 text-primary" />
               <h2 className="font-display text-2xl font-semibold text-foreground">
@@ -1889,12 +1876,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               </div>
             </div>
 
-            <div className="mt-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-[11px] text-stone-700 leading-snug">
-              ℹ️ <strong>Liên kết tiếp thị liên kết</strong> — Memoha có thể nhận hoa hồng từ đối tác khi bạn mua qua liên kết này mà không làm tăng giá mua của bạn.{" "}
-              <Link href="/terms#affiliate" target="_blank" rel="noopener noreferrer" className="underline font-semibold">
-                Tìm hiểu thêm ↗
-              </Link>
-            </div>
+            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+              Liên kết tiếp thị: Memoha có thể nhận hoa hồng khi bạn mua qua liên kết, không làm tăng giá mua của bạn.
+            </p>
 
             {/* Danh sách quà phù hợp */}
             <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1">

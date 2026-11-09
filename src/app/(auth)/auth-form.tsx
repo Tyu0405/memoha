@@ -252,9 +252,8 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
                       rel="noopener noreferrer"
                       className="font-semibold text-stone-900 underline underline-offset-2 hover:text-[#FA7C48]"
                     >
-                      Điều khoản dịch vụ ↗
-                    </Link>{" "}
-                    của Memoha <em>(Phiên bản {POLICY_VERSION})</em>.
+                      Điều khoản dịch vụ
+                    </Link>.
                   </span>
                 </label>
 
@@ -269,18 +268,15 @@ export default function AuthForm({ mode, resetToken }: { mode: keyof typeof mode
                     className="mt-0.5 size-4 shrink-0 rounded border-stone-300 text-[#FA7C48] focus:ring-[#FA7C48]/30 cursor-pointer"
                   />
                   <span className="leading-snug">
-                    Tôi đã đọc{" "}
+                    Tôi đã đọc và đồng ý với{" "}
                     <Link
                       href="/privacy"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-semibold text-stone-900 underline underline-offset-2 hover:text-[#FA7C48]"
                     >
-                      Chính sách bảo vệ dữ liệu cá nhân ↗
-                    </Link>{" "}
-                    và đồng ý để Memoha xử lý dữ liệu cá nhân (bao gồm dữ liệu riêng tư/nhạy cảm do tôi tự nhập) nhằm
-                    cung cấp dịch vụ lưu trữ và quản lý mối quan hệ theo yêu cầu của tôi{" "}
-                    <em>(Phiên bản {POLICY_VERSION})</em>.
+                      Chính sách bảo vệ dữ liệu cá nhân
+                    </Link>.
                   </span>
                 </label>
               </div>
