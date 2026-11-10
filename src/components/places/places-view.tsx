@@ -108,7 +108,7 @@ export function PlacesView() {
   // 1. Recommendations State
   const [relatives, setRelatives] = useState<Array<{ relativeId: string; displayName: string }>>([]);
   const [selectedRelativeId, setSelectedRelativeId] = useState("");
-  const [selectedCity, setSelectedCity] = useState("");
+  const [selectedCity, setSelectedCity] = useState("Hà Nội");
   const [selectedVibe, setSelectedVibe] = useState("");
   const [attachHint, setAttachHint] = useState<PlaceHint | null>(null);
   const placeSaveLock = useRef(false);
@@ -186,9 +186,7 @@ export function PlacesView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          relativeId: selectedRelativeId || undefined,
-          city: selectedCity || undefined,
-          vibe: selectedVibe || undefined,
+          city: selectedCity || "Hà Nội",
           limit: 3,
         }),
       });
@@ -202,7 +200,7 @@ export function PlacesView() {
     } finally {
       setLoadingRecs(false);
     }
-  }, [selectedRelativeId, selectedCity, selectedVibe]);
+  }, [selectedCity]);
 
   useEffect(() => {
     fetchRecommendations();
@@ -493,44 +491,13 @@ export function PlacesView() {
 
           {/* Quick Filter Bar */}
           <div className="flex flex-wrap items-center gap-2">
-            {relatives.length > 0 && (
-              <select
-                aria-label="Chọn người thương để lọc gợi ý"
-                value={selectedRelativeId}
-                onChange={(e) => setSelectedRelativeId(e.target.value)}
-                className="rounded-xl border border-stone-200 bg-cream/60 px-3 py-1.5 text-xs font-medium text-stone-800 shadow-2xs outline-none"
-              >
-                {relatives.map((r) => (
-                  <option key={r.relativeId} value={r.relativeId}>
-                    👤 {r.displayName}
-                  </option>
-                ))}
-              </select>
-            )}
-
             <select
               aria-label="Lọc theo thành phố"
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
               className="rounded-xl border border-stone-200 bg-cream/60 px-3 py-1.5 text-xs font-medium text-stone-800 shadow-2xs outline-none"
             >
-              <option value="">Tất cả thành phố</option>
               <option value="Hà Nội">Hà Nội</option>
-              <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-              <option value="Đà Nẵng">Đà Nẵng</option>
-            </select>
-
-            <select
-              aria-label="Lọc theo vibe không gian"
-              value={selectedVibe}
-              onChange={(e) => setSelectedVibe(e.target.value)}
-              className="rounded-xl border border-stone-200 bg-cream/60 px-3 py-1.5 text-xs font-medium text-stone-800 shadow-2xs outline-none"
-            >
-              {VIBE_OPTIONS.map((v) => (
-                <option key={v.value} value={v.value}>
-                  {v.label}
-                </option>
-              ))}
             </select>
           </div>
         </div>
@@ -561,9 +528,6 @@ export function PlacesView() {
                   <div className="flex items-start justify-between gap-2">
                     <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[10px] font-bold text-terracotta">
                       Gợi ý #{idx + 1}
-                    </span>
-                    <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">
-                      {item.avgPriceVnd ? `${item.avgPriceVnd.toLocaleString("vi-VN")}đ` : item.priceBand}
                     </span>
                   </div>
 
