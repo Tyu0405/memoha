@@ -929,9 +929,9 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
       {activeTab === "ideas" && (
         <div className="animate-in fade-in duration-200">
           {/* SECTION 1: BANNER DỊP SẮP TỚI + 3 GỢI Ý NHANH */}
-          <section data-tour="gift-system-recommendations" className="mt-8 grid gap-6 rounded-3xl bg-gradient-warm p-6 shadow-card md:grid-cols-[auto_1fr] md:p-8">
+          <section data-tour="gift-system-recommendations" className="mt-8 grid min-w-0 gap-6 rounded-3xl bg-gradient-warm p-6 shadow-card md:p-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             {upcomingEventData ? (
-              <div className="flex items-center gap-5">
+              <div className="flex min-w-0 flex-col items-start gap-5 sm:flex-row sm:items-center">
                 <div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-card">
                   <div>
                     <div className="font-display text-5xl font-semibold leading-none text-primary">
@@ -943,7 +943,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   </div>
                 </div>
 
-                <div>
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <div className="text-sm font-medium text-accent-foreground">
                     {upcomingEventData.occasionLabel} · {upcomingEventData.dateStr}
                   </div>
@@ -958,19 +958,19 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   <button
                     type="button"
                     onClick={handleOpenChooseGiftModal}
-                    className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 transition cursor-pointer"
+                    className="mt-3 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 transition cursor-pointer"
                   >
-                    <Gift className="size-4" />
+                    <Gift className="size-4 shrink-0" />
                     <span>Chọn quà ngay</span>
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-5 max-w-md">
+              <div className="flex min-w-0 max-w-md flex-col items-start gap-5 sm:flex-row sm:items-center">
                 <div className="grid size-24 shrink-0 place-items-center rounded-2xl bg-card text-primary shadow-card">
                   <CalendarDays className="size-10 stroke-[1.6]" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <div className="text-xs font-semibold uppercase tracking-wider text-primary">
                     Nhắc lịch chuẩn bị quà
                   </div>
@@ -983,7 +983,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Link
                       href="/events"
-                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs sm:text-sm font-semibold text-primary-foreground hover:opacity-90 transition"
+                      className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-primary px-4 text-xs sm:text-sm font-semibold text-primary-foreground hover:opacity-90 transition"
                     >
                       <CalendarDays className="size-4" />
                       <span>Thêm sự kiện / dịp lễ</span>
@@ -992,7 +992,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                       <button
                         type="button"
                         onClick={handleOpenChooseGiftModal}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs sm:text-sm font-semibold text-foreground hover:bg-muted transition cursor-pointer"
+                        className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs sm:text-sm font-semibold text-foreground hover:bg-muted transition cursor-pointer"
                       >
                         <Gift className="size-4 text-primary" />
                         <span>Chọn quà ngay</span>
@@ -1004,11 +1004,11 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
             )}
 
             {/* Top 3 món quà phù hợp */}
-            <div className="flex flex-col justify-center">
+            <div className="flex min-w-0 flex-col justify-center">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-                  <Sparkles className="size-3.5" />
-                  <span>
+                <div className="flex min-w-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                  <Sparkles className="size-3.5 shrink-0" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
                     {upcomingEventData?.relativeId && bannerRecipientName
                       ? `Top 3 món quà phù hợp cho ${bannerRecipientName}`
                       : bannerRecipientName
@@ -1025,19 +1025,19 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   Chưa có sản phẩm gợi ý nào trong danh mục.
                 </div>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
                   {bannerTop3Gifts.map((item) => {
                     const isSaved = items.some((g) => (item.catalogItemId && g.catalogItemId === item.catalogItemId) || g.giftNameSnapshot === item.title);
                     return (
                       <div
                         key={item.catalogItemId}
-                        className="flex flex-col justify-between rounded-2xl bg-card p-3 shadow-card hover:shadow-lift transition group"
+                        className="flex min-w-0 flex-col justify-between rounded-2xl bg-card p-3 shadow-card hover:shadow-lift transition group"
                       >
                         <a
                           href={`/go/${item.catalogItemId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex gap-3 cursor-pointer"
+                          className="flex min-w-0 gap-3 cursor-pointer"
                           title="Xem nơi bán sản phẩm"
                         >
                           {item.imageUrl ? (
@@ -1055,13 +1055,13 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                           <div className="min-w-0 flex flex-col justify-center">
                             {(item.campaignBadge || item.campaignTitle) && (
                               <div className="mb-1">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-[10px] font-bold">
+                                <span className="inline-flex max-w-full items-center gap-1 [overflow-wrap:anywhere] rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-[10px] font-bold">
                                   <Flame size={10} className="text-rose-600" />
                                   {item.campaignBadge || item.campaignTitle}
                                 </span>
                               </div>
                             )}
-                            <div className="text-[14px] font-semibold leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
+                            <div className="text-[14px] font-semibold leading-snug line-clamp-2 [overflow-wrap:anywhere] text-foreground group-hover:text-primary transition-colors">
                               {item.title}
                             </div>
                             <div className="mt-0.5 text-xs text-muted-foreground truncate">
@@ -1069,16 +1069,16 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                             </div>
                           </div>
                         </a>
-                        <div className="mt-2.5 pt-2 border-t border-border/40 flex items-center justify-between">
+                        <div className="mt-2.5 flex flex-col items-stretch gap-1 border-t border-border/40 pt-2">
                           <a
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
-                            className="text-[11px] font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1"
+                            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-primary"
                           >
                             <span>Xem nơi bán · Liên kết tiếp thị</span>
-                            <ExternalLink className="size-3" />
+                            <ExternalLink className="size-3 shrink-0" />
                           </a>
                           <button
                             type="button"
@@ -1090,7 +1090,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                                 eventId: upcomingEventData?.eventId || undefined,
                               });
                             }}
-                            className={`text-xs font-semibold inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                            className={`text-xs font-semibold inline-flex min-h-11 items-center justify-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
                               isSaved
                                 ? "bg-muted text-muted-foreground cursor-not-allowed"
                                 : "text-primary hover:bg-primary/10"
