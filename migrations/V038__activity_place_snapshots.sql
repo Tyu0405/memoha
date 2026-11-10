@@ -54,9 +54,9 @@ IF NOT EXISTS (
   SELECT 1 FROM sys.indexes
   WHERE name = N'UX_SchedulesEvents_user_creation_key' AND object_id = OBJECT_ID(N'dbo.SchedulesEvents')
 )
-  CREATE UNIQUE NONCLUSTERED INDEX UX_SchedulesEvents_user_creation_key
+  EXEC(N'CREATE UNIQUE NONCLUSTERED INDEX UX_SchedulesEvents_user_creation_key
   ON dbo.SchedulesEvents (user_id, creation_key)
-  WHERE creation_key IS NOT NULL;
+  WHERE creation_key IS NOT NULL');
 
 -- 2. InteractionNotes snapshot columns, activity_version, and idempotency
 IF COL_LENGTH(N'dbo.InteractionNotes', N'place_source_kind') IS NULL
@@ -110,9 +110,9 @@ IF NOT EXISTS (
   SELECT 1 FROM sys.indexes
   WHERE name = N'UX_InteractionNotes_user_creation_key' AND object_id = OBJECT_ID(N'dbo.InteractionNotes')
 )
-  CREATE UNIQUE NONCLUSTERED INDEX UX_InteractionNotes_user_creation_key
+  EXEC(N'CREATE UNIQUE NONCLUSTERED INDEX UX_InteractionNotes_user_creation_key
   ON dbo.InteractionNotes (user_id, creation_key)
-  WHERE creation_key IS NOT NULL;
+  WHERE creation_key IS NOT NULL');
 
 -- 3. UserPlaces idempotency columns
 IF COL_LENGTH(N'dbo.UserPlaces', N'creation_key') IS NULL
@@ -135,9 +135,9 @@ IF NOT EXISTS (
   SELECT 1 FROM sys.indexes
   WHERE name = N'UX_UserPlaces_user_creation_key' AND object_id = OBJECT_ID(N'dbo.UserPlaces')
 )
-  CREATE UNIQUE NONCLUSTERED INDEX UX_UserPlaces_user_creation_key
+  EXEC(N'CREATE UNIQUE NONCLUSTERED INDEX UX_UserPlaces_user_creation_key
   ON dbo.UserPlaces (user_id, creation_key)
-  WHERE creation_key IS NOT NULL;
+  WHERE creation_key IS NOT NULL');
 
 -- 4. EventOccurrencePlaces sparse table for recurring event place overrides
 IF OBJECT_ID(N'dbo.EventOccurrencePlaces', N'U') IS NULL
