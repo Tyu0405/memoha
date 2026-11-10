@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useMemo } from "react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import type { PlaceSelection } from "../../features/places/activity-types.ts";
 import { VALID_PLACE_CATEGORIES } from "../../features/places/types.ts";
 
@@ -183,7 +184,7 @@ export function PlaceSelector({
             tabIndex={-1}
             disabled={disabled}
             aria-label={isOpen ? "Đóng danh sách" : "Mở danh sách"}
-            className="absolute right-2.5 flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
+            className="absolute right-2.5 flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-800 transition-colors"
             onClick={() => {
               if (!disabled) {
                 setIsOpen(prev => !prev);
@@ -191,14 +192,9 @@ export function PlaceSelector({
               }
             }}
           >
-            <svg
-              className={`h-4 w-4 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-            </svg>
+            <ChevronDown
+              className={`h-4 w-4 text-stone-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+            />
           </button>
         </div>
 
@@ -260,10 +256,8 @@ export function PlaceSelector({
             setAddError("");
           }}
         >
-          <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-          </svg>
-          Thêm vào sổ tay riêng
+          <Plus className="h-3.5 w-3.5 text-stone-600 dark:text-stone-300" />
+          <span>Thêm vào sổ tay riêng</span>
         </button>
       </div>
 
@@ -285,8 +279,9 @@ export function PlaceSelector({
                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
                 onClick={() => setShowAddModal(false)}
                 disabled={saving}
+                aria-label="Đóng"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { RefreshCw, Trash2, RotateCcw } from "lucide-react";
 import type { SavedActivityPlace, EventPlaceResource } from "../../features/places/activity-types.ts";
 import {
   PlaceSelector,
@@ -46,6 +47,7 @@ export function ActivityPlaceField({
   const [sourceDate, setSourceDate] = useState(eventSource?.occurrenceDate || "");
   const eventRequest = useRef<AbortController | null>(null);
   const [eventPreview, setEventPreview] = useState<EventPlaceResource | null>(null);
+  const [isChanging, setIsChanging] = useState(false);
 
   useEffect(() => {
     const source = hint || (prefill ? readPlaceHint() : undefined);
@@ -109,20 +111,23 @@ export function ActivityPlaceField({
     >
       <div className="flex items-center justify-between">
         <legend className="text-sm font-semibold text-foreground">Địa điểm gắn kèm (Sổ tay riêng)</legend>
-        {current && value !== undefined && (
+        {current && value !== undefined && !isChanging && (
           <button
             type="button"
             className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
-            onClick={() => onChange(undefined)}
+            onClick={() => {
+              onChange(undefined);
+              setIsChanging(false);
+            }}
           >
             Giữ bản sao đã lưu
           </button>
         )}
       </div>
 
-      {/* Hiển thị badge/thẻ tinh tế địa điểm đã chọn kèm nút gỡ */}
-      {shown ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-accent/40 p-2.5 px-3">
+      {/* 1. TRẠNG THÁI ATTACHED: Thẻ địa điểm duy nhất kèm 2 nút [Thay đổi] và [Gỡ] */}
+      {shown && !isChanging && value !== null ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-accent/30 dark:bg-accent/20 p-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
@@ -139,28 +144,67 @@ export function ActivityPlaceField({
                 : "Đã chọn, sẽ gắn khi bấm Lưu hoạt động."}
             </p>
           </div>
+
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <button
+              type="button"
+              disabled={disabled}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 shadow-2xs hover:bg-stone-50 hover:text-stone-900 transition-colors"
+              onClick={() => setIsChanging(true)}
+              title="Thay đổi địa điểm"
+            >
+              <RefreshCw className="h-3.5 w-3.5 text-stone-500" />
+              <span>Thay đổi</span>
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-100 hover:text-rose-800 transition-colors"
+              onClick={() => {
+                onChange(null);
+                setIsChanging(false);
+              }}
+              title="Gỡ địa điểm"
+            >
+              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+              <span>Gỡ</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 2. TRẠNG THÁI PENDING_UNATTACH: Banner thông báo chờ gỡ kèm nút Hoàn tác */}
+      {value === null ? (
+        <div className="flex items-center justify-between rounded-xl border border-dashed border-amber-400 bg-amber-50/70 dark:bg-amber-950/20 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+          <div className="flex items-center gap-2">
+            <span>⚠️ Sẽ gỡ địa điểm khi bạn bấm Lưu hoạt động.</span>
+          </div>
           <button
             type="button"
-            disabled={disabled}
-            aria-label="Gỡ địa điểm"
-            title="Gỡ địa điểm"
-            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-destructive transition-colors"
-            onClick={() => onChange(null)}
+            className="inline-flex items-center gap-1 rounded-md bg-amber-100 dark:bg-amber-900/40 px-2.5 py-1 text-xs font-medium text-amber-900 dark:text-amber-100 hover:bg-amber-200 transition-colors"
+            onClick={() => {
+              onChange(undefined);
+              setIsChanging(false);
+            }}
           >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <RotateCcw className="h-3 w-3" />
+            <span>Hoàn tác</span>
           </button>
         </div>
-      ) : value === null ? (
-        <div className="flex items-center justify-between rounded-xl border border-dashed border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-          <span>Sẽ gỡ địa điểm khi bạn bấm Lưu hoạt động.</span>
+      ) : null}
+
+      {/* 3. TRẠNG THÁI CHANGING: Banner thông báo đang chọn thay thế kèm nút Hủy */}
+      {isChanging && shown ? (
+        <div className="flex items-center justify-between rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground border border-border/60">
+          <span className="truncate">
+            Đang chọn địa điểm thay thế cho: <strong className="text-foreground">{shown.name}</strong>
+          </span>
           <button
             type="button"
-            className="text-xs font-medium underline"
-            onClick={() => onChange(undefined)}
+            className="ml-2 flex-shrink-0 text-xs font-medium text-foreground underline hover:text-primary transition-colors"
+            onClick={() => setIsChanging(false)}
           >
-            Hoàn tác
+            Hủy thay đổi
           </button>
         </div>
       ) : null}
@@ -195,17 +239,26 @@ export function ActivityPlaceField({
         </div>
       )}
 
-      {/* Searchable Combobox chọn địa điểm từ Sổ tay riêng */}
-      <PlaceSelector
-        disabled={disabled || loading}
-        selectedChoice={shown ? { selection: { source: "USER", placeId: "", version: "" }, name: shown.name, address: shown.address, city: shown.city } : null}
-        onChoose={choice => {
-          onChange(choice);
-          setError("");
-          onReady?.(true);
-        }}
-        onClear={() => onChange(null)}
-      />
+      {/* 4. SELECTOR COMBOBOX: Chỉ xuất hiện khi:
+          - Chưa có địa điểm nào (!shown && value !== null), HOẶC
+          - Đang trong chế độ Thay đổi (isChanging === true), HOẶC
+          - Đang ở trạng thái chờ gỡ (value === null) */}
+      {((!shown && value !== null) || isChanging || value === null) && (
+        <PlaceSelector
+          disabled={disabled || loading}
+          selectedChoice={shown ? { selection: { source: "USER", placeId: "", version: "" }, name: shown.name, address: shown.address, city: shown.city } : null}
+          onChoose={choice => {
+            onChange(choice);
+            setIsChanging(false);
+            setError("");
+            onReady?.(true);
+          }}
+          onClear={() => {
+            onChange(null);
+            setIsChanging(false);
+          }}
+        />
+      )}
 
       {/* Tùy chọn sao chép địa điểm từ sự kiện nguồn (nếu có context) */}
       {eventSource && (

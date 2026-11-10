@@ -126,7 +126,6 @@ export function PlaceAttachDialog({ hint, target, onClose, onSaved }: { hint?: P
       </label>}
       <ActivityPlaceField value={choice} onChange={setChoice} current={resource?.place} hint={hint} onReady={setReady} eventSource={kind === "interactions" ? sourceEvent : undefined} disabled={saving || saved} />
       {resource && !resource.place && !("effectiveLocation" in resource && resource.effectiveLocation) && <p className="text-xs">Hoạt động/kỳ hiện chưa có địa điểm.</p>}
-      {resource && choice === undefined && !saved && <button type="button" className={placeButtonClass} disabled={saving} onClick={() => setChoice(null)}>Gỡ địa điểm của hoạt động / kỳ này</button>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {refreshRequired && <button type="button" className={placeButtonClass} disabled={saving} onClick={() => setReload(x => x + 1)}>Đọc lại để kiểm tra và xác nhận</button>}
       {saved && <p role="status" className="text-sm">Đã lưu địa điểm. Bản sao đã lưu không tự đổi theo nguồn.</p>}
