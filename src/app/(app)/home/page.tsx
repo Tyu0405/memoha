@@ -480,47 +480,47 @@ export default function Home() {
           aria-label="Thống kê tổng quan"
           className=""
         >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
             <Link
               href="/relationships"
-              className="rounded-2xl bg-terracotta text-white p-5 shadow-[0_8px_30px_-4px_rgba(250,124,72,0.25)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary block"
+              className="rounded-2xl bg-[#E86C3A] text-white p-3 sm:p-5 shadow-[0_8px_20px_-4px_rgba(232,108,58,0.25)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-between"
             >
-              <p className="text-xs text-white/90 font-sans">Người thương</p>
-              <p className="text-3xl lg:text-4xl font-heading font-semibold text-white mt-1">
+              <p className="text-2xl sm:text-3xl lg:text-4xl font-heading font-bold text-white leading-none">
                 {dashboardLoading ? (
-                  <span className="inline-block w-12 h-8 rounded bg-white/30 animate-pulse" />
+                  <span className="inline-block w-8 sm:w-12 h-6 sm:h-8 rounded bg-white/30 animate-pulse" />
                 ) : (
                   relatives.length
                 )}
               </p>
+              <p className="text-[11px] sm:text-xs text-white/90 font-sans mt-1.5 sm:mt-2 truncate">Người thương</p>
             </Link>
 
             <Link
               href="/timeline"
-              className="rounded-2xl bg-white p-5 border border-orange-900/5 shadow-[0_8px_30px_-4px_rgba(250,124,72,0.08)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary block"
+              className="rounded-2xl bg-white p-3 sm:p-5 border border-stone-200/80 shadow-[0_8px_20px_-4px_rgba(41,30,25,0.04)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-between"
             >
-              <p className="text-xs text-stone-500 font-sans">Kỷ ức đã lưu</p>
-              <p className="text-3xl lg:text-4xl font-heading font-semibold text-foreground mt-1">
+              <p className="text-2xl sm:text-3xl lg:text-4xl font-heading font-bold text-stone-900 leading-none">
                 {timelineCountLoading ? (
-                  <span className="inline-block w-12 h-8 rounded bg-muted animate-pulse" />
+                  <span className="inline-block w-8 sm:w-12 h-6 sm:h-8 rounded bg-muted animate-pulse" />
                 ) : (
                   timelineCount ?? 0
                 )}
               </p>
+              <p className="text-[11px] sm:text-xs text-stone-500 font-sans mt-1.5 sm:mt-2 truncate">Kỷ ức đã lưu</p>
             </Link>
 
             <Link
               href="/gifts"
-              className="rounded-2xl bg-white p-5 border border-orange-900/5 shadow-[0_8px_30px_-4px_rgba(250,124,72,0.08)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary block"
+              className="rounded-2xl bg-white p-3 sm:p-5 border border-stone-200/80 shadow-[0_8px_20px_-4px_rgba(41,30,25,0.04)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-between"
             >
-              <p className="text-xs text-stone-500 font-sans">Món quà đã trao</p>
-              <p className="text-3xl lg:text-4xl font-heading font-semibold text-foreground mt-1">
+              <p className="text-2xl sm:text-3xl lg:text-4xl font-heading font-bold text-stone-900 leading-none">
                 {giftsLoading ? (
-                  <span className="inline-block w-12 h-8 rounded bg-muted animate-pulse" />
+                  <span className="inline-block w-8 sm:w-12 h-6 sm:h-8 rounded bg-muted animate-pulse" />
                 ) : (
                   givenGiftsCount
                 )}
               </p>
+              <p className="text-[11px] sm:text-xs text-stone-500 font-sans mt-1.5 sm:mt-2 truncate">Món quà đã trao</p>
             </Link>
           </div>
         </section>
@@ -847,11 +847,11 @@ export default function Home() {
           }
           setQuickNoteOpen(true);
         }}
-        className="fixed bottom-[88px] md:bottom-8 right-4 md:right-8 z-40 flex items-center gap-2 rounded-full bg-terracotta text-white px-5 py-3 shadow-[0_8px_24px_rgba(250,124,72,0.4)] hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-all"
+        className="fixed bottom-20 md:bottom-8 right-4 md:right-8 z-40 flex items-center gap-2 rounded-full bg-[#E86C3A] text-white px-4 py-2.5 sm:px-5 sm:py-3 shadow-lg hover:bg-[#D55B2A] focus-visible:outline focus-visible:outline-2 focus-visible:ring-2 focus-visible:ring-primary transition-all"
         aria-label="Ghi nhanh trong 15 giây"
       >
-        <Feather className="w-5 h-5" />
-        <span className="font-medium text-sm">Ghi nhanh</span>
+        <Feather className="w-4 h-4 sm:w-5 sm:h-5" />
+        <span className="font-semibold text-xs sm:text-sm">Ghi nhanh</span>
       </button>
 
       {/* GLOBAL TOAST (AC-07.2) */}

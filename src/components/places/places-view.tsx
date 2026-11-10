@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useRef } from "react";
+import { PageHeader } from "../common/page-header.tsx";
 import { PlaceAttachDialog } from "./place-attach-dialog.tsx";
 import type { PlaceHint } from "./place-selector.tsx";
 import { creationRequest } from "./place-selector.tsx";
@@ -96,6 +97,23 @@ function getSafeVersion(place: { version?: string; rowVersionHex?: string }): st
   return currentVersion;
 }
 
+
+export function formatPriceBand(avgPriceVnd?: number | null, priceBand?: string | null): string {
+  if (avgPriceVnd && avgPriceVnd > 0) {
+    return `${avgPriceVnd.toLocaleString("vi-VN")}đ`;
+  }
+  switch (priceBand) {
+    case "UNDER_300K":
+      return "Dưới 300k";
+    case "FROM_300K_TO_1M":
+      return "300k - 1 triệu";
+    case "OVER_1M":
+      return "Trên 1 triệu";
+    default:
+      return priceBand || "";
+  }
+}
+
 const VIBE_OPTIONS = [
   { value: "", label: "Tất cả vibe" },
   { value: "lãng mạn, ấm cúng", label: "Lãng mạn & Ấm cúng" },
@@ -186,7 +204,9 @@ export function PlacesView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          city: selectedCity || "Hà Nội",
+          relativeId: selectedRelativeId || undefined,
+          city: selectedCity || undefined,
+          vibe: selectedVibe || undefined,
           limit: 3,
         }),
       });
@@ -200,7 +220,7 @@ export function PlacesView() {
     } finally {
       setLoadingRecs(false);
     }
-  }, [selectedCity]);
+  }, [selectedRelativeId, selectedCity, selectedVibe]);
 
   useEffect(() => {
     fetchRecommendations();
@@ -428,21 +448,11 @@ export function PlacesView() {
   return (
     <div className="space-y-10 pb-16">
       {/* Page Header */}
-      <div className="border-b border-stone-200 pb-5">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-terracotta text-white shadow-sm">
-            <MapPin className="h-5 w-5" />
-          </span>
-          <div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-espresso">
-              Sổ tay địa điểm
-            </h1>
-            <p className="mt-0.5 text-xs sm:text-sm text-stone-600">
-              Khám phá nơi gặp gỡ cho bạn bè, gia đình, người thương và lưu những địa điểm bạn yêu thích.
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        icon={<MapPin className="w-5 h-5" />}
+        title="Sổ tay địa điểm"
+        description="Khám phá nơi gặp gỡ cho bạn bè, gia đình, người thương và lưu những địa điểm bạn yêu thích."
+      />
 
       {notice && (
         <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-900 shadow-2xs">
@@ -489,16 +499,50 @@ export function PlacesView() {
             </p>
           </div>
 
-          {/* Quick Filter Bar */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Quick Filter Bar: 2 columns grid */}
+          <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto">
+            {relatives.length > 0 && (
+              <select
+                aria-label="Chọn người thương để lọc gợi ý"
+                value={selectedRelativeId}
+                onChange={(e) => setSelectedRelativeId(e.target.value)}
+                className="w-full rounded-xl border border-stone-200/80 bg-cream/60 px-3 py-1.5 text-xs font-medium text-stone-800 shadow-2xs outline-none"
+              >
+                <option value="">Tất cả người thương</option>
+                {relatives.map((r) => (
+                  <option key={r.relativeId} value={r.relativeId}>
+                    👤 {r.displayName}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
               aria-label="Lọc theo thành phố"
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              className="rounded-xl border border-stone-200 bg-cream/60 px-3 py-1.5 text-xs font-medium text-stone-800 shadow-2xs outline-none"
+              className="w-full rounded-xl border border-stone-200/80 bg-cream/60 px-3 py-1.5 text-xs font-medium text-stone-800 shadow-2xs outline-none"
             >
+              <option value="">Tất cả thành phố</option>
               <option value="Hà Nội">Hà Nội</option>
+              <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+              <option value="Đà Nẵng">Đà Nẵng</option>
             </select>
+
+            <div className="col-span-2">
+              <select
+                aria-label="Lọc theo vibe không gian"
+                value={selectedVibe}
+                onChange={(e) => setSelectedVibe(e.target.value)}
+                className="w-full rounded-xl border border-stone-200/80 bg-cream/60 px-3 py-1.5 text-xs font-medium text-stone-800 shadow-2xs outline-none"
+              >
+                {VIBE_OPTIONS.map((v) => (
+                  <option key={v.value} value={v.value}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -529,6 +573,11 @@ export function PlacesView() {
                     <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[10px] font-bold text-terracotta">
                       Gợi ý #{idx + 1}
                     </span>
+                    {(item.avgPriceVnd || item.priceBand) && (
+                      <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full">
+                        {formatPriceBand(item.avgPriceVnd, item.priceBand)}
+                      </span>
+                    )}
                   </div>
 
                   <div>

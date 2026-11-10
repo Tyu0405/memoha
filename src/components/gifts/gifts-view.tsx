@@ -36,6 +36,7 @@ import { toVnDateString, nextOccurrence } from "../../features/calendar/occurren
 import { GiftDrawer, type AddGiftPayload } from "./gift-drawer.tsx";
 import { GiftCard, parseGiftMeta } from "./gift-card.tsx";
 import { KanbanBoard } from "./kanban-board.tsx";
+import { PageHeader } from "../common/page-header.tsx";
 
 const formatVND = (price: number) => price.toLocaleString("vi-VN") + " ₫";
 
@@ -872,40 +873,42 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
         </div>
       )}
 
-      {/* 1. THANH TIÊU ĐỀ & NÚT HÀNH ĐỘNG (1 HÀNG) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#2B1E1A] tracking-tight">
-          Quà tặng
-        </h1>
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setGreetingModalData({
-                relativeId: selectedRecipientId || undefined,
-                relativeName: selectedRecipientName || undefined,
-              });
-              setGreetingModalOpen(true);
-            }}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E86C3A]/40 bg-[#FFF7F2] hover:bg-[#FDE8D7] px-4 text-sm font-semibold text-[#E86C3A] transition shadow-2xs cursor-pointer"
-          >
-            <Sparkles className="size-4 text-[#E86C3A]" />
-            <span>Viết lời chúc AI</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setPrefilledDrawerItem(null);
-              setDrawerTargetRelativeId(selectedRecipientId || "");
-              setIsDrawerOpen(true);
-            }}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E86C3A] hover:bg-[#D55B2A] px-5 text-sm sm:text-[15px] font-semibold text-white shadow-card transition cursor-pointer"
-          >
-            <Plus className="size-5" />
-            <span>Thêm ý tưởng</span>
-          </button>
-        </div>
-      </div>
+      {/* 1. THANH TIÊU ĐỀ & NÚT HÀNH ĐỘNG (PAGEHEADER) */}
+      <PageHeader
+        icon={<Gift className="w-5 h-5" />}
+        title="Quà tặng"
+        description="Gợi ý quà tinh tế và danh sách ý tưởng chuẩn bị cho người thương."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setGreetingModalData({
+                  relativeId: selectedRecipientId || undefined,
+                  relativeName: selectedRecipientName || undefined,
+                });
+                setGreetingModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-[#E86C3A]/40 bg-[#FFF7F2] hover:bg-[#FDE8D7] text-[#E86C3A] transition shadow-2xs cursor-pointer"
+            >
+              <Sparkles className="size-4 text-[#E86C3A]" />
+              <span>Viết lời chúc AI</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPrefilledDrawerItem(null);
+                setDrawerTargetRelativeId(selectedRecipientId || "");
+                setIsDrawerOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#E86C3A] hover:bg-[#D55B2A] transition shadow-2xs cursor-pointer"
+            >
+              <Plus className="size-4" />
+              <span>Thêm ý tưởng</span>
+            </button>
+          </>
+        }
+      />
 
       <div className="animate-in fade-in duration-200">
         {/* SECTION 1: BANNER DỊP SẮP TỚI + 4 GỢI Ý NHANH (HERO RECOMMENDATION BANNER) */}

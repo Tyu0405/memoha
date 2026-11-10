@@ -3115,7 +3115,7 @@ export async function scanTrends(input: any, deps: TrendDeps = defaultDeps) {
         errors.push({
           originalUrl,
           code: "PERSIST_FAILED",
-          message: err instanceof Error ? err.message : "Lỗi lưu sản phẩm vào hàng đợi.",
+          message: (err as any)?.message || (typeof err === "string" ? err : "Lỗi lưu sản phẩm vào hàng đợi."),
         });
       }
     }

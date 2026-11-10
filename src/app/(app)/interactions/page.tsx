@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ActivityPlaceField, readPlaceHint } from "../../../components/places/activity-place-field.tsx";
 import { PlaceAttachDialog, type ActivityTarget } from "../../../components/places/place-attach-dialog.tsx";
 import { creationRequest, type PlaceChoice } from "../../../components/places/place-selector.tsx";
+import { PageHeader } from "../../../components/common/page-header.tsx";
 import { nextOccurrence } from "../../../features/calendar/occurrence.ts";
 import {
   Phone,
@@ -721,154 +722,158 @@ export default function InteractionsPage() {
       )}
 
       {/* HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-stone-200/80">
-        <div data-tour="int-journal-overview">
-          <h1 className="text-2xl md:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center gap-2.5">
-            <MessageSquare className="w-7 h-7 text-[#c2410c]" />
-            Nhật Ký Tương Tác
-          </h1>
-          <p className="text-xs md:text-sm text-stone-500 mt-1">
-            Ghi lại những khoảnh khắc, cuộc trò chuyện và sự quan tâm thường nhật cùng người thương.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            data-tour="int-types-btn"
-            onClick={() => setTypesModalOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs md:text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-all shadow-sm"
-            title="Quản lý kiểu tương tác"
-          >
-            <Settings className="w-4 h-4 text-stone-500" />
-            <span className="hidden sm:inline">Kiểu tương tác</span>
-          </button>
-
-          <button
-            type="button"
-            data-tour="int-add-btn"
-            onClick={openCreateDrawer}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs md:text-sm font-medium text-white bg-terracotta hover:bg-[#ea6a30] transition-all shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Thêm tương tác</span>
-          </button>
-        </div>
-      </div>
-
-      {/* FILTER & SEARCH BAR */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white p-3.5 rounded-2xl border border-stone-200/70 shadow-sm">
-        {/* Search Input */}
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-          <input
-            type="text"
-            ref={searchRef}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo nội dung, tên..."
-            className="w-full pl-9 pr-14 py-2 text-xs md:text-sm rounded-xl border border-stone-200 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/20 focus:border-terracotta"
-          />
-          {!search && <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-stone-500 border border-stone-200 rounded px-1">Ctrl K</kbd>}
-          {search && (
+      <PageHeader
+        icon={<MessageSquare className="w-5 h-5" />}
+        title="Nhật ký tương tác"
+        description="Ghi lại những khoảnh khắc, cuộc trò chuyện và sự quan tâm thường nhật cùng người thương."
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setSearch("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+              data-tour="int-types-btn"
+              onClick={() => setTypesModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-700 bg-white border border-stone-200/80 hover:bg-stone-50 transition shadow-2xs"
+              title="Quản lý kiểu tương tác"
             >
-              <X className="w-3.5 h-3.5" />
+              <Settings className="w-4 h-4 text-stone-500" />
+              <span className="hidden sm:inline">Kiểu tương tác</span>
             </button>
-          )}
+            <button
+              type="button"
+              data-tour="int-add-btn"
+              onClick={openCreateDrawer}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-terracotta hover:bg-[#ea6a30] transition shadow-2xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Thêm tương tác</span>
+            </button>
+          </>
+        }
+      />
+
+      {/* FILTER & SEARCH BAR */}
+      <div className="flex flex-col gap-3 bg-white p-3.5 rounded-2xl border border-stone-200/80 shadow-2xs">
+        {/* Row 1: Search & Date Filter Tabs */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Search Input */}
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+            <input
+              type="text"
+              ref={searchRef}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm theo nội dung, tên..."
+              className="w-full pl-9 pr-14 py-2 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/20 focus:border-terracotta"
+            />
+            {!search && (
+              <kbd className="hidden md:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-stone-500 border border-stone-200 rounded px-1">
+                Ctrl K
+              </kbd>
+            )}
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Date Filter Tabs */}
+          <div className="flex rounded-xl bg-stone-100 p-1 text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => {
+                setDateFilter("ALL");
+                setPage(1);
+              }}
+              className={`flex-1 py-1 text-center rounded-lg transition-all ${
+                dateFilter === "ALL" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
+              }`}
+            >
+              Tất cả
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateFilter("TODAY");
+                setPage(1);
+              }}
+              className={`flex-1 py-1 text-center rounded-lg transition-all ${
+                dateFilter === "TODAY" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
+              }`}
+            >
+              Hôm nay
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateFilter("WEEK");
+                setPage(1);
+              }}
+              className={`flex-1 py-1 text-center rounded-lg transition-all ${
+                dateFilter === "WEEK" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
+              }`}
+            >
+              7 ngày
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateFilter("MONTH");
+                setPage(1);
+              }}
+              className={`flex-1 py-1 text-center rounded-lg transition-all ${
+                dateFilter === "MONTH" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
+              }`}
+            >
+              Tháng này
+            </button>
+          </div>
         </div>
 
-        {/* Relative Filter */}
-        <div>
-          <select
-            value={selectedRelativeFilter}
-            onChange={(e) => {
-              setSelectedRelativeFilter(e.target.value);
-              setPage(1);
-            }}
-            className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
-          >
-            <option value="">Tất cả người thân</option>
-            {relatives.map((r) => (
-              <option key={r.relativeId} value={r.relativeId}>
-                {r.fullName} {r.nickname ? `(${r.nickname})` : ""}
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* Row 2: 2 Select Filters in 1 row 2 cols */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {/* Relative Filter */}
+          <div>
+            <select
+              value={selectedRelativeFilter}
+              onChange={(e) => {
+                setSelectedRelativeFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
+            >
+              <option value="">Tất cả người thân</option>
+              {relatives.map((r) => (
+                <option key={r.relativeId} value={r.relativeId}>
+                  {r.fullName} {r.nickname ? `(${r.nickname})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        {/* Type Filter */}
-        <div>
-          <select
-            value={selectedTypeFilter}
-            onChange={(e) => {
-              setSelectedTypeFilter(e.target.value);
-              setPage(1);
-            }}
-            className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
-          >
-            <option value="">Tất cả kiểu tương tác</option>
-            {types.map((t) => (
-              <option key={t.typeId} value={t.typeId}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Date Filter Tabs */}
-        <div className="flex rounded-xl bg-stone-100 p-1 text-xs font-medium">
-          <button
-            type="button"
-            onClick={() => {
-              setDateFilter("ALL");
-              setPage(1);
-            }}
-            className={`flex-1 py-1 text-center rounded-lg transition-all ${
-              dateFilter === "ALL" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
-            }`}
-          >
-            Tất cả
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setDateFilter("TODAY");
-              setPage(1);
-            }}
-            className={`flex-1 py-1 text-center rounded-lg transition-all ${
-              dateFilter === "TODAY" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
-            }`}
-          >
-            Hôm nay
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setDateFilter("WEEK");
-              setPage(1);
-            }}
-            className={`flex-1 py-1 text-center rounded-lg transition-all ${
-              dateFilter === "WEEK" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
-            }`}
-          >
-            7 ngày
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setDateFilter("MONTH");
-              setPage(1);
-            }}
-            className={`flex-1 py-1 text-center rounded-lg transition-all ${
-              dateFilter === "MONTH" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-900"
-            }`}
-          >
-            Tháng này
-          </button>
+          {/* Type Filter */}
+          <div>
+            <select
+              value={selectedTypeFilter}
+              onChange={(e) => {
+                setSelectedTypeFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
+            >
+              <option value="">Tất cả kiểu tương tác</option>
+              {types.map((t) => (
+                <option key={t.typeId} value={t.typeId}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1000,7 +1005,14 @@ export default function InteractionsPage() {
                   {item.note.length > 220 && <button type="button" onClick={() => setExpandedNote(expandedNote === item.interactionId ? null : item.interactionId)} className="mt-1 text-xs font-medium text-[#c2410c] hover:underline">{expandedNote === item.interactionId ? "Thu gọn" : "Xem thêm"}</button>}
                 </div>
 
-                <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={() => setPlaceTarget({ kind: "interactions", id: item.interactionId, label: item.note.slice(0, 100) })}>Gắn / gỡ địa điểm</button>
+                <button
+                  type="button"
+                  onClick={() => setPlaceTarget({ kind: "interactions", id: item.interactionId, label: item.note.slice(0, 100) })}
+                  className="text-xs px-2.5 py-1 rounded-lg bg-stone-50 border border-stone-200 text-stone-600 inline-flex items-center gap-1 hover:bg-stone-100 transition self-start"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-stone-500" />
+                  <span>Gắn / gỡ địa điểm</span>
+                </button>
                 {/* Card Footer: Action Buttons */}
                 <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-stone-100 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity motion-reduce:transition-none">
                   <button

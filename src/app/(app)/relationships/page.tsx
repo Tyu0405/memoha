@@ -1,5 +1,7 @@
 "use client";
 
+import { PageHeader } from "../../../components/common/page-header.tsx";
+
 import { useTour, TourSampleProfile } from "../../../components/onboarding-tour/index.ts";
 
 import Link from "next/link";
@@ -622,61 +624,46 @@ function RelationshipsPageContent() {
       )}
 
       {/* Main Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Heart className="h-6 w-6 text-primary" aria-hidden="true" />
-            <h1 className="text-2xl md:text-3xl font-heading font-semibold text-foreground">
-              Mối quan hệ <span className="text-sm font-normal text-muted-foreground ml-1">· Những mối thân thương</span>
-            </h1>
-            <span
-              className="inline-flex items-center justify-center rounded-full bg-primary-soft text-primary px-2.5 py-0.5 text-xs font-semibold"
-              aria-label={`${relatives.length} người thân`}
+      <PageHeader
+        icon={<Heart className="h-5 w-5" />}
+        title="Mối quan hệ"
+        badge={<span>{relatives.length}</span>}
+        description="Những mối thân thương · Lưu giữ những điều quý giá về người bạn thương yêu."
+        actions={
+          <>
+            <button
+              type="button"
+              data-tour="rel-groups-manage"
+              onClick={() => {
+                setGroupError("");
+                setDeleteBlockedMessage(null);
+                setDeleteConfirmGroup(null);
+                setShowGroupModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200/80 bg-white hover:bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-700 transition shadow-2xs"
             >
-              {relatives.length}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Lưu giữ những điều quý giá về những người bạn thương yêu.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Nhóm quan hệ Button */}
-          <button
-            type="button"
-            data-tour="rel-groups-manage"
-            onClick={() => {
-              setGroupError("");
-              setDeleteBlockedMessage(null);
-              setDeleteConfirmGroup(null);
-              setShowGroupModal(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background hover:bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors shadow-xs"
-          >
-            <Users className="h-3.5 w-3.5 text-primary" />
-            Nhóm quan hệ
-          </button>
-
-          {/* Thêm mối quan hệ Button */}
-          <button
-            type="button"
-            data-tour="rel-add-btn"
-            onClick={() => {
-              setEditingRelative(null);
-              setFormError("");
-              setShowAddModal(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-1.5 text-xs font-medium transition-colors shadow-xs"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Thêm mối quan hệ
-          </button>
-        </div>
-      </header>
+              <Users className="h-3.5 w-3.5 text-[#E86C3A]" />
+              <span>Nhóm quan hệ</span>
+            </button>
+            <button
+              type="button"
+              data-tour="rel-add-btn"
+              onClick={() => {
+                setEditingRelative(null);
+                setFormError("");
+                setShowAddModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#E86C3A] hover:bg-[#D55B2A] text-white px-4 py-2 text-xs font-semibold transition shadow-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Thêm mối quan hệ</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Group Filters Navigation */}
-      <nav aria-label="Bộ lọc nhóm" className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      <nav aria-label="Bộ lọc nhóm" className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
         <button
           type="button"
           onClick={() => setSelectedGroupName("")}
@@ -741,7 +728,7 @@ function RelationshipsPageContent() {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Tìm mối quan hệ..."
-                className="w-full rounded-2xl bg-background border border-border/70 pl-9 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
+                className="w-full rounded-xl bg-white border border-stone-200/80 pl-9 pr-4 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-[#E86C3A]/20 focus:border-[#E86C3A] shadow-2xs"
               />
               {searchQuery && (
                 <button
