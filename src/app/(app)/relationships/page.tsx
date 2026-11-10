@@ -22,9 +22,10 @@ import {
   AlertTriangle,
   Check,
 } from "lucide-react";
-import type { Relative, RelationshipGroupItem } from "../../../features/relationships/types.ts";
+import type { Relative, RelativeInput, RelationshipGroupItem } from "../../../features/relationships/types.ts";
 import type { RelativeTag, TagType } from "../../../features/relationships/tags.ts";
 import { getInitials } from "../../../features/dashboard/home-helpers.ts";
+import { getSolarMonthDays, toVnDateString } from "../../../features/calendar/occurrence.ts";
 import { GreetingStudioModal } from "../../../components/greetings/greeting-studio-modal.tsx";
 import { GiftFinderQuizModal } from "../../../components/relationships/gift-finder-quiz-modal.tsx";
 
@@ -35,6 +36,29 @@ function removeVietnameseTones(str: string): string {
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .toLowerCase();
+}
+
+type BirthdayError = { field: "birthdayDate"; message: string };
+
+function validateSolarBirthday(day: string, month: string, year: string): BirthdayError | null {
+  if (!day) return { field: "birthdayDate", message: "Vui lòng nhập đủ ngày/tháng/năm (dd/mm/yyyy)." };
+  if (!month) return { field: "birthdayDate", message: "Vui lòng nhập đủ ngày/tháng/năm (dd/mm/yyyy)." };
+  if (!year) return { field: "birthdayDate", message: "Vui lòng nhập năm sinh để đủ ngày, tháng, năm." };
+  const y = Number(year), m = Number(month), d = Number(day);
+  if (!/^\d{1,4}$/.test(year) || !Number.isInteger(y) || y < 1 || y > 9999) {
+    return { field: "birthdayDate", message: "Năm sinh phải là số nguyên từ 1 đến 9999." };
+  }
+  if (!/^\d{1,2}$/.test(month) || !Number.isInteger(m) || m < 1 || m > 12) {
+    return { field: "birthdayDate", message: "Tháng sinh phải từ 1 đến 12." };
+  }
+  if (!/^\d{1,2}$/.test(day) || !Number.isInteger(d) || d < 1 || d > getSolarMonthDays(y, m)) {
+    return { field: "birthdayDate", message: "Ngày sinh không hợp lệ với tháng và năm đã chọn." };
+  }
+  const birthday = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  if (birthday > toVnDateString(new Date())) {
+    return { field: "birthdayDate", message: "Ngày sinh không được sau hôm nay theo giờ Việt Nam." };
+  }
+  return null;
 }
 
 function RelationshipsPageContent() {
@@ -90,10 +114,10 @@ function RelationshipsPageContent() {
 
   // Modal: birthday + tags (optional fields)
   type ModalTag = { tagId?: string; tagType: TagType; tagText: string };
-  const [birthCal, setBirthCal] = useState<"" | "SOLAR" | "LUNAR">("");
-  const [birthDay, setBirthDay] = useState("");
-  const [birthMonth, setBirthMonth] = useState("");
-  const [birthLeap, setBirthLeap] = useState(false);
+  const [birthEnabled, setBirthEnabled] = useState(false);
+  const [birthdayDirty, setBirthdayDirty] = useState(false);
+  const [birthText, setBirthText] = useState("");
+  const [birthdayError, setBirthdayError] = useState<BirthdayError | null>(null);
   const [modalTags, setModalTags] = useState<ModalTag[]>([]);
   const [originalTags, setOriginalTags] = useState<RelativeTag[]>([]);
   const [modalTagType, setModalTagType] = useState<TagType>("LIKE");
@@ -128,22 +152,7 @@ function RelationshipsPageContent() {
     setOriginalTags([]);
     setModalTags([]);
     const r = editingRelative;
-    if (r?.birthdayCalendar === "SOLAR") {
-      setBirthCal("SOLAR");
-      setBirthDay(r.solarDay ? String(r.solarDay) : "");
-      setBirthMonth(r.solarMonth ? String(r.solarMonth) : "");
-      setBirthLeap(false);
-    } else if (r?.birthdayCalendar === "LUNAR") {
-      setBirthCal("LUNAR");
-      setBirthDay(r.lunarDay ? String(r.lunarDay) : "");
-      setBirthMonth(r.lunarMonth ? String(r.lunarMonth) : "");
-      setBirthLeap(Boolean(r.lunarIsLeapMonth));
-    } else {
-      setBirthCal("");
-      setBirthDay("");
-      setBirthMonth("");
-      setBirthLeap(false);
-    }
+    resetBirthday();
     if (!r) return;
     let cancelled = false;
     fetch(`/api/relatives/${r.relativeId}/tags`)
@@ -159,7 +168,24 @@ function RelationshipsPageContent() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showAddModal]);
+  }, [showAddModal, editingRelative]);
+
+  function resetBirthday() {
+    const r = editingRelative;
+    const solar = r?.birthdayCalendar === "SOLAR";
+    setBirthEnabled(solar);
+    setBirthText(solar && r.solarDay && r.solarMonth
+      ? `${String(r.solarDay).padStart(2, "0")}/${String(r.solarMonth).padStart(2, "0")}/${r.solarYear ? String(r.solarYear).padStart(4, "0") : ""}`
+      : "");
+    setBirthdayDirty(false);
+    setBirthdayError(null);
+  }
+
+  useEffect(() => {
+    if (birthdayError) document.getElementById(birthdayError.field)?.focus();
+  }, [birthdayError]);
+
+  const preservedLunarBirthday = editingRelative?.birthdayCalendar === "LUNAR" && !birthdayDirty;
 
   // Toast notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -305,48 +331,45 @@ function RelationshipsPageContent() {
       return;
     }
 
-    const payload: any = {
+    const payload: RelativeInput = {
       fullName,
       nickname,
       relationshipGroup,
       privateNote,
     };
 
-    if (birthCal === "") {
-      Object.assign(payload, {
-        birthdayCalendar: null,
-        solarDay: null,
-        solarMonth: null,
-        lunarDay: null,
-        lunarMonth: null,
-        lunarIsLeapMonth: null,
-      });
-    } else if (!birthDay || !birthMonth) {
-      setFormError(
-        birthCal === "SOLAR"
-          ? "Ngày sinh dương lịch cần chọn đủ ngày và tháng."
-          : "Ngày sinh âm lịch cần chọn đủ ngày và tháng."
-      );
-      setFormSubmitting(false);
-      return;
-    } else if (birthCal === "SOLAR") {
-      Object.assign(payload, {
-        birthdayCalendar: "SOLAR",
-        solarDay: Number(birthDay),
-        solarMonth: Number(birthMonth),
-        lunarDay: null,
-        lunarMonth: null,
-        lunarIsLeapMonth: null,
-      });
-    } else {
-      Object.assign(payload, {
-        birthdayCalendar: "LUNAR",
-        lunarDay: Number(birthDay),
-        lunarMonth: Number(birthMonth),
-        lunarIsLeapMonth: Boolean(birthLeap),
-        solarDay: null,
-        solarMonth: null,
-      });
+    // Omit untouched birthdays so legacy SOLAR/LUNAR data stays unchanged.
+    if (!editingRelative || birthdayDirty) {
+      if (!birthEnabled) {
+        Object.assign(payload, {
+          birthdayCalendar: null,
+          solarYear: null,
+          solarDay: null,
+          solarMonth: null,
+          lunarDay: null,
+          lunarMonth: null,
+          lunarIsLeapMonth: null,
+        });
+      } else {
+        const [birthDay = "", birthMonth = "", birthYear = ""] = birthText.trim().split("/");
+        const validationError = /^\d{2}\/\d{2}\/\d{4}$/.test(birthText.trim())
+          ? validateSolarBirthday(birthDay, birthMonth, birthYear)
+          : { field: "birthdayDate" as const, message: "Vui lòng nhập đủ ngày/tháng/năm (dd/mm/yyyy)." };
+        if (validationError) {
+          setBirthdayError(validationError);
+          setFormSubmitting(false);
+          return;
+        }
+        Object.assign(payload, {
+          birthdayCalendar: "SOLAR",
+          solarYear: Number(birthYear),
+          solarDay: Number(birthDay),
+          solarMonth: Number(birthMonth),
+          lunarDay: null,
+          lunarMonth: null,
+          lunarIsLeapMonth: null,
+        });
+      }
     }
 
     try {
@@ -361,7 +384,11 @@ function RelationshipsPageContent() {
 
       if (!res.ok) {
         const data = await res.json();
-        setFormError(data.message || "Không thể lưu hồ sơ.");
+        const message = data.message || "Không thể lưu hồ sơ.";
+        setFormError(message);
+        if (res.status === 400 && birthEnabled && /ngày sinh|năm sinh|dương lịch|birthday/i.test(message)) {
+          setBirthdayError({ field: "birthdayDate", message });
+        }
         return;
       }
 
@@ -1007,8 +1034,10 @@ function RelationshipsPageContent() {
                     Ngày sinh
                   </div>
                   <p className="text-sm text-foreground/80 sensitive-content memoha-sensitive">
-                    {activeRelative.solarDay && activeRelative.solarMonth
-                      ? `Ngày ${activeRelative.solarDay} tháng ${activeRelative.solarMonth} (Dương lịch)`
+                    {activeRelative.birthdayCalendar === "SOLAR" && activeRelative.solarDay && activeRelative.solarMonth
+                      ? activeRelative.solarYear
+                        ? `${String(activeRelative.solarDay).padStart(2, "0")}/${String(activeRelative.solarMonth).padStart(2, "0")}/${String(activeRelative.solarYear).padStart(4, "0")} (Dương lịch)`
+                        : `Ngày ${activeRelative.solarDay} tháng ${activeRelative.solarMonth} (Dương lịch — chưa có năm)`
                       : activeRelative.lunarDay && activeRelative.lunarMonth
                       ? `Ngày ${activeRelative.lunarDay} tháng ${activeRelative.lunarMonth} (Âm lịch${
                           activeRelative.lunarIsLeapMonth ? " - Nhuận" : ""
@@ -1385,7 +1414,7 @@ function RelationshipsPageContent() {
             </div>
 
             {formError && (
-              <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+              <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
                 {formError}
               </div>
             )}
@@ -1464,58 +1493,61 @@ function RelationshipsPageContent() {
               </p>
 
               {/* Ngày sinh nhật (tùy chọn) */}
-              <div>
-                <label htmlFor="birthdayCalendar" className="block text-xs font-semibold text-foreground mb-1">
-                  Ngày sinh nhật (tùy chọn)
-                </label>
-                <select
-                  id="birthdayCalendar"
-                  value={birthCal}
-                  onChange={e => setBirthCal(e.target.value as "" | "SOLAR" | "LUNAR")}
-                  className="w-full rounded-2xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
-                >
-                  <option value="">Chưa cập nhật</option>
-                  <option value="SOLAR">Dương lịch</option>
-                  <option value="LUNAR">Âm lịch</option>
-                </select>
-                {birthCal !== "" && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label={birthCal === "SOLAR" ? "Ngày" : "Ngày âm"}
-                      value={birthDay}
-                      onChange={e => setBirthDay(e.target.value)}
-                      className="rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
-                    >
-                      <option value="">{birthCal === "SOLAR" ? "Ngày" : "Ngày âm"}</option>
-                      {Array.from({ length: birthCal === "SOLAR" ? 31 : 30 }, (_, i) => i + 1).map(d => (
-                        <option key={d} value={String(d)}>{d}</option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label={birthCal === "SOLAR" ? "Tháng" : "Tháng âm"}
-                      value={birthMonth}
-                      onChange={e => setBirthMonth(e.target.value)}
-                      className="rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
-                    >
-                      <option value="">{birthCal === "SOLAR" ? "Tháng" : "Tháng âm"}</option>
-                      {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
-                        <option key={m} value={String(m)}>{m}</option>
-                      ))}
-                    </select>
-                    {birthCal === "LUNAR" && (
-                      <label className="inline-flex items-center gap-1.5 text-xs text-foreground">
-                        <input
-                          type="checkbox"
-                          checked={birthLeap}
-                          onChange={e => setBirthLeap(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-border"
-                        />
-                        Tháng nhuận
-                      </label>
-                    )}
-                  </div>
+              <fieldset className="space-y-3" aria-describedby="birthday-help">
+                <legend className="text-xs font-semibold text-foreground">Ngày sinh nhật (tùy chọn)</legend>
+                <p id="birthday-help" className="text-xs leading-relaxed text-muted-foreground">
+                  Dùng để ghi nhớ sinh nhật. Nhập ngày Dương lịch theo dd/mm/yyyy; có thể để trống khi tạo hồ sơ. Khi sửa, dùng nút xóa để xóa ngày đã lưu.
+                </p>
+                {preservedLunarBirthday && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Ngày sinh Âm lịch đã lưu: ngày {editingRelative.lunarDay}, tháng {editingRelative.lunarMonth}
+                    {editingRelative.lunarIsLeapMonth ? " nhuận" : ""}. Giữ nguyên nếu không thay đổi. Không tự chuyển sang Dương lịch.
+                  </p>
                 )}
-              </div>
+                {editingRelative?.birthdayCalendar === "SOLAR" && !editingRelative.solarYear && !birthdayDirty && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Ngày sinh cũ chưa có năm. Bạn vẫn có thể lưu thông tin khác mà không bổ sung ngày sinh.
+                  </p>
+                )}
+                <label htmlFor="birthdayDate" className="sr-only">Ngày sinh Dương lịch (dd/mm/yyyy)</label>
+                <input
+                  id="birthdayDate"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="dd/mm/yyyy"
+                  maxLength={10}
+                  value={birthText}
+                  disabled={formSubmitting}
+                  aria-invalid={Boolean(birthdayError)}
+                  aria-describedby={birthdayError ? "birthday-help birthday-validation" : "birthday-help"}
+                  onChange={e => {
+                    setBirthText(e.target.value);
+                    // Clearing text while editing must not silently delete a saved birthday.
+                    setBirthEnabled(Boolean(e.target.value.trim()) || Boolean(editingRelative?.birthdayCalendar));
+                    setBirthdayDirty(true);
+                    setBirthdayError(null);
+                  }}
+                  className="w-full min-w-0 rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
+                />
+                {birthdayError && (
+                  <p id="birthday-validation" role="alert" className="text-xs text-destructive">{birthdayError.message}</p>
+                )}
+                {editingRelative?.birthdayCalendar && (
+                  <button type="button" disabled={formSubmitting} onClick={() => {
+                    setBirthEnabled(false);
+                    setBirthText("");
+                    setBirthdayDirty(true);
+                    setBirthdayError(null);
+                  }} className="min-h-11 text-xs text-destructive underline underline-offset-2">
+                    Xóa ngày sinh đã lưu
+                  </button>
+                )}
+                {editingRelative && birthdayDirty && (
+                  <button type="button" disabled={formSubmitting} onClick={resetBirthday} className="min-h-11 text-xs text-muted-foreground underline underline-offset-2">
+                    Giữ ngày sinh đã lưu
+                  </button>
+                )}
+              </fieldset>
 
               {/* Sở thích & Điều kiêng kỵ (tùy chọn) */}
               <div>

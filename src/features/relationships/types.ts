@@ -39,6 +39,7 @@ export interface Relative {
   privateNote: string | null;
   introducedByNote: string | null;
   birthdayCalendar: "SOLAR" | "LUNAR" | null;
+  solarYear: number | null;
   solarMonth: number | null;
   solarDay: number | null;
   lunarDay: number | null;
@@ -57,6 +58,7 @@ export interface RelativeInput {
   privateNote?: string | null;
   introducedByNote?: string | null;
   birthdayCalendar?: "SOLAR" | "LUNAR" | null;
+  solarYear?: number | null;
   solarMonth?: number | null;
   solarDay?: number | null;
   lunarDay?: number | null;

@@ -1,4 +1,5 @@
 import type sql from "mssql";
+import { getSolarMonthDays, toVnDateString } from "../calendar/occurrence.ts";
 import {
   type Relative,
   type RelativeInput,
@@ -25,6 +26,7 @@ function mapRelative(row: any): Relative {
     privateNote: row.private_note ?? null,
     introducedByNote: row.introduced_by_note ?? null,
     birthdayCalendar: row.birthday_calendar ?? null,
+    solarYear: row.solar_year ?? null,
     solarMonth: row.solar_month ?? null,
     solarDay: row.solar_day ?? null,
     lunarDay: row.lunar_day ?? null,
@@ -49,30 +51,28 @@ export function validateRelativeInput(input: Partial<RelativeInput>, isUpdate = 
     }
   }
 
-  const cal = input.birthdayCalendar;
-  const hasSolar = (input.solarMonth !== undefined && input.solarMonth !== null) || (input.solarDay !== undefined && input.solarDay !== null);
-  const hasLunar = (input.lunarMonth !== undefined && input.lunarMonth !== null) || (input.lunarDay !== undefined && input.lunarDay !== null);
-
-  if (hasSolar && hasLunar) {
-    throw new Error("Xung đột ngày sinh: không thể cung cấp đồng thời ngày dương lịch và âm lịch.");
+  const fields = ["birthdayCalendar", "solarYear", "solarMonth", "solarDay", "lunarDay", "lunarMonth", "lunarIsLeapMonth"] as const;
+  const has = (field: typeof fields[number]) => Object.prototype.hasOwnProperty.call(input, field);
+  if (!fields.some(has)) return;
+  if (!fields.every(has)) throw new Error("Khi thay đổi ngày sinh, cần gửi đầy đủ ngày, tháng, năm Dương lịch hoặc xóa toàn bộ ngày sinh.");
+  if (fields.every(field => input[field] === null)) return;
+  if (input.birthdayCalendar !== "SOLAR" || input.lunarDay !== null || input.lunarMonth !== null || input.lunarIsLeapMonth !== null) {
+    throw new Error("Ngày sinh mới phải là Dương lịch, không chuyển đổi từ ngày sinh Âm lịch.");
   }
-
-  if (cal === "SOLAR") {
-    if (!input.solarMonth || !input.solarDay || hasLunar) {
-      throw new Error("Ngày sinh dương lịch yêu cầu tháng (1–12) và ngày (1–31) hợp lệ.");
-    }
-    if (input.solarMonth < 1 || input.solarMonth > 12 || input.solarDay < 1 || input.solarDay > 31) {
-      throw new Error("Ngày hoặc tháng dương lịch nằm ngoài khoảng hợp lệ.");
-    }
-  } else if (cal === "LUNAR") {
-    if (!input.lunarMonth || !input.lunarDay || hasSolar || input.lunarIsLeapMonth === undefined) {
-      throw new Error("Ngày sinh âm lịch yêu cầu tháng (1–12), ngày (1–30) và cờ tháng nhuận.");
-    }
-    if (input.lunarMonth < 1 || input.lunarMonth > 12 || input.lunarDay < 1 || input.lunarDay > 30) {
-      throw new Error("Ngày hoặc tháng âm lịch nằm ngoài khoảng hợp lệ.");
-    }
-  } else if (!cal && (hasSolar || hasLunar)) {
-    throw new Error("Không được khai báo ngày sinh khi chưa chọn loại lịch (SOLAR hoặc LUNAR).");
+  const year = input.solarYear;
+  const month = input.solarMonth;
+  const day = input.solarDay;
+  if (typeof year !== "number" || !Number.isInteger(year) || year < 1 || year > 9999
+    || typeof month !== "number" || !Number.isInteger(month) || month < 1 || month > 12
+    || typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > 31) {
+    throw new Error("Ngày sinh phải có ngày, tháng, năm nguyên hợp lệ (năm từ 1 đến 9999).");
+  }
+  if (day > getSolarMonthDays(year, month)) {
+    throw new Error("Ngày sinh Dương lịch không tồn tại.");
+  }
+  const birthDate = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  if (birthDate > toVnDateString(new Date())) {
+    throw new Error("Ngày sinh không được ở tương lai theo giờ Việt Nam.");
   }
 }
 
@@ -163,6 +163,7 @@ export async function createRelative(
     .input("privateNote", input.privateNote?.trim() || null)
     .input("introducedByNote", input.introducedByNote?.trim().slice(0, 500) || null)
     .input("birthdayCalendar", input.birthdayCalendar || null)
+    .input("solarYear", input.solarYear ?? null)
     .input("solarMonth", input.solarMonth ?? null)
     .input("solarDay", input.solarDay ?? null)
     .input("lunarDay", input.lunarDay ?? null)
@@ -172,12 +173,12 @@ export async function createRelative(
   const result = await request.query(`
     INSERT INTO dbo.Relatives (
       user_id, full_name, nickname, group_id, relationship_group, private_note, introduced_by_note,
-      birthday_calendar, solar_month, solar_day, lunar_day, lunar_month, lunar_is_leap_month
+      birthday_calendar, solar_year, solar_month, solar_day, lunar_day, lunar_month, lunar_is_leap_month
     )
     OUTPUT INSERTED.*
     VALUES (
       @userId, @fullName, @nickname, @groupId, @relationshipGroup, @privateNote, @introducedByNote,
-      @birthdayCalendar, @solarMonth, @solarDay, @lunarDay, @lunarMonth, @lunarIsLeapMonth
+      @birthdayCalendar, @solarYear, @solarMonth, @solarDay, @lunarDay, @lunarMonth, @lunarIsLeapMonth
     )
   `);
 
@@ -267,6 +268,7 @@ export async function updateRelative(
     privateNote: input.privateNote !== undefined ? input.privateNote : current.privateNote,
     introducedByNote: input.introducedByNote !== undefined ? input.introducedByNote : current.introducedByNote,
     birthdayCalendar: input.birthdayCalendar !== undefined ? input.birthdayCalendar : current.birthdayCalendar,
+    solarYear: input.solarYear !== undefined ? input.solarYear : current.solarYear,
     solarMonth: input.solarMonth !== undefined ? input.solarMonth : current.solarMonth,
     solarDay: input.solarDay !== undefined ? input.solarDay : current.solarDay,
     lunarDay: input.lunarDay !== undefined ? input.lunarDay : current.lunarDay,
@@ -274,7 +276,7 @@ export async function updateRelative(
     lunarIsLeapMonth: input.lunarIsLeapMonth !== undefined ? input.lunarIsLeapMonth : current.lunarIsLeapMonth,
   };
 
-  validateRelativeInput(merged);
+  // Only the incoming birthday tuple is validated; unrelated edits preserve legacy dates.
 
   const result = await tx.request()
     .input("userId", userId)
@@ -286,6 +288,7 @@ export async function updateRelative(
     .input("privateNote", merged.privateNote?.trim() || null)
     .input("introducedByNote", merged.introducedByNote?.trim().slice(0, 500) || null)
     .input("birthdayCalendar", merged.birthdayCalendar || null)
+    .input("solarYear", merged.solarYear ?? null)
     .input("solarMonth", merged.solarMonth ?? null)
     .input("solarDay", merged.solarDay ?? null)
     .input("lunarDay", merged.lunarDay ?? null)
@@ -301,6 +304,7 @@ export async function updateRelative(
         private_note = @privateNote,
         introduced_by_note = @introducedByNote,
         birthday_calendar = @birthdayCalendar,
+        solar_year = @solarYear,
         solar_month = @solarMonth,
         solar_day = @solarDay,
         lunar_day = @lunarDay,
