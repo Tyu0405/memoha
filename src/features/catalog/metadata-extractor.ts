@@ -18,7 +18,7 @@ export async function resolveProductUrl(input: string): Promise<string> {
   const url = checkedUrl(input);
   await assertPublicUrl(url.href);
   if (!SHORT_HOSTS.has(url.hostname.toLowerCase())) return url.href;
-  return (await safeFetch(url.href, 500_000, "MemohaCatalogBot/1.0")).url;
+  return (await safeFetch(url.href, 500_000)).url;
 }
 
 function decode(text: string): string {
@@ -57,8 +57,9 @@ export function parsedPage(html: string): {title: string; description: string; i
   }
   const image = typeof product.image === "string" ? product.image : Array.isArray(product.image) ? String(product.image[0] || "") : "";
   const pageTitle = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || "";
-  const title = meta(html, "og:title") || String(product.name || "") || (/captcha|access denied|verify|robot|forbidden|403/i.test(pageTitle) ? "" : pageTitle);
-  return {title: decode(title),
+  const rawTitle = meta(html, "og:title") || String(product.name || "") || (/captcha|access denied|verify|robot|forbidden|403/i.test(pageTitle) ? "" : pageTitle);
+  const title = decode(rawTitle).replace(/\s*(?:[|–—-]|\|\s*)\s*(?:Shopee|Lazada|Tiki|TikTok).*$/i, "").trim();
+  return {title,
     description: decode(meta(html, "og:description") || String(product.description || "")),
     image: meta(html, "og:image") || image,
     provider: decode(meta(html, "product:brand") || String((product.brand as any)?.name || "") || meta(html, "og:site_name"))};
@@ -133,7 +134,6 @@ export function enrichGift(title: string, sourceDescription = "", occasion?: str
 }
 
 export async function mirrorCatalogImage(raw: string): Promise<string> {
-  if (!isS3Enabled()) throw Object.assign(new Error("S3 chưa được cấu hình."), { statusCode: 502 });
   const response = await safeFetch(raw, 5_000_000);
   if (!["image/jpeg", "image/png", "image/webp"].includes(response.contentType)) throw new Error("Ảnh không đúng định dạng.");
   const metadata = await sharp(response.bytes, {limitInputPixels: 40_000_000}).metadata();
@@ -200,8 +200,14 @@ export async function extractOne(input: string): Promise<DraftInput> {
   let imageUrl: string;
   if (metadata.image) {
     try { imageUrl = await mirrorCatalogImage(new URL(metadata.image, originalUrl).href); }
-    catch { imageUrl = await mirrorCatalogImage(placeholder); }
-  } else imageUrl = await mirrorCatalogImage(placeholder);
+    catch {
+      try { imageUrl = await mirrorCatalogImage(placeholder); }
+      catch { imageUrl = metadata.image || placeholder; }
+    }
+  } else {
+    try { imageUrl = await mirrorCatalogImage(placeholder); }
+    catch { imageUrl = placeholder; }
+  }
   const platform = platformFor(originalUrl);
   const titleBrand = title.match(/^([\p{L}][\p{L}'’.-]{1,28})\s+(?:mặt nạ|mask|son|kem|serum|nước hoa)(?:\s|$)/iu)?.[1];
   const provider = metadata.provider && !/^Shopee$/i.test(metadata.provider) ? metadata.provider : titleBrand || metadata.provider || ({SHOPEE:"Shopee", LAZADA:"Lazada", TIKI:"Tiki", TIKTOK:"TikTok Shop"} as Record<string,string>)[platform] || null;

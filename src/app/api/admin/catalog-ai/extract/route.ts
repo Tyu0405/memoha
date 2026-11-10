@@ -19,10 +19,18 @@ export async function POST(request: Request) {
         imageUrl = value.imageUrl;
         const draft = body.saveAsDrafts === true ? await createDraft({...value, sourceType:"BULK_URL"}) : undefined;
         items.push({input, status:"extracted", value, ...(draft ? {draft} : {})});
-      } catch {
+      } catch (err) {
+        console.error("[Catalog AI Extract Error]", input, err);
         if (imageUrl?.startsWith("/api/uploads/catalog/"))
           await deleteUploadedObject(catalogStorageKey(imageUrl.split("/").at(-1)!));
-        items.push({input, status:"failed", error:{code:"VALIDATION_ERROR", message:"Không thể trích xuất sản phẩm."}});
+        items.push({
+          input,
+          status: "failed",
+          error: {
+            code: "VALIDATION_ERROR",
+            message: err instanceof Error ? err.message : "Không thể trích xuất sản phẩm.",
+          },
+        });
       }
     }
     return NextResponse.json({items}, {status:items.some(item=>item.status==="failed") ? 207 : 200,

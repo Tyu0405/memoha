@@ -2984,7 +2984,11 @@ export async function scanTrends(input: any, deps: TrendDeps = defaultDeps) {
         return await deps.mirror(url);
       } catch {}
     }
-    return deps.mirror(GIFT_PLACEHOLDER_IMAGE);
+    try {
+      return await deps.mirror(GIFT_PLACEHOLDER_IMAGE);
+    } catch {
+      return url || GIFT_PLACEHOLDER_IMAGE;
+    }
   };
 
   const targetCandidates = selectedUrls
@@ -3055,11 +3059,21 @@ export async function scanTrends(input: any, deps: TrendDeps = defaultDeps) {
         filters.groups.length === 1 ? filters.groups[0] : undefined
       );
       const overlap = (item.groups ?? enriched.groups).filter(group => filters.groups.includes(group));
-      const draftGroups = [...new Set([...overlap, ...(item.groups ?? enriched.groups)])].slice(0, 4);
+      const draftGroups = [...new Set([...overlap, ...(item.groups ?? enriched.groups)])]
+        .filter(g => (CATALOG_GROUPS as readonly string[]).includes(g))
+        .slice(0, 4);
+      if (draftGroups.length === 0) draftGroups.push("Chung");
       const imageUrl = await mirrorImage(item.image);
 
       try {
-        const affiliateUrl = item.aff_link ? checkedUrl(item.aff_link).href : await deps.affiliate(originalUrl);
+        let affiliateUrl = originalUrl;
+        if (item.aff_link) {
+          try { affiliateUrl = checkedUrl(item.aff_link).href; } catch {}
+        }
+        if (affiliateUrl === originalUrl) {
+          try { affiliateUrl = await deps.affiliate(originalUrl); } catch {}
+        }
+
         const draft = await deps.create({
           title,
           description: enriched.description,
@@ -3094,13 +3108,14 @@ export async function scanTrends(input: any, deps: TrendDeps = defaultDeps) {
         await deps.discard(imageUrl);
         throw error;
       }
-    } catch {
+    } catch (err) {
+      console.error("[TrendEngine Persist Error]", originalUrl, err);
       failedCount++;
       if (selectedUrls) {
         errors.push({
           originalUrl,
           code: "PERSIST_FAILED",
-          message: "Lỗi lưu sản phẩm vào hàng đợi.",
+          message: err instanceof Error ? err.message : "Lỗi lưu sản phẩm vào hàng đợi.",
         });
       }
     }
