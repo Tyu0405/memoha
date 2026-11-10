@@ -3,15 +3,40 @@ import { readFile, readdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import sql from "mssql";
 
+// The staging exception is invocation-scoped and never relaxes the production login rule.
+export function validateMigrationIdentity(url: URL, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.MEMOHA_STAGING_MIGRATION === "1") {
+    if (env.NODE_ENV !== "production" || url.hostname !== "db" ||
+        url.pathname !== "/memoha_staging" || decodeURIComponent(url.username) !== "stg_migrator") {
+      throw new Error("Staging migration identity or target mismatch");
+    }
+    return true;
+  }
+  if (env.MEMOHA_STAGING_MIGRATION !== undefined) {
+    throw new Error("Invalid staging migration opt-in");
+  }
+  if (env.NODE_ENV === "production" && decodeURIComponent(url.username).toLowerCase() !== "app_migrator") {
+    throw new Error("Production migrations require the dedicated app_migrator login");
+  }
+  return false;
+}
+
+export function validateConnectedStagingIdentity(identity: {
+  database_name: string; login_name: string; user_name: string;
+} | undefined): void {
+  if (identity?.database_name !== "memoha_staging" || identity.login_name !== "stg_migrator" ||
+      identity.user_name !== "app_migrator") {
+    throw new Error("Connected staging migration identity mismatch");
+  }
+}
+
 export async function migrate(databaseUrl: string, throughVersion?: string): Promise<void> {
   if (throughVersion && !/^\d{3}$/.test(throughVersion)) throw new Error("Migration version must use three digits");
   const url = new URL(databaseUrl);
   if (url.protocol !== "mssql:" || !url.username || !url.pathname.slice(1)) {
     throw new Error("Expected an mssql URL with a login and database");
   }
-  if (process.env.NODE_ENV === "production" && decodeURIComponent(url.username).toLowerCase() !== "app_migrator") {
-    throw new Error("Production migrations require the dedicated app_migrator login");
-  }
+  const stagingIdentity = validateMigrationIdentity(url);
   const directory = new URL("../migrations/", import.meta.url);
   const migrations: { version: string; source: string; checksum: string }[] = [];
   for (const file of (await readdir(directory)).filter((name) => name.endsWith(".sql")).sort()) {
@@ -36,6 +61,12 @@ export async function migrate(databaseUrl: string, throughVersion?: string): Pro
   });
   try {
     await pool.connect();
+    if (stagingIdentity) {
+      const identity = await pool.request().query<{
+        database_name: string; login_name: string; user_name: string;
+      }>("SELECT DB_NAME() AS database_name, ORIGINAL_LOGIN() AS login_name, USER_NAME() AS user_name");
+      validateConnectedStagingIdentity(identity.recordset[0]);
+    }
     await pool.request().batch(`
       DECLARE @result int;
       EXEC @result = sys.sp_getapplock @Resource=N'memoha:migrations',
