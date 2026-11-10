@@ -48,6 +48,7 @@ services:
       AUTH_DATABASE_URL_FILE: /run/secrets/auth_database_url
       CRM_DATABASE_URL_FILE: /run/secrets/crm_database_url
       WORKER_DATABASE_URL_FILE: /run/secrets/worker_database_url
+      CATALOG_DATABASE_URL_FILE: /run/secrets/catalog_database_url
       GOOGLE_CLIENT_ID_FILE: /run/secrets/google_client_id
       GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
       SMTP_USER_FILE: /run/secrets/smtp_user
@@ -66,6 +67,7 @@ services:
       - auth_database_url
       - crm_database_url
       - worker_database_url
+      - catalog_database_url
       - google_client_id
       - google_client_secret
       - smtp_user
@@ -155,6 +157,8 @@ secrets:
     file: ${SECRETS_DIR:?Set SECRETS_DIR}/auth_database_url
   crm_database_url:
     file: ${SECRETS_DIR:?Set SECRETS_DIR}/crm_database_url
+  catalog_database_url:
+    file: ${SECRETS_DIR:?Set SECRETS_DIR}/catalog_database_url
   worker_database_url:
     file: ${SECRETS_DIR:?Set SECRETS_DIR}/worker_database_url
   better_auth_secret:
