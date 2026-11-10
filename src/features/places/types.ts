@@ -69,6 +69,7 @@ export interface UserPlace {
   createdAt: string;
   updatedAt: string;
   version: string;
+  rowVersionHex?: string;
 }
 
 export interface SubmissionDTO {

@@ -27,18 +27,19 @@ import {
 type UserPlace = {
   userPlaceId: string;
   title: string;
-  category: string;
+  category: "RESTAURANT" | "CAFE" | "ROOFTOP" | "WORKSHOP" | "EXPERIENCE";
   city: string;
   district: string | null;
   address: string | null;
   mapUrl: string | null;
   favoriteDishes: string | null;
-  averageSpendVnd: number | null;
+  avgPriceVnd: number | null;
   privateNotes: string | null;
-  shareStatus: "PRIVATE" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+  shareStatus: "PRIVATE" | "PENDING_REVIEW" | "PUBLISHED" | "APPROVED" | "REJECTED";
   moderationReason?: string | null;
   shareStoryTitle?: string | null;
-  rowVersionHex: string;
+  version: string;
+  rowVersionHex?: string;
   hasImage?: boolean;
 };
 
@@ -72,14 +73,27 @@ type CommunityPlace = {
   publishedAt: string;
 };
 
-const CATEGORIES = [
-  { value: "DINING", label: "Ăn tối & Nhà hàng" },
+const CATEGORIES: Array<{ value: UserPlace["category"]; label: string }> = [
+  { value: "RESTAURANT", label: "Nhà hàng & Ăn uống" },
   { value: "CAFE", label: "Cà phê & Trà hoa" },
-  { value: "STROLL", label: "Đi dạo & Ngắm cảnh" },
-  { value: "ENTERTAINMENT", label: "Giải trí & Workshop" },
-  { value: "GETAWAY", label: "Du lịch ngắn ngày" },
-  { value: "OTHER", label: "Khác" },
+  { value: "ROOFTOP", label: "Sân thượng & Bar view" },
+  { value: "WORKSHOP", label: "Workshop & Sáng tạo" },
+  { value: "EXPERIENCE", label: "Trải nghiệm & Đi dạo" },
 ];
+
+function getCategoryLabel(category: string): string {
+  const found = CATEGORIES.find((c) => c.value === category);
+  return found ? found.label : (category || "Nhà hàng & Ăn uống");
+}
+
+function getSafeVersion(place: { version?: string; rowVersionHex?: string }): string {
+  const currentVersion = place.version || place.rowVersionHex;
+  if (!currentVersion || currentVersion === "undefined" || !/^0x[0-9a-fA-F]{16}$/i.test(currentVersion)) {
+    console.error("[PlacesView] Invalid entity version:", place);
+    throw new Error("Không xác định được phiên bản dữ liệu hợp lệ (If-Match). Vui lòng làm mới danh sách.");
+  }
+  return currentVersion;
+}
 
 const VIBE_OPTIONS = [
   { value: "", label: "Tất cả vibe" },
@@ -110,15 +124,25 @@ export function PlacesView() {
   const [editingPlace, setEditingPlace] = useState<UserPlace | null>(null);
 
   // Private Place Form
-  const [placeForm, setPlaceForm] = useState({
+  const [placeForm, setPlaceForm] = useState<{
+    title: string;
+    category: UserPlace["category"];
+    city: string;
+    district: string;
+    address: string;
+    mapUrl: string;
+    favoriteDishes: string;
+    avgPriceVnd: number | null;
+    privateNotes: string;
+  }>({
     title: "",
-    category: "DINING",
+    category: "RESTAURANT",
     city: "Hà Nội",
     district: "",
     address: "",
     mapUrl: "",
     favoriteDishes: "",
-    averageSpendVnd: 250000,
+    avgPriceVnd: 250000,
     privateNotes: "",
   });
   const [placeImageFile, setPlaceImageFile] = useState<File | null>(null);
@@ -235,12 +259,17 @@ export function PlacesView() {
       let savedPlaceId = "";
       let rowVersion = "";
 
+      const priceValue = placeForm.avgPriceVnd !== null && !isNaN(Number(placeForm.avgPriceVnd))
+        ? Number(placeForm.avgPriceVnd)
+        : null;
+
       if (editingPlace) {
+        const matchVersion = getSafeVersion(editingPlace);
         const res = await fetch(`/api/places/${editingPlace.userPlaceId}`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "If-Match": `"${editingPlace.rowVersionHex}"`,
+            "If-Match": `"${matchVersion}"`,
           },
           body: JSON.stringify({
             title: placeForm.title,
@@ -250,14 +279,14 @@ export function PlacesView() {
             address: placeForm.address || null,
             mapUrl: placeForm.mapUrl || null,
             favoriteDishes: placeForm.favoriteDishes || null,
-            averageSpendVnd: Number(placeForm.averageSpendVnd) || null,
+            avgPriceVnd: priceValue,
             privateNotes: placeForm.privateNotes || null,
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || "Không thể cập nhật địa điểm.");
         savedPlaceId = data.item.userPlaceId;
-        rowVersion = data.item.rowVersionHex;
+        rowVersion = data.item.version || data.item.rowVersionHex || "";
         setNotice("Cập nhật địa điểm thành công!");
       } else {
         const res = await fetch("/api/places", {
@@ -270,19 +299,19 @@ export function PlacesView() {
             address: placeForm.address || null,
             mapUrl: placeForm.mapUrl || null,
             favoriteDishes: placeForm.favoriteDishes || null,
-            averageSpendVnd: Number(placeForm.averageSpendVnd) || null,
+            avgPriceVnd: priceValue,
             privateNotes: placeForm.privateNotes || null,
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || "Không thể tạo địa điểm.");
         savedPlaceId = data.item.userPlaceId;
-        rowVersion = data.item.rowVersionHex;
+        rowVersion = data.item.version || data.item.rowVersionHex || "";
         setNotice("Đã thêm địa điểm mới vào sổ tay riêng tư!");
       }
 
       // If image selected, upload it
-      if (placeImageFile && savedPlaceId) {
+      if (placeImageFile && savedPlaceId && rowVersion) {
         const form = new FormData();
         form.append("file", placeImageFile);
         await fetch(`/api/places/${savedPlaceId}/image`, {
@@ -307,9 +336,10 @@ export function PlacesView() {
     if (!confirm(`Bạn có chắc muốn xóa địa điểm "${place.title}" khỏi sổ tay?`)) return;
     setError(null);
     try {
+      const matchVersion = getSafeVersion(place);
       const res = await fetch(`/api/places/${place.userPlaceId}`, {
         method: "DELETE",
-        headers: { "If-Match": `"${place.rowVersionHex}"` },
+        headers: { "If-Match": `"${matchVersion}"` },
       });
       if (!res.ok) {
         const data = await res.json();
@@ -333,11 +363,12 @@ export function PlacesView() {
     setSubmittingShare(true);
     setError(null);
     try {
+      const matchVersion = getSafeVersion(sharingPlace);
       const res = await fetch(`/api/places/${sharingPlace.userPlaceId}/share`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "If-Match": `"${sharingPlace.rowVersionHex}"`,
+          "If-Match": `"${matchVersion}"`,
         },
         body: JSON.stringify({
           storyTitle: shareStoryTitle.trim(),
@@ -578,13 +609,13 @@ export function PlacesView() {
               setEditingPlace(null);
               setPlaceForm({
                 title: "",
-                category: "DINING",
+                category: "RESTAURANT",
                 city: "Hà Nội",
                 district: "",
                 address: "",
                 mapUrl: "",
                 favoriteDishes: "",
-                averageSpendVnd: 250000,
+                avgPriceVnd: 250000,
                 privateNotes: "",
               });
               setPlaceImageFile(null);
@@ -634,7 +665,7 @@ export function PlacesView() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-700">
-                      {place.category}
+                      {getCategoryLabel(place.category)}
                     </span>
                     {place.shareStatus !== "PRIVATE" && (
                       <span
@@ -666,9 +697,13 @@ export function PlacesView() {
                     </p>
                   )}
 
-                  {place.averageSpendVnd && (
+                  {place.avgPriceVnd && place.avgPriceVnd > 0 ? (
                     <p className="text-xs text-stone-600">
-                      💰 <strong>Chi phí ước tính:</strong> {place.averageSpendVnd.toLocaleString("vi-VN")}đ
+                      💰 <strong>Chi phí ước tính:</strong> {place.avgPriceVnd.toLocaleString("vi-VN")}đ
+                    </p>
+                  ) : (
+                    <p className="text-xs text-stone-600">
+                      💰 <strong>Chi phí:</strong> Linh hoạt
                     </p>
                   )}
 
@@ -687,13 +722,15 @@ export function PlacesView() {
                         setEditingPlace(place);
                         setPlaceForm({
                           title: place.title,
-                          category: place.category,
+                          category: (CATEGORIES.some((c) => c.value === place.category)
+                            ? place.category
+                            : "RESTAURANT") as UserPlace["category"],
                           city: place.city,
                           district: place.district || "",
                           address: place.address || "",
                           mapUrl: place.mapUrl || "",
                           favoriteDishes: place.favoriteDishes || "",
-                          averageSpendVnd: place.averageSpendVnd || 250000,
+                          avgPriceVnd: place.avgPriceVnd ?? 250000,
                           privateNotes: place.privateNotes || "",
                         });
                         setPlaceImageFile(null);
@@ -887,7 +924,7 @@ export function PlacesView() {
                   <label className="block text-xs font-semibold text-stone-700">Phân loại *</label>
                   <select
                     value={placeForm.category}
-                    onChange={(e) => setPlaceForm({ ...placeForm, category: e.target.value })}
+                    onChange={(e) => setPlaceForm({ ...placeForm, category: e.target.value as UserPlace["category"] })}
                     className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs bg-white"
                   >
                     {CATEGORIES.map((c) => (
@@ -924,8 +961,15 @@ export function PlacesView() {
                   <label className="block text-xs font-semibold text-stone-700">Chi phí 2 người (ước tính VND)</label>
                   <input
                     type="number"
-                    value={placeForm.averageSpendVnd}
-                    onChange={(e) => setPlaceForm({ ...placeForm, averageSpendVnd: Number(e.target.value) })}
+                    min={0}
+                    max={1000000000}
+                    step={10000}
+                    value={placeForm.avgPriceVnd ?? ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPlaceForm({ ...placeForm, avgPriceVnd: val === "" ? null : Number(val) });
+                    }}
+                    placeholder="Ví dụ: 250000"
                     className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs"
                   />
                 </div>
