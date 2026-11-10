@@ -14,6 +14,7 @@ import {
   ExternalLink,
   ChevronRight,
   Filter,
+  Trash2,
 } from "lucide-react";
 
 type CatalogPlace = {
@@ -110,6 +111,10 @@ export default function AdminPlacesPage() {
     isFeatured: false,
     isActive: true,
   });
+
+  // Delete modal state
+  const [deletingPlace, setDeletingPlace] = useState<CatalogPlace | null>(null);
+  const [deletingLoading, setDeletingLoading] = useState(false);
 
   // Submissions tab states
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
@@ -233,6 +238,46 @@ export default function AdminPlacesPage() {
       setError(e.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeletePlace = async () => {
+    if (!deletingPlace) return;
+    setDeletingLoading(true);
+    setError(null);
+    try {
+      const version = deletingPlace.version || deletingPlace.rowVersionHex;
+      const res = await fetch(`/api/admin/places?id=${encodeURIComponent(deletingPlace.placeId)}`, {
+        method: "DELETE",
+        headers: {
+          "If-Match": `"${version}"`,
+        },
+      });
+
+      if (res.status === 204) {
+        setNotice(`Đã xóa địa điểm "${deletingPlace.title}" thành công!`);
+        setDeletingPlace(null);
+        await loadCatalog();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 || data.error?.code === "LINKED_PLACE_CONFLICT") {
+        throw new Error(
+          data.error?.message ||
+            "Địa điểm này liên kết với bài chia sẻ của cộng đồng, không thể xóa trực tiếp."
+        );
+      }
+      if (res.status === 412 || data.error?.code === "CONCURRENCY_CONFLICT") {
+        throw new Error(
+          "Dữ liệu địa điểm đã thay đổi trước đó. Vui lòng tải lại trang."
+        );
+      }
+      throw new Error(data.error?.message || "Không thể xóa địa điểm. Vui lòng thử lại sau.");
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setDeletingLoading(false);
     }
   };
 
@@ -495,35 +540,45 @@ export default function AdminPlacesPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingPlace(place);
-                            setFormData({
-                              title: place.title,
-                              category: place.category,
-                              city: place.city,
-                              district: place.district || "",
-                              address: place.address || "",
-                              priceBand: place.priceBand,
-                              avgPriceVnd: place.avgPriceVnd || 0,
-                              priceNote: place.priceNote || "",
-                              vibeTags: place.vibeTags?.join(", ") || "",
-                              tabooTags: place.tabooTags?.join(", ") || "",
-                              summary: place.summary || "",
-                              dishesToTry: place.dishesToTry || "",
-                              imageUrl: place.imageUrl || "",
-                              mapUrl: place.mapUrl || "",
-                              bookingUrl: place.bookingUrl || place.affiliateBookingUrl || "",
-                              isFeatured: place.isFeatured,
-                              isActive: place.isActive,
-                            });
-                            setShowAddModal(true);
-                          }}
-                          className="rounded-lg px-2.5 py-1 text-xs font-semibold text-terracotta hover:bg-orange-50 transition"
-                        >
-                          Chỉnh sửa
-                        </button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPlace(place);
+                              setFormData({
+                                title: place.title,
+                                category: place.category,
+                                city: place.city,
+                                district: place.district || "",
+                                address: place.address || "",
+                                priceBand: place.priceBand,
+                                avgPriceVnd: place.avgPriceVnd || 0,
+                                priceNote: place.priceNote || "",
+                                vibeTags: place.vibeTags?.join(", ") || "",
+                                tabooTags: place.tabooTags?.join(", ") || "",
+                                summary: place.summary || "",
+                                dishesToTry: place.dishesToTry || "",
+                                imageUrl: place.imageUrl || "",
+                                mapUrl: place.mapUrl || "",
+                                bookingUrl: place.bookingUrl || place.affiliateBookingUrl || "",
+                                isFeatured: place.isFeatured,
+                                isActive: place.isActive,
+                              });
+                              setShowAddModal(true);
+                            }}
+                            className="rounded-lg px-2.5 py-1 text-xs font-semibold text-terracotta hover:bg-orange-50 transition"
+                          >
+                            Chỉnh sửa
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingPlace(place)}
+                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Xóa
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -912,6 +967,59 @@ export default function AdminPlacesPage() {
                 className="rounded-full bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition disabled:opacity-50"
               >
                 {submittingReview ? "Đang xử lý..." : "Xác nhận từ chối"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CONFIRM DELETE CATALOG PLACE */}
+      {deletingPlace && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-place-dialog-title"
+        >
+          <div className="relative w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-center gap-3 text-rose-600">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-rose-100 text-rose-600">
+                <AlertCircle className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 id="delete-place-dialog-title" className="font-heading text-base font-bold text-stone-900">
+                  Xác nhận xóa địa điểm
+                </h3>
+                <p className="text-xs text-stone-500">Hành động này không thể hoàn tác</p>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-stone-100 bg-stone-50 p-3 text-xs text-stone-700">
+              Bạn có chắc chắn muốn xóa địa điểm <strong className="text-stone-900">&quot;{deletingPlace.title}&quot;</strong> khỏi kho địa điểm chuẩn?
+            </div>
+
+            <p className="mt-3 text-xs text-stone-500">
+              Địa điểm sẽ bị xóa vĩnh viễn khỏi kho chuẩn và không còn xuất hiện trong các gợi ý hẹn hò hay lịch trình.
+            </p>
+
+            <div className="mt-6 flex justify-end gap-2 border-t border-stone-100 pt-4">
+              <button
+                type="button"
+                disabled={deletingLoading}
+                onClick={() => {
+                  if (!deletingLoading) setDeletingPlace(null);
+                }}
+                className="rounded-full border border-stone-200 px-4 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 transition disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={deletingLoading}
+                onClick={handleDeletePlace}
+                className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-rose-700 transition disabled:opacity-50"
+              >
+                {deletingLoading ? "Đang xóa..." : "Xác nhận xóa"}
               </button>
             </div>
           </div>
