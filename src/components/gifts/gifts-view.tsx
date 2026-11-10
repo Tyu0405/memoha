@@ -931,7 +931,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
           {/* SECTION 1: BANNER DỊP SẮP TỚI + 3 GỢI Ý NHANH */}
           <section data-tour="gift-system-recommendations" className="mt-8 grid min-w-0 gap-6 rounded-3xl bg-gradient-warm p-6 shadow-card md:p-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             {upcomingEventData ? (
-              <div className="flex min-w-0 flex-col items-start gap-5 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-wrap items-center gap-5">
                 <div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-card">
                   <div>
                     <div className="font-display text-5xl font-semibold leading-none text-primary">
@@ -943,7 +943,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   </div>
                 </div>
 
-                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <div className="min-w-0 flex-[1_1_14rem] [overflow-wrap:anywhere]">
                   <div className="text-sm font-medium text-accent-foreground">
                     {upcomingEventData.occasionLabel} · {upcomingEventData.dateStr}
                   </div>
@@ -966,11 +966,11 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                 </div>
               </div>
             ) : (
-              <div className="flex min-w-0 max-w-md flex-col items-start gap-5 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 max-w-md flex-wrap items-center gap-5">
                 <div className="grid size-24 shrink-0 place-items-center rounded-2xl bg-card text-primary shadow-card">
                   <CalendarDays className="size-10 stroke-[1.6]" />
                 </div>
-                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <div className="min-w-0 flex-[1_1_14rem] [overflow-wrap:anywhere]">
                   <div className="text-xs font-semibold uppercase tracking-wider text-primary">
                     Nhắc lịch chuẩn bị quà
                   </div>
