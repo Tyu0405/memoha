@@ -6,13 +6,14 @@ import { EventPlaceSummary } from "../../../components/places/activity-place-fie
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { CalendarDays, Pencil, Plus, Tag, Trash2, X, Gift, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
+import { Calendar, CalendarDays, Pencil, Plus, Tag, Trash2, X, Gift, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
 import { GiftEscalationBanner } from "../../../components/reminders/gift-escalation-banner.tsx";
 import { GreetingStudioModal } from "../../../components/greetings/greeting-studio-modal.tsx";
 import { GiftFollowupCards } from "../../../components/gifts/followup-cards.tsx";
 import type { EventModel } from "../../../features/events/types.ts";
 import type { UserGift } from "../../../features/gifts/types.ts";
 import { nextOccurrence } from "../../../features/calendar/occurrence.ts";
+import { PageHeader } from "../../../components/common/page-header.tsx";
 import type { EventTypeModel } from "../../../features/events/event-type-utils.ts";
 import type { Relative } from "../../../features/relationships/types.ts";
 import type { RecurrenceType } from "../../../features/calendar/types.ts";
@@ -432,32 +433,85 @@ export default function EventsPage() {
 
   return (
     <section className="occasion-page events-page" aria-label="Sự kiện và Dịp quan trọng">
-      <header className="events-header">
-        <div>
-          <p>NHỮNG NGÀY ĐẶC BIỆT</p>
-          <h1>Sự kiện/dịp lễ</h1>
-          <p>Những ngày sinh, kỷ niệm và cuộc hẹn không thể bỏ lỡ.</p>
-        </div>
-        <div className="events-header-actions">
-          <button type="button" data-tour="evt-types-btn" className="event-types-trigger" onClick={() => { setShowTypes(true); setTypeError(""); }}><Tag aria-hidden="true" size={14} strokeWidth={1.5} /> Loại dịp lễ</button>
-          <button ref={createButtonRef} type="button" data-tour="evt-add-btn" className="event-create-link" onClick={() => void openCreateDrawer()} disabled={openingCreate} aria-busy={openingCreate}>
-            {openingCreate ? <><span className="events-spinner" aria-hidden="true" /> Đang mở…</> : <><Plus aria-hidden="true" size={17} /> Thêm sự kiện</>}
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        icon={<Calendar className="w-5 h-5" />}
+        title="Sự kiện / Dịp lễ"
+        description="Những ngày sinh, kỷ niệm và cuộc hẹn không thể bỏ lỡ."
+        actions={
+          <>
+            <button
+              type="button"
+              data-tour="evt-types-btn"
+              onClick={() => { setShowTypes(true); setTypeError(""); }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-700 bg-white border border-stone-200/80 hover:bg-stone-50 transition shadow-2xs"
+            >
+              <Tag aria-hidden="true" size={14} strokeWidth={1.5} />
+              <span>Loại dịp lễ</span>
+            </button>
+            <button
+              ref={createButtonRef}
+              type="button"
+              data-tour="evt-add-btn"
+              onClick={() => void openCreateDrawer()}
+              disabled={openingCreate}
+              aria-busy={openingCreate}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-terracotta hover:bg-[#ea6a30] transition shadow-2xs"
+            >
+              {openingCreate ? (
+                <>
+                  <span className="events-spinner" aria-hidden="true" />
+                  <span>Đang mở…</span>
+                </>
+              ) : (
+                <>
+                  <Plus aria-hidden="true" size={16} />
+                  <span>Thêm sự kiện</span>
+                </>
+              )}
+            </button>
+          </>
+        }
+      />
 
-      <section className="events-filters" aria-label="Tìm và lọc sự kiện">
+      <section className="bg-white p-3.5 rounded-2xl border border-stone-200/80 shadow-2xs space-y-2.5 mb-6" aria-label="Tìm và lọc sự kiện">
         <label className="sr-only" htmlFor="event-search">Tìm sự kiện, người thương</label>
-        <input id="event-search" placeholder="Tìm sự kiện, người thương..." value={search} onChange={event => setSearch(event.target.value)} />
-        <label className="sr-only" htmlFor="event-type-filter">Lọc loại dịp lễ</label>
-        <select id="event-type-filter" value={typeFilter} onChange={event => setTypeFilter(event.target.value)}>
-          <option value="ALL">Tất cả loại dịp lễ</option>
-          {eventTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
-        </select>
-        <label className="sr-only" htmlFor="event-time-filter">Lọc thời gian</label>
-        <select id="event-time-filter" value={timeFilter} onChange={event => setTimeFilter(event.target.value)}>
-          <option value="ALL">Tất cả thời gian</option><option value="30">Sắp tới (30 ngày)</option><option value="MONTH">Trong tháng này</option>
-        </select>
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+          <input
+            id="event-search"
+            placeholder="Tìm sự kiện, người thương..."
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            className="w-full pl-9 pr-4 py-2 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/20 focus:border-terracotta"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label className="sr-only" htmlFor="event-type-filter">Lọc loại dịp lễ</label>
+            <select
+              id="event-type-filter"
+              value={typeFilter}
+              onChange={event => setTypeFilter(event.target.value)}
+              className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
+            >
+              <option value="ALL">Tất cả loại dịp lễ</option>
+              {eventTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="sr-only" htmlFor="event-time-filter">Lọc thời gian</label>
+            <select
+              id="event-time-filter"
+              value={timeFilter}
+              onChange={event => setTimeFilter(event.target.value)}
+              className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
+            >
+              <option value="ALL">Tất cả thời gian</option>
+              <option value="30">Sắp tới (30 ngày)</option>
+              <option value="MONTH">Trong tháng này</option>
+            </select>
+          </div>
+        </div>
       </section>
 
       <div className="events-list-heading">
@@ -484,9 +538,31 @@ export default function EventsPage() {
               <motion.li key={event.eventId} initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.28, delay: reduceMotion ? 0 : index * 0.1 }}>
                 <article className="event-card">
                   <div className="event-card-main">
-                    <div className="event-card-heading">
-                      <h3 className="event-title-button memoha-sensitive">{event.title}</h3>
-                      <span className="occasion-kind">{eventLabel(event)}</span>
+                    <div className="event-card-heading flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="event-title-button memoha-sensitive">{event.title}</h3>
+                        <span className="occasion-kind">{eventLabel(event)}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0 -mt-1 -mr-1">
+                        <button
+                          type="button"
+                          className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition"
+                          onClick={() => void openEdit(event)}
+                          title="Sửa sự kiện"
+                          aria-label="Sửa sự kiện"
+                        >
+                          <Pencil size={15} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                          onClick={() => setDeleteEventTarget(event)}
+                          title="Xóa sự kiện"
+                          aria-label="Xóa sự kiện"
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <p className="event-date-kind">
                       {event.date.recurrenceType === "ONE_TIME" && `Một lần (${event.date.solarDate})`}
@@ -528,8 +604,7 @@ export default function EventsPage() {
                     >
                       <Sparkles size={14} className="text-terracotta" /> Viết lời chúc
                     </button>
-                    <button type="button" className="event-detail-action" onClick={() => void openEdit(event)}><Pencil size={14} aria-hidden="true" /> Sửa</button>
-                    <button type="button" className="event-delete-action" onClick={() => setDeleteEventTarget(event)}><Trash2 size={14} aria-hidden="true" /> Xóa</button>
+                    
                     <button type="button" disabled={completingEvent !== null || !next || completedEvents.includes(event.eventId)} onClick={() => void completeEvent(event)}>
                       {completingEvent === event.eventId ? <><span className="events-spinner" aria-hidden="true" /> Đang lưu…</> : completedEvents.includes(event.eventId) ? "Đã lưu vào dòng thời gian" : "Đánh dấu đã diễn ra"}
                     </button>

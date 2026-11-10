@@ -120,13 +120,14 @@ function AppShellContent({
   }
 
   const userNavItems = [
-    { href: "/home", label: "Dashboard", icon: Sprout },
-    { href: "/relationships", label: "Mối quan hệ", icon: Users },
+    { href: "/home", label: "Tổng quan", icon: Sprout },
+    { href: "/relationships", label: "Quan hệ", icon: Users },
     { href: "/interactions", label: "Tương tác", icon: MessageSquare },
-    { href: "/events", label: "Sự kiện/dịp lễ", icon: CalendarDays },
-    { href: "/gifts", label: "Quà Tặng", icon: Gift },
+    { href: "/events", label: "Sự kiện", icon: CalendarDays },
+    { href: "/gifts", label: "Quà tặng", icon: Gift },
     { href: "/places", label: "Địa điểm", icon: MapPin },
   ];
+
   const catalogNavItems = [
     { href: "/catalog", label: "Danh mục quà tặng", icon: Gift },
     { href: "/admin/places", label: "Địa điểm & Duyệt bài", icon: MapPin },
@@ -136,6 +137,11 @@ function AppShellContent({
 
   const isUserSurface = section === "user" && actorRole !== "CATALOG_ADMIN";
   const navItems = section === "catalog" ? catalogNavItems : userNavItems;
+
+  // Mobile Bottom Nav: strictly top 5 primary items
+  const mobileNavItems = isUserSurface
+    ? userNavItems.slice(0, 5)
+    : navItems;
 
   return (
     <div
@@ -271,31 +277,43 @@ function AppShellContent({
       {/* 2. MAIN CONTENT AREA */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top bar with Privacy Shield & User Guide */}
-        <header className="app-header sticky top-0 z-30 flex h-16 items-center justify-between px-4 sm:px-6 backdrop-blur-md bg-cream/80 border-b border-orange-900/5">
+        <header className="app-header sticky top-0 z-40 flex h-14 items-center justify-between px-4 sm:px-6 backdrop-blur-md bg-[#FAF7F2]/90 border-b border-stone-200/60">
           {/* Mobile brand indicator */}
           <Link
             href={section === "catalog" ? "/catalog" : "/home"}
-            className="flex items-center gap-2 md:hidden"
+            className="flex items-center gap-2 shrink-0 md:hidden"
             aria-label="Memoha"
           >
-            <BrandMark size={32} decorative />
-            <span className="font-heading text-lg font-bold">Memoha</span>
+            <BrandMark size={28} decorative />
+            <span className="font-heading text-base font-bold text-stone-900">Memoha</span>
           </Link>
 
           <div className="hidden md:block" />
 
-          {/* Action buttons: User Guide Tour Replay & Privacy Shield */}
-          <div className="flex items-center gap-2">
+          {/* Action buttons: Places shortcut (Mobile), User Guide Tour Replay & Privacy Shield */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {isUserSurface && (
+              <Link
+                href="/places"
+                title="Sổ tay địa điểm"
+                aria-label="Sổ tay địa điểm"
+                className="inline-flex md:hidden items-center justify-center h-8 w-8 rounded-full border border-stone-200/80 bg-white text-stone-600 shadow-2xs hover:bg-orange-50 transition shrink-0"
+              >
+                <MapPin className="h-4 w-4 text-[#E86C3A]" />
+              </Link>
+            )}
+
             {isUserSurface && (
               <button
                 type="button"
                 onClick={() => startTour()}
                 title={tourAvailable ? "Xem lại hướng dẫn màn hình này" : "Màn hình này chưa có hướng dẫn riêng"}
                 aria-label="Hướng dẫn màn hình này"
-                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-orange-900/10 bg-white px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-espresso shadow-sm transition-all hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-full border border-stone-200/80 bg-white px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-stone-700 shadow-2xs transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0"
               >
                 <Compass className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
-                <span>Hướng dẫn màn hình này</span>
+                <span className="hidden sm:inline">Hướng dẫn màn hình này</span>
+                <span className="inline sm:hidden">Hướng dẫn</span>
               </button>
             )}
 
@@ -313,10 +331,10 @@ function AppShellContent({
               aria-describedby="memoha-quick-blur-description"
               aria-pressed={blurred}
               title="Làm mờ thông tin nhạy cảm trên màn hình."
-              className={`memoha-quick-blur-button inline-flex items-center gap-1.5 sm:gap-2 rounded-full border px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium transition-all shadow-sm shrink-0 ${
+              className={`memoha-quick-blur-button inline-flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3.5 py-1.5 text-xs font-medium transition shadow-2xs shrink-0 ${
                 blurred
-                  ? "border-primary bg-primary-soft text-primary"
-                  : "border-orange-900/10 bg-white text-espresso hover:bg-orange-50"
+                  ? "border-primary bg-primary-soft text-primary font-semibold"
+                  : "border-stone-200/80 bg-white text-stone-700 hover:bg-orange-50"
               }`}
             >
               {blurred ? (
@@ -324,7 +342,8 @@ function AppShellContent({
               ) : (
                 <Eye className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>Privacy Shield</span>
+              <span className="hidden sm:inline">Privacy Shield</span>
+              <span className="inline sm:hidden">Privacy</span>
               {blurred && (
                 <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse shrink-0" />
               )}
@@ -335,7 +354,7 @@ function AppShellContent({
         {/* Page children */}
         <main
           id="app-content"
-          className="flex-1 px-4 pt-4 pb-8 md:px-12 md:pt-6 md:pb-10 max-w-7xl w-full mx-auto"
+          className="flex-1 px-4 pt-4 pb-28 md:px-12 md:pt-6 md:pb-10 max-w-7xl w-full mx-auto"
         >
           {children}
         </main>
@@ -351,12 +370,12 @@ function AppShellContent({
         </footer>
       </div>
 
-      {/* 3. MOBILE FLOATING GLASS DOCK */}
+      {/* 3. MOBILE BOTTOM NAVIGATION (Fixed 5 primary items) */}
       <nav
-        className="glass mobile-navigation-dock fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-full border border-border/60 p-1.5 shadow-lift md:hidden"
+        className="mobile-navigation-bar fixed bottom-0 inset-x-0 z-50 flex items-center justify-around border-t border-stone-200 bg-white/95 backdrop-blur-lg px-2 h-16 pb-[env(safe-area-inset-bottom)] md:hidden shadow-xs"
         aria-label="Điều hướng di động"
       >
-        {navItems.map((item) => {
+        {mobileNavItems.map((item) => {
           const Icon = item.icon;
           const isActive =
             item.href === "/home"
@@ -366,27 +385,20 @@ function AppShellContent({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-1 flex-col items-center rounded-full py-1.5 text-[10px] transition-all ${
+              className={`flex flex-1 flex-col items-center justify-center py-1 text-center transition-all ${
                 isActive
-                  ? "bg-primary text-primary-foreground font-medium shadow-sm"
-                  : "text-muted-foreground"
+                  ? "text-[#E86C3A] font-semibold"
+                  : "text-stone-500 hover:text-stone-800"
               }`}
               aria-current={isActive ? "page" : undefined}
             >
-              <Icon className="h-4 w-4 mb-0.5" />
-              <span>{item.label}</span>
+              <div className={`flex items-center justify-center w-8 h-8 rounded-full mb-0.5 ${isActive ? "bg-orange-100 text-[#E86C3A]" : ""}`}>
+                <Icon className="h-4 w-4" />
+              </div>
+              <span className="text-[11px] font-medium truncate max-w-[64px] block leading-none">{item.label}</span>
             </Link>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setFeedbackOpen(true)}
-          className="flex min-h-12 flex-1 flex-col items-center justify-center rounded-full py-1.5 text-[10px] text-muted-foreground"
-          aria-label="Góp ý và báo lỗi"
-        >
-          <MessageCircleHeart className="mb-0.5 h-4 w-4" aria-hidden="true" />
-          <span>Góp ý</span>
-        </button>
       </nav>
       {feedbackOpen && (
         <FeedbackModal
