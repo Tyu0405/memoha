@@ -110,7 +110,7 @@ export function ActivityPlaceField({
       }}
     >
       <div className="flex items-center justify-between">
-        <legend className="text-sm font-semibold text-foreground">Địa điểm gắn kèm (Sổ tay riêng)</legend>
+        <legend className="text-sm font-semibold text-foreground">Địa điểm</legend>
         {current && value !== undefined && !isChanging && (
           <button
             type="button"

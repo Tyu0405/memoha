@@ -404,7 +404,7 @@ export function PlacesView() {
           </span>
           <div>
             <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-espresso">
-              Địa điểm &amp; Sổ tay quán quen 🌿
+              Sổ tay địa điểm
             </h1>
             <p className="mt-0.5 text-xs sm:text-sm text-stone-600">
               Khám phá nơi gặp gỡ cho bạn bè, gia đình, người thương và lưu những địa điểm bạn yêu thích.

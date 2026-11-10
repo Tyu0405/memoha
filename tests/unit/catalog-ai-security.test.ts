@@ -103,6 +103,9 @@ test("CSRF origin accepts configured public host behind Nginx and rejects forged
     assert.equal(isAllowedMutationOrigin(request("https://evil.example", "evil.example")), false);
     assert.equal(isAllowedMutationOrigin(request("https://giaiphapmktvn.id.vn", "memoha.giaiphapmktvn.id.vn")), false);
     assert.equal(isAllowedMutationOrigin(request("javascript:alert(1)", "memoha.giaiphapmktvn.id.vn")), false);
+    assert.equal(isAllowedMutationOrigin(request("http://100.74.43.13:3001", "100.74.43.13:3001")), true);
+    assert.equal(isAllowedMutationOrigin(request("http://localhost:3001", "localhost:3001")), true);
+    assert.equal(isAllowedMutationOrigin(request("https://evil.example", "100.74.43.13:3001")), false);
   } finally {
     if (previous === undefined) delete process.env.CATALOG_ALLOWED_HOSTS;
     else process.env.CATALOG_ALLOWED_HOSTS = previous;

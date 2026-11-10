@@ -1488,16 +1488,11 @@ function RelationshipsPageContent() {
                 />
               </div>
 
-              <p className="text-[11px] leading-relaxed text-muted-foreground border-t border-border pt-3">
-                Không bắt buộc — bạn có thể nhập ngay hoặc bổ sung sau bất cứ lúc nào ở nút Chỉnh sửa.
-              </p>
+              <div className="border-t border-border" />
 
-              {/* Ngày sinh nhật (tùy chọn) */}
-              <fieldset className="space-y-3" aria-describedby="birthday-help">
-                <legend className="text-xs font-semibold text-foreground">Ngày sinh nhật (tùy chọn)</legend>
-                <p id="birthday-help" className="text-xs leading-relaxed text-muted-foreground">
-                  Dùng để ghi nhớ sinh nhật. Nhập ngày Dương lịch theo dd/mm/yyyy; có thể để trống khi tạo hồ sơ. Khi sửa, dùng nút xóa để xóa ngày đã lưu.
-                </p>
+              {/* Ngày sinh nhật */}
+              <fieldset className="space-y-3">
+                <legend className="text-xs font-semibold text-foreground">Ngày sinh nhật</legend>
                 {preservedLunarBirthday && (
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     Ngày sinh Âm lịch đã lưu: ngày {editingRelative.lunarDay}, tháng {editingRelative.lunarMonth}
@@ -1519,7 +1514,7 @@ function RelationshipsPageContent() {
                   value={birthText}
                   disabled={formSubmitting}
                   aria-invalid={Boolean(birthdayError)}
-                  aria-describedby={birthdayError ? "birthday-help birthday-validation" : "birthday-help"}
+                  aria-describedby={birthdayError ? "birthday-validation" : undefined}
                   onChange={e => {
                     setBirthText(e.target.value);
                     // Clearing text while editing must not silently delete a saved birthday.
@@ -1549,10 +1544,10 @@ function RelationshipsPageContent() {
                 )}
               </fieldset>
 
-              {/* Sở thích & Điều kiêng kỵ (tùy chọn) */}
+              {/* Sở thích & Điều kiêng kỵ */}
               <div>
                 <label htmlFor="modalTagText" className="block text-xs font-semibold text-foreground mb-1">
-                  Sở thích (LIKE) &amp; Điều kiêng kỵ (TABOO) (tùy chọn)
+                  Sở thích &amp; Điều kiêng kỵ
                 </label>
                 {modalTags.length > 0 && (
                   <div className="mb-2 flex flex-wrap gap-1.5">
