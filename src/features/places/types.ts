@@ -139,6 +139,9 @@ export interface SubmitPlaceInput {
   publicStoryMarkdown?: string;
   authorAlias?: string;
   thirdPartyConsentAttested: boolean;
+  storyTitle?: string;
+  reviewMarkdown?: string;
+  tips?: string;
 }
 
 export interface PlaceRecommendationFilter {

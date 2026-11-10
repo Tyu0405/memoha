@@ -38,6 +38,7 @@ type UserPlace = {
   shareStatus: "PRIVATE" | "PENDING_REVIEW" | "PUBLISHED" | "APPROVED" | "REJECTED";
   moderationReason?: string | null;
   shareStoryTitle?: string | null;
+  authorAlias?: string | null;
   version: string;
   rowVersionHex?: string;
   hasImage?: boolean;
@@ -155,7 +156,9 @@ export function PlacesView() {
   const [shareStoryTitle, setShareStoryTitle] = useState("");
   const [shareReviewMarkdown, setShareReviewMarkdown] = useState("");
   const [shareTips, setShareTips] = useState("");
+  const [shareAuthorAlias, setShareAuthorAlias] = useState("");
   const [thirdPartyConsent, setThirdPartyConsent] = useState(false);
+  const [savingPlaceId, setSavingPlaceId] = useState<string | null>(null);
   const [submittingShare, setSubmittingShare] = useState(false);
 
   // Feedback notifications
@@ -244,6 +247,27 @@ export function PlacesView() {
   useEffect(() => {
     fetchCommunity();
   }, [fetchCommunity]);
+
+  // Handle Save Recommendation to Private List
+  const handleSaveToPrivate = async (item: RecommendedPlace) => {
+    try {
+      setSavingPlaceId(item.placeId);
+      setError(null);
+      const res = await fetch("/api/places", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ catalogPlaceId: item.placeId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Không thể lưu địa điểm vào sổ tay riêng.");
+      setNotice(`Đã thêm "${item.title}" vào sổ tay địa điểm riêng tư của bạn!`);
+      await fetchMyPlaces();
+    } catch (err: any) {
+      setError(err.message || "Lỗi khi lưu địa điểm vào sổ tay riêng.");
+    } finally {
+      setSavingPlaceId(null);
+    }
+  };
 
   // Handle Save Private Place
   const handleSavePlace = async (e: React.FormEvent) => {
@@ -364,6 +388,12 @@ export function PlacesView() {
     setError(null);
     try {
       const matchVersion = getSafeVersion(sharingPlace);
+      const parts: string[] = [];
+      if (shareStoryTitle.trim()) parts.push(`### ${shareStoryTitle.trim()}`);
+      if (shareReviewMarkdown.trim()) parts.push(shareReviewMarkdown.trim());
+      if (shareTips.trim()) parts.push(`> 💡 **Mẹo cho các bạn nam:** ${shareTips.trim()}`);
+      const composedStory = parts.join("\n\n");
+
       const res = await fetch(`/api/places/${sharingPlace.userPlaceId}/share`, {
         method: "POST",
         headers: {
@@ -374,6 +404,8 @@ export function PlacesView() {
           storyTitle: shareStoryTitle.trim(),
           reviewMarkdown: shareReviewMarkdown.trim() || undefined,
           tips: shareTips.trim() || undefined,
+          publicStoryMarkdown: composedStory || undefined,
+          authorAlias: shareAuthorAlias.trim() || undefined,
           thirdPartyConsentAttested: true,
         }),
       });
@@ -385,6 +417,7 @@ export function PlacesView() {
       setShareStoryTitle("");
       setShareReviewMarkdown("");
       setShareTips("");
+      setShareAuthorAlias("");
       setThirdPartyConsent(false);
       await fetchMyPlaces();
     } catch (e: any) {
@@ -570,9 +603,22 @@ export function PlacesView() {
                     </a>
                   )}
 
-                  <button type="button" onClick={() => setAttachHint({ source: "CATALOG", placeId: item.placeId })}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-terracotta px-3 py-2 text-xs font-semibold text-white">
-                    <Plus className="h-3.5 w-3.5" /> Gắn vào sự kiện / tương tác
+                  <button
+                    type="button"
+                    disabled={savingPlaceId === item.placeId}
+                    onClick={() => handleSaveToPrivate(item)}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-terracotta px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#c85a32] transition disabled:opacity-50"
+                  >
+                    {savingPlaceId === item.placeId ? (
+                      <>
+                        <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        Đang lưu...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-3.5 w-3.5" /> Thêm vào sổ tay riêng
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -760,6 +806,7 @@ export function PlacesView() {
                         setShareStoryTitle(`Trải nghiệm tại ${place.title}`);
                         setShareReviewMarkdown(place.privateNotes || "");
                         setShareTips("");
+                        setShareAuthorAlias(place.authorAlias || "");
                         setThirdPartyConsent(false);
                         setShowShareModal(true);
                       }}
@@ -810,6 +857,7 @@ export function PlacesView() {
               setShareStoryTitle(`Kỷ niệm buổi tối đáng nhớ tại ${first.title}`);
               setShareReviewMarkdown(first.privateNotes || "");
               setShareTips("");
+              setShareAuthorAlias(first.authorAlias || "");
               setThirdPartyConsent(false);
               setShowShareModal(true);
             }}
@@ -1113,6 +1161,17 @@ export function PlacesView() {
                   onChange={(e) => setShareTips(e.target.value)}
                   placeholder="Nên đặt bàn trước 1 ngày, đi vào lúc 18h để ngắm hoàng hôn..."
                   className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700">Bút danh / Tên hiển thị tác giả</label>
+                <input
+                  type="text"
+                  value={shareAuthorAlias}
+                  onChange={(e) => setShareAuthorAlias(e.target.value)}
+                  placeholder="Ví dụ: Hoàng Đ., Thành viên Memoha, Bạn giấu tên..."
+                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:ring-2 focus:ring-terracotta/20 outline-none"
                 />
               </div>
 

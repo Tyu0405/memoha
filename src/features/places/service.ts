@@ -657,14 +657,19 @@ export async function submitUserPlace(
     throw new PlaceServiceError("NOT_FOUND", "Không tìm thấy địa điểm.", 404);
   }
 
-  const publicStory = input.publicStoryMarkdown?.trim() || existing.publicStoryMarkdown?.trim();
-  const authorAlias = input.authorAlias?.trim() || existing.authorAlias?.trim();
+  let publicStory = input.publicStoryMarkdown?.trim();
+  if (!publicStory) {
+    const parts: string[] = [];
+    if (input.storyTitle?.trim()) parts.push(`### ${input.storyTitle.trim()}`);
+    if (input.reviewMarkdown?.trim()) parts.push(input.reviewMarkdown.trim());
+    if (input.tips?.trim()) parts.push(`> 💡 **Mẹo cho các bạn nam:** ${input.tips.trim()}`);
+    publicStory = parts.join("\n\n") || existing.publicStoryMarkdown?.trim() || "";
+  }
+
+  const authorAlias = input.authorAlias?.trim() || existing.authorAlias?.trim() || "Thành viên Memoha";
 
   if (!publicStory || publicStory.length === 0) {
-    throw new PlaceServiceError("MISSING_STORY", "Vui lòng nhập câu chuyện trải nghiệm để chia sẻ cùng cộng đồng.", 400);
-  }
-  if (!authorAlias || authorAlias.length === 0) {
-    throw new PlaceServiceError("MISSING_ALIAS", "Vui lòng nhập bút danh hoặc bí danh tác giả hiển thị.", 400);
+    throw new PlaceServiceError("MISSING_STORY", "Vui lòng nhập cảm nhận hoặc câu chuyện trải nghiệm để chia sẻ cùng cộng đồng.", 400);
   }
 
   const expectedVersion = parseRowVersion(expectedVersionStr);
