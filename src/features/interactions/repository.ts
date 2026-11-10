@@ -1,5 +1,5 @@
-﻿import crypto from "node:crypto";
-import type sql from "mssql";
+import crypto from "node:crypto";
+import sql from "mssql";
 import type {
   InteractionNote,
   InteractionParticipant,
@@ -8,6 +8,8 @@ import type {
   ListInteractionsResult,
   RecordInteractionInput,
 } from "./types.ts";
+import { resolveActivityPlace, toRowVersionHex } from "../places/activity-repository.ts";
+import type { SavedActivityPlace } from "../places/activity-types.ts";
 
 export const DEFAULT_INTERACTION_TYPES = [
   { name: "Gọi điện", icon: "Phone", sortOrder: 1, isSystem: true },
@@ -16,6 +18,16 @@ export const DEFAULT_INTERACTION_TYPES = [
   { name: "Ăn uống", icon: "Utensils", sortOrder: 4, isSystem: true },
   { name: "Khác", icon: "MoreHorizontal", sortOrder: 5, isSystem: true },
 ];
+
+export interface RecordInteractionOptions {
+  idempotencyKey?: string | null;
+  requestHash?: Buffer | null;
+}
+
+export interface RecordInteractionResult {
+  note: InteractionNote;
+  isReplayed?: boolean;
+}
 
 export async function ensureDefaultInteractionTypes(
   tx: sql.Transaction,
@@ -101,23 +113,17 @@ export async function createInteractionType(
     throw err;
   }
 
-  const sortRes = await tx
-    .request()
-    .input("userId", userId)
-    .query("SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_sort FROM dbo.InteractionTypes WHERE user_id = @userId");
-
-  const nextSort = sortRes.recordset[0].next_sort;
-
   const insertRes = await tx
     .request()
     .input("userId", userId)
     .input("name", trimmedName)
     .input("icon", trimmedIcon)
-    .input("sortOrder", nextSort)
     .query(`
+      DECLARE @maxSort int;
+      SELECT @maxSort = ISNULL(MAX(sort_order), 0) FROM dbo.InteractionTypes WHERE user_id = @userId;
       INSERT INTO dbo.InteractionTypes (type_id, user_id, name, icon, is_system, is_active, sort_order)
       OUTPUT INSERTED.*
-      VALUES (NEWID(), @userId, @name, @icon, 0, 1, @sortOrder)
+      VALUES (NEWID(), @userId, @name, @icon, 0, 1, @maxSort + 1);
     `);
 
   const row = insertRes.recordset[0];
@@ -259,8 +265,49 @@ export async function deleteInteractionType(
 export async function recordInteraction(
   tx: sql.Transaction,
   userId: string,
-  input: RecordInteractionInput
+  input: RecordInteractionInput,
+  options?: RecordInteractionOptions
 ): Promise<InteractionNote> {
+  const res = await recordInteractionWithReplay(tx, userId, input, options);
+  return res.note;
+}
+
+export async function recordInteractionWithReplay(
+  tx: sql.Transaction,
+  userId: string,
+  input: RecordInteractionInput,
+  options?: RecordInteractionOptions
+): Promise<RecordInteractionResult> {
+  const creationKey = options?.idempotencyKey?.trim() || null;
+  const creationHash = options?.requestHash || null;
+
+  if (creationKey) {
+    const replayCheck = await tx
+      .request()
+      .input("userId", sql.VarChar(36), userId)
+      .input("creationKey", sql.UniqueIdentifier, creationKey)
+      .query<{ interaction_id: string; creation_request_hash: Buffer }>(`
+        SELECT interaction_id, creation_request_hash
+        FROM dbo.InteractionNotes WITH (UPDLOCK, HOLDLOCK)
+        WHERE user_id = @userId AND creation_key = @creationKey
+      `);
+
+    if (replayCheck.recordset.length > 0) {
+      const existingRow = replayCheck.recordset[0];
+      if (
+        creationHash &&
+        existingRow.creation_request_hash &&
+        Buffer.compare(existingRow.creation_request_hash, creationHash) !== 0
+      ) {
+        const err = new Error("Khóa yêu cầu trùng lặp với nội dung khác.");
+        Object.assign(err, { code: "IDEMPOTENCY_CONFLICT", statusCode: 409 });
+        throw err;
+      }
+      const existingNote = await getInteractionById(tx, userId, String(existingRow.interaction_id));
+      return { note: existingNote, isReplayed: true };
+    }
+  }
+
   const rawIds =
     input.relativeIds && input.relativeIds.length > 0
       ? input.relativeIds
@@ -366,6 +413,25 @@ export async function recordInteraction(
     typeName = "Khác";
   }
 
+  let placeKind: string | null = null;
+  let placeSourceId: string | null = null;
+  let placeName: string | null = null;
+  let placeAddress: string | null = null;
+  let placeCity: string | null = null;
+  let placeSnapshotAt: Date | null = null;
+  let savedPlace: SavedActivityPlace | null = null;
+
+  if (input.place) {
+    const resolved = await resolveActivityPlace(tx, userId, input.place, "INTERACTION");
+    placeKind = resolved.source;
+    placeSourceId = resolved.sourceId;
+    placeName = resolved.snapshot.name;
+    placeAddress = resolved.snapshot.address;
+    placeCity = resolved.snapshot.city;
+    placeSnapshotAt = new Date(resolved.snapshot.capturedAt);
+    savedPlace = resolved;
+  }
+
   const interactionId = crypto.randomUUID();
   const primaryRelativeId = participants[0].relativeId;
 
@@ -380,12 +446,24 @@ export async function recordInteraction(
     .input("interactionTypeId", interactionTypeId)
     .input("occurredAtUtc", occurredAt)
     .input("note", trimmedNote)
+    .input("placeKind", sql.VarChar(8), placeKind)
+    .input("placeSourceId", sql.UniqueIdentifier, placeSourceId)
+    .input("placeName", sql.NVarChar(255), placeName)
+    .input("placeAddress", sql.NVarChar(500), placeAddress)
+    .input("placeCity", sql.NVarChar(120), placeCity)
+    .input("placeSnapshotAt", sql.DateTime2(3), placeSnapshotAt)
+    .input("creationKey", sql.UniqueIdentifier, creationKey)
+    .input("creationHash", sql.VarBinary(32), creationHash)
     .query(`
       INSERT INTO dbo.InteractionNotes (
-        interaction_id, user_id, relative_id, event_id, interaction_type, interaction_type_id, occurred_at_utc, note, created_at
+        interaction_id, user_id, relative_id, event_id, interaction_type, interaction_type_id, occurred_at_utc, note, created_at,
+        place_source_kind, place_source_id, place_name_snapshot, place_address_snapshot, place_city_snapshot, place_snapshot_at,
+        creation_key, creation_request_hash
       )
       VALUES (
-        @interactionId, @userId, @relativeId, @eventId, @type, @interactionTypeId, @occurredAtUtc, @note, SYSUTCDATETIME()
+        @interactionId, @userId, @relativeId, @eventId, @type, @interactionTypeId, @occurredAtUtc, @note, SYSUTCDATETIME(),
+        @placeKind, @placeSourceId, @placeName, @placeAddress, @placeCity, @placeSnapshotAt,
+        @creationKey, @creationHash
       )
     `);
 
@@ -425,22 +503,8 @@ export async function recordInteraction(
       `);
   }
 
-  return {
-    interactionId,
-    userId,
-    relativeId: primaryRelativeId,
-    relativeIds: participants.map((p) => p.relativeId),
-    participants,
-    eventId,
-    eventTitle,
-    interactionType: typeName,
-    interactionTypeId,
-    typeIcon,
-    contextMode: eventId ? "EVENT" : "CUSTOM",
-    occurredAtUtc: occurredAt,
-    note: trimmedNote,
-    createdAt: new Date(),
-  };
+  const inserted = await getInteractionById(tx, userId, interactionId);
+  return { note: inserted, isReplayed: false };
 }
 
 export async function listInteractions(
@@ -483,27 +547,19 @@ export async function listInteractions(
     req.input("toUtc", new Date(query.toUtc));
   }
 
-  if (query.q && query.q.trim()) {
-    const searchPattern = `%${query.q.trim()}%`;
-    whereClause += ` AND (
-      i.note LIKE @searchPattern
-      OR i.interaction_type LIKE @searchPattern
-      OR EXISTS (
-        SELECT 1 FROM dbo.InteractionParticipants p
-        JOIN dbo.Relatives r ON r.user_id = p.user_id AND r.relative_id = p.relative_id
-        WHERE p.user_id = i.user_id AND p.interaction_id = i.interaction_id
-          AND (r.full_name LIKE @searchPattern OR r.nickname LIKE @searchPattern)
-      )
-    )`;
-    req.input("searchPattern", searchPattern);
+  if (query.q) {
+    whereClause += " AND i.note LIKE @searchQ";
+    req.input("searchQ", `%${query.q}%`);
   }
 
-  // Count total
-  const countSql = `SELECT COUNT(*) AS total FROM dbo.InteractionNotes i ${whereClause}`;
+  const countSql = `
+    SELECT COUNT(*) AS total
+    FROM dbo.InteractionNotes i
+    ${whereClause}
+  `;
   const countRes = await req.query(countSql);
-  const total = Number(countRes.recordset[0]?.total || 0);
+  const total = countRes.recordset[0].total;
 
-  // Query page
   const dataSql = `
     SELECT
       i.interaction_id,
@@ -515,6 +571,13 @@ export async function listInteractions(
       i.occurred_at_utc,
       i.note,
       i.created_at,
+      i.place_source_kind,
+      i.place_source_id,
+      i.place_name_snapshot,
+      i.place_address_snapshot,
+      i.place_city_snapshot,
+      i.place_snapshot_at,
+      i.activity_version,
       e.title AS event_title,
       t.icon AS type_icon
     FROM dbo.InteractionNotes i
@@ -566,6 +629,21 @@ export async function listInteractions(
   const items: InteractionNote[] = interactionRows.map((row) => {
     const iId = row.interaction_id.toLowerCase();
     const parts = participantsByInteraction.get(iId) || [];
+
+    let place: SavedActivityPlace | null = null;
+    if (row.place_source_kind && row.place_name_snapshot) {
+      place = {
+        source: row.place_source_kind,
+        sourceId: String(row.place_source_id).toLowerCase(),
+        snapshot: {
+          name: row.place_name_snapshot,
+          address: row.place_address_snapshot || null,
+          city: row.place_city_snapshot || null,
+          capturedAt: new Date(row.place_snapshot_at).toISOString(),
+        },
+      };
+    }
+
     return {
       interactionId: row.interaction_id.toLowerCase(),
       userId: row.user_id,
@@ -581,6 +659,8 @@ export async function listInteractions(
       occurredAtUtc: new Date(row.occurred_at_utc),
       note: row.note,
       createdAt: new Date(row.created_at),
+      place,
+      version: toRowVersionHex(row.activity_version),
     };
   });
 
@@ -604,6 +684,13 @@ export async function getInteractionById(
       i.occurred_at_utc,
       i.note,
       i.created_at,
+      i.place_source_kind,
+      i.place_source_id,
+      i.place_name_snapshot,
+      i.place_address_snapshot,
+      i.place_city_snapshot,
+      i.place_snapshot_at,
+      i.activity_version,
       e.title AS event_title,
       t.icon AS type_icon
     FROM dbo.InteractionNotes i
@@ -642,6 +729,20 @@ export async function getInteractionById(
     relationshipGroup: pRow.relationship_group,
   }));
 
+  let place: SavedActivityPlace | null = null;
+  if (row.place_source_kind && row.place_name_snapshot) {
+    place = {
+      source: row.place_source_kind,
+      sourceId: String(row.place_source_id).toLowerCase(),
+      snapshot: {
+        name: row.place_name_snapshot,
+        address: row.place_address_snapshot || null,
+        city: row.place_city_snapshot || null,
+        capturedAt: new Date(row.place_snapshot_at).toISOString(),
+      },
+    };
+  }
+
   return {
     interactionId: row.interaction_id.toLowerCase(),
     userId: row.user_id,
@@ -657,6 +758,8 @@ export async function getInteractionById(
     occurredAtUtc: new Date(row.occurred_at_utc),
     note: row.note,
     createdAt: new Date(row.created_at),
+    place,
+    version: toRowVersionHex(row.activity_version),
   };
 }
 
@@ -671,7 +774,12 @@ export async function updateInteraction(
     .request()
     .input("userId", userId)
     .input("interactionId", interactionId)
-    .query("SELECT * FROM dbo.InteractionNotes WHERE user_id = @userId AND interaction_id = @interactionId");
+    .query(`
+      SELECT interaction_id, user_id, relative_id, event_id, interaction_type, interaction_type_id,
+             occurred_at_utc, note, created_at, place_source_kind, place_name_snapshot, activity_version
+      FROM dbo.InteractionNotes WITH (UPDLOCK, HOLDLOCK)
+      WHERE user_id = @userId AND interaction_id = @interactionId
+    `);
 
   if (checkRes.recordset.length === 0) {
     const err = new Error("Không tìm thấy tương tác.") as any;
@@ -784,8 +892,9 @@ export async function updateInteraction(
 
   const primaryRelativeId = participants[0].relativeId;
 
-  // Update note
-  await tx
+  // Handle place update if provided
+  let updatePlaceClause = "";
+  const req = tx
     .request()
     .input("userId", userId)
     .input("interactionId", interactionId)
@@ -794,18 +903,38 @@ export async function updateInteraction(
     .input("type", typeName.slice(0, 64))
     .input("interactionTypeId", interactionTypeId)
     .input("occurredAtUtc", occurredAt)
-    .input("note", trimmedNote)
-    .query(`
-      UPDATE dbo.InteractionNotes
-      SET
-        relative_id = @relativeId,
-        event_id = @eventId,
-        interaction_type = @type,
-        interaction_type_id = @interactionTypeId,
-        occurred_at_utc = @occurredAtUtc,
-        note = @note
-      WHERE user_id = @userId AND interaction_id = @interactionId
-    `);
+    .input("note", trimmedNote);
+
+  if (input.place !== undefined) {
+    if (input.place === null) {
+      updatePlaceClause = `, place_source_kind = NULL, place_source_id = NULL,
+        place_name_snapshot = NULL, place_address_snapshot = NULL, place_city_snapshot = NULL, place_snapshot_at = NULL`;
+    } else {
+      const resolved = await resolveActivityPlace(tx, userId, input.place, "INTERACTION");
+      req.input("placeKind", sql.VarChar(8), resolved.source);
+      req.input("placeSourceId", sql.UniqueIdentifier, resolved.sourceId);
+      req.input("placeName", sql.NVarChar(255), resolved.snapshot.name);
+      req.input("placeAddress", sql.NVarChar(500), resolved.snapshot.address);
+      req.input("placeCity", sql.NVarChar(120), resolved.snapshot.city);
+      req.input("placeSnapshotAt", sql.DateTime2(3), new Date(resolved.snapshot.capturedAt));
+      updatePlaceClause = `, place_source_kind = @placeKind, place_source_id = @placeSourceId,
+        place_name_snapshot = @placeName, place_address_snapshot = @placeAddress, place_city_snapshot = @placeCity, place_snapshot_at = @placeSnapshotAt`;
+    }
+  }
+
+  // Update note
+  await req.query(`
+    UPDATE dbo.InteractionNotes
+    SET
+      relative_id = @relativeId,
+      event_id = @eventId,
+      interaction_type = @type,
+      interaction_type_id = @interactionTypeId,
+      occurred_at_utc = @occurredAtUtc,
+      note = @note
+      ${updatePlaceClause}
+    WHERE user_id = @userId AND interaction_id = @interactionId
+  `);
 
   // Replace participants
   await tx
@@ -842,22 +971,7 @@ export async function updateInteraction(
       `);
   }
 
-  return {
-    interactionId,
-    userId,
-    relativeId: primaryRelativeId,
-    relativeIds: participants.map((p) => p.relativeId),
-    participants,
-    eventId,
-    eventTitle,
-    interactionType: typeName,
-    interactionTypeId,
-    typeIcon,
-    contextMode: eventId ? "EVENT" : "CUSTOM",
-    occurredAtUtc: occurredAt,
-    note: trimmedNote,
-    createdAt: new Date(current.created_at),
-  };
+  return getInteractionById(tx, userId, interactionId);
 }
 
 export async function deleteInteraction(

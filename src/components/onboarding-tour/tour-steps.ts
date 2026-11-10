@@ -143,8 +143,8 @@ export const TOUR_STEPS: TourStep[] = [
     "code": "STEP_17_PLACES_RECOMMENDATIONS",
     "route": "/places",
     "anchor": "places-ai-recommendations",
-    "title": "📍 Gợi ý điểm hẹn hò & ăn tối chuẩn gu không lo kẹt ý tưởng",
-    "description": "*\"Không còn cảnh băn khoăn 'Hôm nay ăn gì, đi đâu?'. Memoha tự động kết hợp sở thích và loại trừ 100% điều kiêng kỵ (`TABOO`) của người thương để đề xuất Top 3 địa điểm ăn tối, cafe hoàn hảo nhất.\n\nĐặc biệt: Bạn có thể bấm ngay nút **`➕ Đưa vào lịch hẹn`** để chuyển địa điểm này thẳng vào kế hoạch hẹn hò lãng mạn tại màn hình `/dates` chỉ với 1 chạm!\"*",
+    "title": "📍 Chọn địa điểm cho những dịp gặp gỡ",
+    "description": "Tham khảo gợi ý địa điểm cho bạn bè, gia đình hoặc người thương theo người thân, thành phố và không gian bạn chọn. Để gắn một nơi, chọn sự kiện/dịp hoặc tương tác, chọn bản có sẵn hay mở form tạo mới, rồi kiểm tra và bấm Lưu. Với sự kiện lặp, địa điểm chỉ áp dụng cho kỳ đang chọn; hủy biểu mẫu không gắn địa điểm vào hoạt động.",
     "placement": "bottom"
   },
   {
@@ -152,8 +152,8 @@ export const TOUR_STEPS: TourStep[] = [
     "code": "STEP_18_PLACES_PRIVATE_AND_ADD",
     "route": "/places",
     "anchor": "places-my-private-list",
-    "title": "📔 Sổ tay địa điểm riêng — Giữ lại những quán 'tủ' của hai người",
-    "description": "*\"Mỗi lần phát hiện một góc quán êm đềm hay món đồ uống nàng mê đắm, hãy bấm **`+ Thêm địa điểm`** để lưu lại vào sổ tay riêng tư.\n\nBạn có thể ghi lại bàn ngồi yêu thích, mức giá trung bình và những lưu ý nhỏ mà chỉ hai người biết với nhau — hoàn toàn bảo mật và chỉ hiển thị trong tài khoản của bạn.\"*",
+    "title": "📔 Sổ tay địa điểm riêng của bạn",
+    "description": "Bấm + Thêm địa điểm để lưu quán quen, món yêu thích và những lưu ý cho lần gặp gỡ tiếp theo với bạn bè, gia đình hoặc người thương. Địa điểm trong sổ tay không tự được gắn vào sự kiện hay tương tác. Bạn chủ động chọn nơi và bấm Lưu trong biểu mẫu tương ứng.",
     "placement": "top"
   },
   {
@@ -161,8 +161,8 @@ export const TOUR_STEPS: TourStep[] = [
     "code": "STEP_19_PLACES_COMMUNITY_SHARE",
     "route": "/places",
     "anchor": "places-community-stories",
-    "title": "✨ Khám phá câu chuyện hẹn hò & Chia sẻ trải nghiệm văn minh",
-    "description": "*\"Tham khảo những bài viết review chân thực từ các thành viên khác để tìm cảm hứng cho dịp kỷ niệm sắp tới.\n\nBạn cũng có thể bấm **`✍️ Chia sẻ địa điểm & viết bài review`** để chia sẻ kinh nghiệm hẹn hò của mình đến cộng đồng. Mọi bài viết đều có cam kết tôn trọng quyền riêng tư và được kiểm duyệt chu đáo trước khi đăng tải.\"*",
+    "title": "✨ Khám phá và chia sẻ trải nghiệm địa điểm",
+    "description": "Tham khảo bài viết từ cộng đồng để tìm địa điểm cho những lần gặp gỡ. Bạn có thể chia sẻ địa điểm và viết bài review; kiểm tra nội dung và quyền riêng tư trước khi gửi. Lưu vào sổ tay hoặc gắn địa điểm vào một hoạt động không tự đăng bài cộng đồng.",
     "placement": "top"
   },
   {

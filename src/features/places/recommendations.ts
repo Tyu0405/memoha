@@ -2,20 +2,17 @@ import sql from "mssql";
 import { createCrmPool } from "../../server/db/pools.ts";
 import {
   PublicPlace,
+  PlaceRecommendationFilter,
   RecommendedPlaceItem,
   PlaceRecommendationsResponse,
-  PlaceRecommendationFilter,
 } from "./types.ts";
 import { formatRowVersion } from "./image.ts";
+import { PlaceServiceError } from "./service.ts";
 
 const TABOO_ALIAS_MAP: Record<string, string> = {
-  "ruou_bia": "ruou_bia",
   "ruou": "ruou_bia",
   "rượu": "ruou_bia",
-  "rượu_bia": "ruou_bia",
   "bia": "ruou_bia",
-  "con": "ruou_bia",
-  "cồn": "ruou_bia",
   "alcohol": "ruou_bia",
   "caffeine": "caffeine",
   "ca_phe": "caffeine",
@@ -96,26 +93,21 @@ export function rankPlaces(
   const eligible: { place: PublicPlace; score: number; reason: string }[] = [];
 
   for (const place of places) {
-    // City filter: exact match if targetCity provided
     if (targetCity && place.city !== targetCity) {
       continue;
     }
 
-    // 100% TABOO hard filter
     const placeTaboos = (place.tabooTags || []).map(canonicalizeTag);
     const hasIntersection = placeTaboos.some((t) => userTaboos.has(t));
     if (hasIntersection) {
       continue;
     }
 
-    // Food allergy guard: if food place and user has health taboo, unverified is treated as unknown
     if (hasHealthTaboo && (place.category === "RESTAURANT" || place.category === "CAFE")) {
-      // Seed places without allergen certificate
       warnings.push("Chưa đủ thông tin để xác minh điều cần tránh; hãy xác nhận với đơn vị.");
       continue;
     }
 
-    // Scoring:
     let score = 0;
     const reasons: string[] = [];
 
@@ -191,14 +183,20 @@ export async function getPlaceRecommendations(
 
     const relRes = await req.query(`
       EXEC sys.sp_set_session_context @key=N'user_id', @value=@user_id;
+      SELECT relative_id FROM dbo.Relatives WHERE relative_id = @relative_id AND user_id = @user_id AND is_hidden = 0;
       SELECT tag_type, tag_text, normalized_tag
       FROM dbo.RelativeTags
       WHERE relative_id = @relative_id AND user_id = @user_id;
       EXEC sys.sp_set_session_context @key=N'user_id', @value=NULL;
     `);
 
-    if (relRes.recordset) {
-      const tabooFromRel = relRes.recordset
+    const sets = relRes.recordsets as sql.IRecordSet<any>[];
+    if (!sets[0] || sets[0].length === 0) {
+      throw new PlaceServiceError("RELATIVE_NOT_FOUND", "Không tìm thấy người thân hoặc người thân đã ẩn.", 404);
+    }
+
+    if (sets[1]) {
+      const tabooFromRel = sets[1]
         .filter((r: any) => r.tag_type === "TABOO")
         .map((r: any) => r.normalized_tag || r.tag_text);
       combinedTaboos = Array.from(new Set([...combinedTaboos, ...tabooFromRel]));

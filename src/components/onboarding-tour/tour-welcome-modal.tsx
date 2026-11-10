@@ -15,7 +15,7 @@ export function TourWelcomeModal() {
     { num: 3, title: "Nhật ký tương tác", icon: MessageSquare },
     { num: 4, title: "Lịch Âm & Dương", icon: CalendarDays },
     { num: 5, title: "Bảng quà tặng Kanban", icon: Gift },
-    { num: 6, title: "Địa điểm hẹn hò", icon: MapPin },
+    { num: 6, title: "Địa điểm cho những lần gặp gỡ", icon: MapPin },
     { num: 7, title: "Quyền riêng tư & Lịch nhắc", icon: ShieldCheck },
   ];
 

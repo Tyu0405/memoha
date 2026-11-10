@@ -23,6 +23,7 @@ export const exportTables = [
   "relativeWishlistLinks",
   "reminderStageLogs",
   "userPlaces",
+  "eventOccurrencePlaces",
 ] as const;
 
 export type ExportTable = (typeof exportTables)[number];

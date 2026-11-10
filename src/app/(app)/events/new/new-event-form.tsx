@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { ActivityPlaceField } from "../../../../components/places/activity-place-field.tsx";
+import { creationRequest, type PlaceChoice } from "../../../../components/places/place-selector.tsx";
+import { nextOccurrence } from "../../../../features/calendar/occurrence.ts";
+import type { EventDate } from "../../../../features/calendar/types.ts";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { EventTypeModel } from "../../../../features/events/event-type-utils.ts";
 import { searchRelatives } from "../../../../features/events/relative-search.ts";
 import type { Relative } from "../../../../features/relationships/types.ts";
@@ -27,7 +31,18 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
   const [lunarMonth, setLunarMonth] = useState(1);
   const [lunarDay, setLunarDay] = useState(1);
   const [lunarIsLeapMonth, setLunarIsLeapMonth] = useState(false);
-  const [location, setLocation] = useState("");
+  const [placeChoice, setPlaceChoice] = useState<PlaceChoice | null | undefined>(undefined);
+  const [placeReady, setPlaceReady] = useState(false);
+  const createRequest = useRef<{ body: string; key: string } | null>(null);
+  const saveLock = useRef(false);
+  const previewAfter = useRef(new Date());
+  const occurrenceDate = useMemo(() => {
+    const date: EventDate = recurrenceType === "ONE_TIME" ? { recurrenceType, solarDate }
+      : recurrenceType === "SOLAR_ANNUAL" ? { recurrenceType, solarMonth: Number(solarMonth), solarDay: Number(solarDay) }
+      : { recurrenceType, lunarMonth: Number(lunarMonth), lunarDay: Number(lunarDay), lunarIsLeapMonth };
+    try { return recurrenceType === "ONE_TIME" ? solarDate : nextOccurrence(date, previewAfter.current)?.date || ""; }
+    catch { return ""; }
+  }, [recurrenceType, solarDate, solarMonth, solarDay, lunarMonth, lunarDay, lunarIsLeapMonth]);
 
   // Relatives and Taboo tags
   const [relatives, setRelatives] = useState<Relative[]>([]);
@@ -142,16 +157,19 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (saveLock.current || !placeReady) return;
+    if (placeChoice && !occurrenceDate) { setError("Hãy chọn ngày kỳ hợp lệ trước khi gắn địa điểm."); return; }
     setError("");
     if (!title.trim()) { setError("Tiêu đề sự kiện không được để trống."); return; }
     if (!eventType || !eventTypes.some(type => type.id === eventType)) { setError("Hãy tạo và chọn một loại dịp trước khi lưu sự kiện."); return; }
+    saveLock.current = true;
     setSubmitting(true);
 
     try {
       const payload: Record<string, unknown> & { date: Record<string, unknown> } = {
         title: title.trim(),
         eventTypeId: eventType,
-        location: location.trim() || undefined,
+        ...(placeChoice ? { place: placeChoice.selection, occurrenceDate } : {}),
         participantRelativeIds: selectedRelativeIds,
         specialPersonRelativeIds: selectedSpecialIds,
         date: {
@@ -172,8 +190,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
 
       const res = await fetch("/api/events", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        ...creationRequest(createRequest, payload),
       });
 
       if (!res.ok) {
@@ -188,6 +205,7 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
       setError(err.message || "Đã xảy ra lỗi.");
     } finally {
       setSubmitting(false);
+      saveLock.current = false;
     }
   }
 
@@ -394,20 +412,12 @@ export default function NewEventPage({ drawer = false }: { drawer?: boolean }) {
         </div>
         </details>
 
-        <div>
-          <label htmlFor="new-event-location" style={{ display: "block", marginBottom: "0.35rem", fontWeight: 600 }}>Địa điểm (không bắt buộc)</label>
-          <input
-            id="new-event-location"
-            type="text"
-            value={location}
-            onChange={e => setLocation(e.target.value)}
-            placeholder="Nhập địa điểm..."
-          />
-        </div>
+        <ActivityPlaceField value={placeChoice} onChange={setPlaceChoice} disabled={submitting} prefill onReady={setPlaceReady} />
+        {placeChoice && <p className="text-sm" role="status">Chỉ lần này: {occurrenceDate || "Chưa có ngày kỳ hợp lệ"}. Các lần khác giữ nguyên.</p>}
 
         <button
           type="submit"
-          disabled={submitting || typesLoading || eventTypes.length === 0}
+          disabled={submitting || !placeReady || typesLoading || eventTypes.length === 0}
           style={{
             backgroundColor: "var(--sage-deep, #4b443e)",
             color: "#FAF8F5",

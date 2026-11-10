@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { PlaceAttachDialog, type ActivityTarget } from "../../../components/places/place-attach-dialog.tsx";
+import { EventPlaceSummary } from "../../../components/places/activity-place-field.tsx";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -38,6 +40,8 @@ function occursInMonth(date: EventModel["date"], now: Date): boolean {
 
 export default function EventsPage() {
   const searchParams = useSearchParams();
+  const [placeRefresh, setPlaceRefresh] = useState(0);
+  const [placeTarget, setPlaceTarget] = useState<ActivityTarget | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const participantId = searchParams.get("participantId")?.toLowerCase() || "";
@@ -388,6 +392,7 @@ export default function EventsPage() {
   async function saveEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editingEvent) return;
+    if (!editingEvent.version) { setError("Chưa đọc được phiên bản sự kiện. Đóng biểu mẫu và tải lại để kiểm tra trước khi lưu."); return; }
     setError(""); setEditSaving(true);
     try {
       const date: Record<string, unknown> = { recurrenceType: editRecurrence };
@@ -395,7 +400,7 @@ export default function EventsPage() {
       else if (editRecurrence === "SOLAR_ANNUAL") { date.solarMonth = Number(editSolarMonth); date.solarDay = Number(editSolarDay); }
       else { date.lunarMonth = Number(editLunarMonth); date.lunarDay = Number(editLunarDay); date.lunarIsLeapMonth = Boolean(editLunarLeap); }
       const response = await fetch(`/api/events/${editingEvent.eventId}`, {
-        method: "PATCH", headers: { "content-type": "application/json" },
+        method: "PATCH", headers: { "content-type": "application/json", ...(editingEvent.version ? { "If-Match": `"${editingEvent.version}"` } : {}) },
         body: JSON.stringify({ title: editTitle.trim(), eventTypeId: editTypeId || undefined, location: editLocation.trim() || null, participantRelativeIds: editSelectedRelativeIds, specialPersonRelativeIds: editSelectedSpecialIds, date }),
       });
       const data = await response.json().catch(() => ({}));
@@ -504,7 +509,9 @@ export default function EventsPage() {
                   {(remindersEnabled || counts) && <p className="event-reminder-counts">
                     {!counts ? "Đang xem lịch nhắc…" : <>{counts.pending > 0 && <span>{counts.pending} mốc nhắc đang chờ</span>}{counts.sent > 0 && <span>{counts.sent} email đã gửi</span>}{counts.skipped > 0 && <span>{counts.skipped} mốc đã tạm dừng</span>}{counts.pending + counts.sent + counts.skipped === 0 && <span>Chưa có mốc nhắc</span>}</>}
                   </p>}
+                  {next && <EventPlaceSummary eventId={event.eventId} occurrenceDate={next.date} refreshKey={placeRefresh} />}
                   <div className="event-card-actions">
+                    {next && <button type="button" onClick={() => setPlaceTarget({ kind: "events", id: event.eventId, label: event.title, occurrenceDate: next.date })}>Gắn / gỡ địa điểm kỳ này</button>}
                     <button
                       type="button"
                       className="event-detail-action text-terracotta border-terracotta/30 hover:bg-terracotta/10 inline-flex items-center gap-1.5"
@@ -583,7 +590,8 @@ export default function EventsPage() {
             {editRecurrence === "SOLAR_ANNUAL" && <div className="event-edit-date-row"><label>Tháng (Dương) *<input type="number" min={1} max={12} value={editSolarMonth} onChange={event => setEditSolarMonth(Number(event.target.value))} required /></label><label>Ngày (Dương) *<input type="number" min={1} max={31} value={editSolarDay} onChange={event => setEditSolarDay(Number(event.target.value))} required /></label></div>}
             {editRecurrence === "LUNAR_ANNUAL" && <><div className="event-edit-date-row"><label>Tháng (Âm) *<input type="number" min={1} max={12} value={editLunarMonth} onChange={event => setEditLunarMonth(Number(event.target.value))} required /></label><label>Ngày (Âm) *<input type="number" min={1} max={30} value={editLunarDay} onChange={event => setEditLunarDay(Number(event.target.value))} required /></label></div><label className="event-edit-check"><input type="checkbox" checked={editLunarLeap} onChange={event => setEditLunarLeap(event.target.checked)} /> Là tháng nhuận</label></>}
             <label>Địa điểm (không bắt buộc)
-              <input value={editLocation} onChange={event => setEditLocation(event.target.value)} maxLength={255} />
+              <input disabled={Boolean(editingEvent?.place) || editRecurrence !== "ONE_TIME"} value={editLocation} onChange={event => setEditLocation(event.target.value)} maxLength={255} />
+              <span className="text-xs">Để đổi bản sao địa điểm hoặc nơi của một kỳ, dùng nút Gắn / gỡ địa điểm kỳ này trên thẻ sự kiện.</span>
             </label>
             <fieldset><legend>⭐ Người đặc biệt (Nhân vật chính)</legend>
               {editSelectedSpecialIds.length > 0 && <div className="event-relative-chips" aria-label="Người đặc biệt đã chọn">{editSelectedSpecialIds.map(id => {
@@ -788,6 +796,7 @@ export default function EventsPage() {
         relativeName={greetingModalData.relativeName}
         defaultOccasion={greetingModalData.occasion}
       />
+      {placeTarget && <PlaceAttachDialog target={placeTarget} onClose={() => setPlaceTarget(null)} onSaved={() => { setPlaceRefresh(x => x + 1); void reloadEvents(); }} />}
     </section>
   );
 }

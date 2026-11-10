@@ -2,6 +2,10 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ActivityPlaceField, readPlaceHint } from "../../../components/places/activity-place-field.tsx";
+import { PlaceAttachDialog, type ActivityTarget } from "../../../components/places/place-attach-dialog.tsx";
+import { creationRequest, type PlaceChoice } from "../../../components/places/place-selector.tsx";
+import { nextOccurrence } from "../../../features/calendar/occurrence.ts";
 import {
   Phone,
   Users,
@@ -334,6 +338,20 @@ export default function InteractionsPage() {
   const [formTypeId, setFormTypeId] = useState<string>("");
   const [formEventId, setFormEventId] = useState<string>("");
   const [formNote, setFormNote] = useState("");
+  const [placeChoice, setPlaceChoice] = useState<PlaceChoice | null | undefined>(undefined);
+  const [placeReady, setPlaceReady] = useState(false);
+  const [placeTarget, setPlaceTarget] = useState<ActivityTarget | null>(null);
+  const [editingVersion, setEditingVersion] = useState<string | undefined>();
+  const createRequest = useRef<{ body: string; key: string } | null>(null);
+  const saveLock = useRef(false);
+  const hintOpened = useRef(false);
+  const [placeMetaLoaded, setPlaceMetaLoaded] = useState(false);
+  const previewAfter = useRef(new Date());
+  const sourceEvent = useMemo(() => {
+    const event = events.find(e => e.eventId === formEventId);
+    try { const occurrenceDate = event ? nextOccurrence(event.date, previewAfter.current)?.date : undefined; return event && occurrenceDate ? { eventId: event.eventId, occurrenceDate } : undefined; }
+    catch { return undefined; }
+  }, [events, formEventId]);
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -395,7 +413,7 @@ export default function InteractionsPage() {
         }
       } catch (err) {
         console.error("Failed to load metadata", err);
-      }
+      } finally { setPlaceMetaLoaded(true); }
     }
     void loadMeta();
   }, []);
@@ -454,6 +472,7 @@ export default function InteractionsPage() {
   // Open Drawer for creating new interaction
   const openCreateDrawer = () => {
     setEditingId(null);
+    setPlaceChoice(undefined); setPlaceReady(false); setEditingVersion(undefined); createRequest.current = null;
     setFormRelativeIds(relatives.length > 0 ? [relatives[0].relativeId] : []);
     setRelSearch("");
     setRelDropdownOpen(false);
@@ -469,6 +488,7 @@ export default function InteractionsPage() {
   // Open Drawer for editing existing interaction
   const openEditDrawer = (item: InteractionNote) => {
     setEditingId(item.interactionId);
+    setEditingVersion(item.version); setPlaceChoice(undefined); setPlaceReady(true);
     setFormRelativeIds(item.relativeIds || (item.relativeId ? [item.relativeId] : []));
     setRelSearch("");
     setRelDropdownOpen(false);
@@ -485,9 +505,18 @@ export default function InteractionsPage() {
     setDrawerOpen(true);
   };
 
+  useEffect(() => {
+    if (!hintOpened.current && placeMetaLoaded && readPlaceHint()) {
+      hintOpened.current = true;
+      openCreateDrawer();
+    }
+  }, [placeMetaLoaded, relatives, types]);
+
   // Submit Add / Edit Form
   const handleSubmitInteraction = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveLock.current || (!editingId && !placeReady)) return;
+    if (editingId && !editingVersion) { setFormError("Chưa đọc được phiên bản tương tác. Đóng biểu mẫu và tải lại để kiểm tra trước khi lưu."); return; }
     setFormError("");
 
     if (formRelativeIds.length === 0) {
@@ -513,6 +542,7 @@ export default function InteractionsPage() {
       return;
     }
 
+    saveLock.current = true;
     setSubmitting(true);
     try {
       const payload: any = {
@@ -526,6 +556,7 @@ export default function InteractionsPage() {
         if (!formEventId) {
           setFormError("Vui lòng chọn sự kiện liên kết.");
           setSubmitting(false);
+          saveLock.current = false;
           return;
         }
         payload.eventId = formEventId;
@@ -533,13 +564,13 @@ export default function InteractionsPage() {
         payload.interactionTypeId = formTypeId || undefined;
       }
 
+      if (!editingId && placeChoice !== undefined) payload.place = placeChoice?.selection || null;
       const url = editingId ? `/api/interactions/${editingId}` : "/api/interactions";
       const method = editingId ? "PATCH" : "POST";
 
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        ...(editingId ? { headers: { "Content-Type": "application/json", ...(editingVersion ? { "If-Match": `"${editingVersion}"` } : {}) }, body: JSON.stringify(payload) } : creationRequest(createRequest, payload)),
       });
 
       if (!res.ok) {
@@ -554,6 +585,7 @@ export default function InteractionsPage() {
       setFormError(err.message || "Lỗi lưu tương tác.");
     } finally {
       setSubmitting(false);
+      saveLock.current = false;
     }
   };
 
@@ -960,6 +992,7 @@ export default function InteractionsPage() {
                     )}
                   </div>
 
+                  {item.place && <p className="mb-2 text-sm [overflow-wrap:anywhere]">Địa điểm · {item.place.snapshot.name} · {[item.place.snapshot.address, item.place.snapshot.city].filter(Boolean).join(", ")} <span className="text-xs text-muted-foreground">(Bản sao đã lưu)</span></p>}
                   {/* Note Content */}
                   <p className={`text-sm text-stone-800 leading-relaxed whitespace-pre-line ${expandedNote === item.interactionId ? "" : "line-clamp-4"}`}>
                     {item.note}
@@ -967,6 +1000,7 @@ export default function InteractionsPage() {
                   {item.note.length > 220 && <button type="button" onClick={() => setExpandedNote(expandedNote === item.interactionId ? null : item.interactionId)} className="mt-1 text-xs font-medium text-[#c2410c] hover:underline">{expandedNote === item.interactionId ? "Thu gọn" : "Xem thêm"}</button>}
                 </div>
 
+                <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={() => setPlaceTarget({ kind: "interactions", id: item.interactionId, label: item.note.slice(0, 100) })}>Gắn / gỡ địa điểm</button>
                 {/* Card Footer: Action Buttons */}
                 <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-stone-100 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity motion-reduce:transition-none">
                   <button
@@ -1250,6 +1284,8 @@ export default function InteractionsPage() {
                 />
               </div>
 
+              {!editingId && <ActivityPlaceField value={placeChoice} onChange={setPlaceChoice} disabled={submitting} prefill onReady={setPlaceReady} eventSource={formContextMode === "EVENT" ? sourceEvent : undefined} />}
+              {editingId && <p className="text-xs">Địa điểm đã lưu được giữ nguyên. Dùng nút Gắn / gỡ địa điểm trên thẻ tương tác để thay đổi riêng địa điểm.</p>}
               {/* Form Actions */}
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-stone-100">
                 <button
@@ -1261,7 +1297,7 @@ export default function InteractionsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || (!editingId && !placeReady)}
                   className="px-5 py-2.5 rounded-xl text-xs font-medium text-white bg-terracotta hover:bg-[#ea6a30] transition-all shadow-sm disabled:opacity-50"
                 >
                   {submitting ? "Đang lưu..." : editingId ? "Cập nhật" : "Lưu tương tác"}
@@ -1477,6 +1513,7 @@ export default function InteractionsPage() {
           </div>
         </div>
       )}
+      {placeTarget && <PlaceAttachDialog target={placeTarget} onClose={() => setPlaceTarget(null)} onSaved={() => { void fetchInteractions(); }} />}
     </div>
   );
 }

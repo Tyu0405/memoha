@@ -1,4 +1,5 @@
 import type { EventDate } from "../calendar/types.ts";
+import type { PlaceSelection, SavedActivityPlace } from "../places/activity-types.ts";
 
 export type EventType = "BIRTHDAY" | "ANNIVERSARY" | "MEETING" | "HOLIDAY" | "OTHER";
 
@@ -17,6 +18,8 @@ export interface EventInput {
   location?: string | null;
   participantRelativeIds?: string[];
   specialPersonRelativeIds?: string[];
+  place?: PlaceSelection | null;
+  occurrenceDate?: string;
 }
 
 export interface EventModel {
@@ -33,6 +36,8 @@ export interface EventModel {
   gifts?: Array<Pick<import("../gifts/types.ts").UserGift, "giftId" | "relativeId" | "relativeName" | "giftNameSnapshot" | "targetOccasion" | "status" | "givenAt" | "eventId">>;
   createdAt: Date;
   updatedAt: Date;
+  place?: SavedActivityPlace | null;
+  version?: string;
 }
 
 export interface EventCompletion {

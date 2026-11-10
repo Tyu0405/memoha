@@ -1,4 +1,4 @@
-﻿import { withUserContext } from "../../server/db/tenant.ts";
+import { withUserContext } from "../../server/db/tenant.ts";
 import {
   createInteractionType,
   deleteInteraction,
@@ -7,8 +7,11 @@ import {
   listInteractions,
   listInteractionTypes,
   recordInteraction,
+  recordInteractionWithReplay,
   updateInteraction,
   updateInteractionType,
+  type RecordInteractionOptions,
+  type RecordInteractionResult,
 } from "./repository.ts";
 import type {
   InteractionNote,
@@ -46,9 +49,10 @@ export async function deleteInteractionTypeService(
 
 export async function recordInteractionService(
   userId: string,
-  input: RecordInteractionInput
-): Promise<InteractionNote> {
-  return withUserContext(userId, (tx) => recordInteraction(tx, userId, input));
+  input: RecordInteractionInput,
+  options?: RecordInteractionOptions
+): Promise<RecordInteractionResult> {
+  return withUserContext(userId, (tx) => recordInteractionWithReplay(tx, userId, input, options));
 }
 
 export async function listInteractionsService(
@@ -56,7 +60,6 @@ export async function listInteractionsService(
   query?: ListInteractionsQuery | string
 ): Promise<ListInteractionsResult | InteractionNote[]> {
   if (typeof query === "string") {
-    // Legacy call: listInteractionsService(userId, relativeId)
     const result = await withUserContext(userId, (tx) => listInteractions(tx, userId, { relativeId: query, pageSize: 50 }));
     return result.items;
   }

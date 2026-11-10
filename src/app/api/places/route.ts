@@ -3,34 +3,34 @@ import { requireUser } from "../../../server/auth/require-user.ts";
 import {
   listCatalogPlaces,
   listUserPlaces,
-  createUserPlace,
-  savePlaceFromCatalog,
+  createUserPlaceWithReplay,
+  savePlaceFromCatalogWithReplay,
   validateMapUrl,
   PlaceServiceError,
 } from "../../../features/places/service.ts";
+import { computeIdempotencyHash, UUID_REGEX } from "../../../features/places/activity-validation.ts";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const scope = (searchParams.get("scope") || "catalog").toLowerCase();
 
   try {
+    const q = searchParams.get("q") || undefined;
+    const city = searchParams.get("city") || undefined;
+    const cursor = searchParams.get("cursor");
+    const limit = Number(searchParams.get("limit")) || 20;
+
     if (scope === "mine") {
       const actor = await requireUser(request.headers);
       const shareStatus = searchParams.get("shareStatus") || undefined;
-      const cursor = searchParams.get("cursor");
-      const limit = Number(searchParams.get("limit")) || 20;
 
-      const result = await listUserPlaces(actor.userId, { shareStatus, cursor, limit });
+      const result = await listUserPlaces(actor.userId, { q, city, shareStatus, cursor, limit });
       return NextResponse.json(result, { status: 200 });
     } else {
-      // Default scope: catalog
-      const city = searchParams.get("city") || undefined;
       const category = searchParams.get("category") || undefined;
       const priceBand = searchParams.get("priceBand") || undefined;
-      const cursor = searchParams.get("cursor");
-      const limit = Number(searchParams.get("limit")) || 20;
 
-      const result = await listCatalogPlaces({ city, category, priceBand, cursor, limit });
+      const result = await listCatalogPlaces({ q, city, category, priceBand, cursor, limit });
       return NextResponse.json(result, { status: 200 });
     }
   } catch (err: any) {
@@ -58,11 +58,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: { code: "INVALID_JSON", message: "Payload JSON không hợp lệ." } }, { status: 400 });
     }
 
+    const idempotencyKey = request.headers.get("idempotency-key");
+    if (idempotencyKey && !UUID_REGEX.test(idempotencyKey.trim())) {
+      return NextResponse.json({ error: { code: "INVALID_REQUEST", message: "Header Idempotency-Key không đúng định dạng UUID." } }, { status: 400 });
+    }
+    const requestHash = idempotencyKey ? computeIdempotencyHash(body) : null;
+    const options = {
+      idempotencyKey: idempotencyKey?.trim() || null,
+      requestHash,
+    };
+
     if (body.catalogPlaceId) {
-      const item = await savePlaceFromCatalog(actor.userId, body.catalogPlaceId);
+      const { item, isReplayed } = await savePlaceFromCatalogWithReplay(actor.userId, body.catalogPlaceId, options);
+      const headers: Record<string, string> = {
+        Location: `/api/places/${item.userPlaceId}`,
+      };
+      if (isReplayed) {
+        headers["Idempotent-Replayed"] = "true";
+      }
       return NextResponse.json({ item }, {
-        status: 201,
-        headers: { Location: `/api/places/${item.userPlaceId}` },
+        status: isReplayed ? 200 : 201,
+        headers,
       });
     }
 
@@ -77,10 +93,16 @@ export async function POST(request: NextRequest) {
       validateMapUrl(body.mapUrl);
     }
 
-    const item = await createUserPlace(actor.userId, body);
+    const { item, isReplayed } = await createUserPlaceWithReplay(actor.userId, body, options);
+    const headers: Record<string, string> = {
+      Location: `/api/places/${item.userPlaceId}`,
+    };
+    if (isReplayed) {
+      headers["Idempotent-Replayed"] = "true";
+    }
     return NextResponse.json({ item }, {
-      status: 201,
-      headers: { Location: `/api/places/${item.userPlaceId}` },
+      status: isReplayed ? 200 : 201,
+      headers,
     });
   } catch (err: any) {
     if (err.statusCode === 401 || err.message === "Vui lòng đăng nhập.") {

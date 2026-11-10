@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, useRef } from "react";
-import Link from "next/link";
+import { PlaceAttachDialog } from "./place-attach-dialog.tsx";
+import type { PlaceHint } from "./place-selector.tsx";
+import { creationRequest } from "./place-selector.tsx";
 import {
   MapPin,
   Plus,
@@ -93,6 +95,10 @@ export function PlacesView() {
   const [selectedRelativeId, setSelectedRelativeId] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
   const [selectedVibe, setSelectedVibe] = useState("");
+  const [attachHint, setAttachHint] = useState<PlaceHint | null>(null);
+  const placeSaveLock = useRef(false);
+  const [placeSaving, setPlaceSaving] = useState(false);
+  const placeCreateRequest = useRef<{ body: string; key: string } | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendedPlace[]>([]);
   const [recWarnings, setRecWarnings] = useState<string[]>([]);
   const [loadingRecs, setLoadingRecs] = useState(false);
@@ -218,10 +224,12 @@ export function PlacesView() {
   // Handle Save Private Place
   const handleSavePlace = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (placeSaveLock.current) return;
     if (!placeForm.title || !placeForm.category || !placeForm.city) {
       setError("Vui lòng điền tên địa điểm, phân loại và thành phố.");
       return;
     }
+    placeSaveLock.current = true; setPlaceSaving(true);
     setError(null);
     try {
       let savedPlaceId = "";
@@ -254,8 +262,7 @@ export function PlacesView() {
       } else {
         const res = await fetch("/api/places", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          ...creationRequest(placeCreateRequest, {
             title: placeForm.title,
             category: placeForm.category,
             city: placeForm.city,
@@ -285,13 +292,14 @@ export function PlacesView() {
         });
       }
 
+      placeCreateRequest.current = null;
       setShowAddModal(false);
       setEditingPlace(null);
       setPlaceImageFile(null);
       await fetchMyPlaces();
     } catch (e: any) {
       setError(e.message);
-    }
+    } finally { placeSaveLock.current = false; setPlaceSaving(false); }
   };
 
   // Handle Delete Private Place
@@ -365,10 +373,10 @@ export function PlacesView() {
           </span>
           <div>
             <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-espresso">
-              Địa điểm hẹn hò &amp; Sổ tay quán quen 🌿
+              Địa điểm &amp; Sổ tay quán quen 🌿
             </h1>
             <p className="mt-0.5 text-xs sm:text-sm text-stone-600">
-              Khám phá không gian lãng mạn, lưu giữ quán &quot;tủ&quot; của hai người và chia sẻ cẩm nang cùng cộng đồng.
+              Khám phá nơi gặp gỡ cho bạn bè, gia đình, người thương và lưu những địa điểm bạn yêu thích.
             </p>
           </div>
         </div>
@@ -411,11 +419,11 @@ export function PlacesView() {
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-amber-500" />
               <h2 id="places-ai-heading" className="font-heading text-lg sm:text-xl font-bold text-espresso">
-                Gợi ý 3 địa điểm hẹn hò &amp; ăn tối chuẩn gu
+                Gợi ý địa điểm cho những lần gặp gỡ
               </h2>
             </div>
             <p className="mt-1 text-xs sm:text-sm text-stone-600">
-              Tự động kết hợp gu thẩm mỹ và loại trừ 100% điều kiêng kỵ (TABOO) của người bạn chọn.
+              Tham khảo địa điểm theo sở thích và những điều cần lưu ý của người bạn chọn.
             </p>
           </div>
 
@@ -531,13 +539,10 @@ export function PlacesView() {
                     </a>
                   )}
 
-                  <Link
-                    href={`/dates/new?locationName=${encodeURIComponent(item.title)}&locationAddress=${encodeURIComponent(item.address || `${item.district ? item.district + ", " : ""}${item.city}`)}`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-terracotta py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#ea6a30] transition"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    ➕ Đưa vào lịch hẹn (/dates)
-                  </Link>
+                  <button type="button" onClick={() => setAttachHint({ source: "CATALOG", placeId: item.placeId })}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-terracotta px-3 py-2 text-xs font-semibold text-white">
+                    <Plus className="h-3.5 w-3.5" /> Gắn vào sự kiện / tương tác
+                  </button>
                 </div>
               </div>
             ))}
@@ -562,7 +567,7 @@ export function PlacesView() {
               </h2>
             </div>
             <p className="mt-1 text-xs sm:text-sm text-stone-600">
-              Lưu giữ các quán &quot;tủ&quot;, góc ngồi quen thuộc và món ruột của hai người — chỉ hiển thị trong tài khoản của bạn.
+              Lưu giữ các quán &quot;tủ&quot;, góc ngồi quen thuộc và món bạn yêu thích — chỉ hiển thị trong tài khoản của bạn.
             </p>
           </div>
 
@@ -674,7 +679,7 @@ export function PlacesView() {
                   )}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between pt-3 border-t border-stone-100">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-stone-100">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -709,12 +714,13 @@ export function PlacesView() {
                     </button>
                   </div>
 
+                  <button type="button" className="min-h-11 rounded-xl border px-3 text-xs" onClick={() => setAttachHint({ source: "USER", placeId: place.userPlaceId })}>Gắn vào hoạt động</button>
                   {place.shareStatus === "PRIVATE" && (
                     <button
                       type="button"
                       onClick={() => {
                         setSharingPlace(place);
-                        setShareStoryTitle(`Góc hẹn hò lãng mạn tại ${place.title}`);
+                        setShareStoryTitle(`Trải nghiệm tại ${place.title}`);
                         setShareReviewMarkdown(place.privateNotes || "");
                         setShareTips("");
                         setThirdPartyConsent(false);
@@ -750,7 +756,7 @@ export function PlacesView() {
               </h2>
             </div>
             <p className="mt-1 text-xs sm:text-sm text-stone-600">
-              Khám phá trải nghiệm thực tế và lời khuyên hẹn hò văn minh từ các cặp đôi khác trong cộng đồng Memoha.
+              Tham khảo trải nghiệm địa điểm được chia sẻ trong cộng đồng Memoha.
             </p>
           </div>
 
@@ -779,7 +785,7 @@ export function PlacesView() {
         {/* Community Feed */}
         {loadingCommunity ? (
           <div className="py-12 text-center text-sm text-stone-400 animate-pulse">
-            Đang tải những câu chuyện hẹn hò từ cộng đồng...
+            Đang tải trải nghiệm địa điểm từ cộng đồng...
           </div>
         ) : communityStories.length === 0 ? (
           <div className="py-12 text-center text-sm text-stone-500 bg-stone-50 rounded-2xl border border-dashed border-stone-200">
@@ -992,6 +998,7 @@ export function PlacesView() {
                 </button>
                 <button
                   type="submit"
+                  disabled={placeSaving}
                   className="rounded-full bg-terracotta px-6 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#ea6a30] transition"
                 >
                   {editingPlace ? "Lưu thay đổi" : "Lưu vào sổ tay"}
@@ -1015,7 +1022,7 @@ export function PlacesView() {
             <div className="flex items-center justify-between border-b border-stone-100 pb-4">
               <div>
                 <h3 className="font-heading text-lg font-bold text-stone-900">
-                  Chia sẻ bài review &amp; cẩm nang hẹn hò
+                  Chia sẻ bài review &amp; trải nghiệm địa điểm
                 </h3>
                 <p className="text-xs text-stone-500">
                   Địa điểm: <strong>{sharingPlace.title}</strong>
@@ -1105,6 +1112,7 @@ export function PlacesView() {
           </div>
         </div>
       )}
+      {attachHint && <PlaceAttachDialog hint={attachHint} onClose={() => setAttachHint(null)} />}
     </div>
   );
 }

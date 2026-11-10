@@ -1,4 +1,6 @@
-﻿export interface InteractionType {
+import type { PlaceSelection, SavedActivityPlace } from "../places/activity-types.ts";
+
+export interface InteractionType {
   typeId: string;
   userId: string;
   name: string;
@@ -32,6 +34,8 @@ export interface InteractionNote {
   occurredAtUtc: Date;
   note: string;
   createdAt: Date;
+  place?: SavedActivityPlace | null;
+  version?: string;
 }
 
 export interface RecordInteractionInput {
@@ -43,6 +47,7 @@ export interface RecordInteractionInput {
   eventId?: string | null;
   occurredAtUtc: Date | string;
   note: string;
+  place?: PlaceSelection | null;
 }
 
 export interface ListInteractionsQuery {

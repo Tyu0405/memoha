@@ -2,8 +2,8 @@ import { Metadata } from "next";
 import { PlacesView } from "../../../components/places/places-view.tsx";
 
 export const metadata: Metadata = {
-  title: "Địa điểm hẹn hò & Sổ tay quán quen — Memoha",
-  description: "Gợi ý địa điểm hẹn hò chuẩn gu, sổ tay lưu quán ruột và cẩm nang từ cộng đồng Memoha.",
+  title: "Địa điểm & Sổ tay quán quen — Memoha",
+  description: "Gợi ý địa điểm cho bạn bè, gia đình, người thương; sổ tay quán quen và trải nghiệm cộng đồng.",
 };
 
 export default function PlacesPage() {

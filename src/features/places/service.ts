@@ -164,6 +164,7 @@ export function decodeCursor(cursor?: string | null): { updatedAt: string; id: s
 // ----------------------------------------------------------------------------
 
 export async function listCatalogPlaces(options: {
+  q?: string;
   city?: string;
   category?: string;
   priceBand?: string;
@@ -182,6 +183,17 @@ export async function listCatalogPlaces(options: {
   if (options.city) {
     req.input("city", sql.NVarChar(120), options.city);
     where += " AND city = @city";
+  }
+  if (options.q !== undefined && options.q !== null) {
+    const qTrimmed = options.q.trim();
+    if (qTrimmed.length > 100) {
+      throw new PlaceServiceError("INVALID_REQUEST", "Từ khóa tìm kiếm không được vượt quá 100 ký tự.", 400);
+    }
+    if (qTrimmed.length > 0) {
+      const escaped = qTrimmed.replace(/([\\%_])/g, "\\$1");
+      req.input("searchQ", sql.NVarChar(120), `%${escaped}%`);
+      where += " AND (title LIKE @searchQ ESCAPE '\\' OR city LIKE @searchQ ESCAPE '\\' OR address LIKE @searchQ ESCAPE '\\')";
+    }
   }
   if (options.category) {
     req.input("category", sql.VarChar(16), options.category);
@@ -297,6 +309,8 @@ export async function getCatalogPlace(placeId: string): Promise<PublicPlace | nu
 export async function listUserPlaces(
   userId: string,
   options: {
+    q?: string;
+    city?: string;
     shareStatus?: string;
     cursor?: string | null;
     limit?: number;
@@ -311,6 +325,21 @@ export async function listUserPlaces(
   req.input("limit", sql.Int, limit + 1);
 
   let where = "WHERE user_id = @userId";
+  if (options.city) {
+    req.input("city", sql.NVarChar(120), options.city);
+    where += " AND city = @city";
+  }
+  if (options.q !== undefined && options.q !== null) {
+    const qTrimmed = options.q.trim();
+    if (qTrimmed.length > 100) {
+      throw new PlaceServiceError("INVALID_REQUEST", "Từ khóa tìm kiếm không được vượt quá 100 ký tự.", 400);
+    }
+    if (qTrimmed.length > 0) {
+      const escaped = qTrimmed.replace(/([\\%_])/g, "\\$1");
+      req.input("searchQ", sql.NVarChar(120), `%${escaped}%`);
+      where += " AND (title LIKE @searchQ ESCAPE '\\' OR city LIKE @searchQ ESCAPE '\\' OR address LIKE @searchQ ESCAPE '\\')";
+    }
+  }
   if (options.shareStatus) {
     req.input("shareStatus", sql.VarChar(16), options.shareStatus);
     where += " AND share_status = @shareStatus";
@@ -370,8 +399,60 @@ export async function getUserPlace(userId: string, userPlaceId: string): Promise
   return mapUserPlace(res.recordset[0]);
 }
 
-export async function createUserPlace(userId: string, input: CreateUserPlaceInput): Promise<UserPlace> {
+export interface CreateUserPlaceOptions {
+  idempotencyKey?: string | null;
+  requestHash?: Buffer | null;
+}
+
+export interface CreateUserPlaceResult {
+  item: UserPlace;
+  isReplayed?: boolean;
+}
+
+export async function createUserPlace(
+  userId: string,
+  input: CreateUserPlaceInput,
+  options?: CreateUserPlaceOptions
+): Promise<UserPlace> {
+  const res = await createUserPlaceWithReplay(userId, input, options);
+  return res.item;
+}
+
+export async function createUserPlaceWithReplay(
+  userId: string,
+  input: CreateUserPlaceInput,
+  options?: CreateUserPlaceOptions
+): Promise<CreateUserPlaceResult> {
   const pool = createCrmPool(); await pool.connect();
+  const creationKey = options?.idempotencyKey?.trim() || null;
+  const creationHash = options?.requestHash || null;
+
+  if (creationKey) {
+    const replayCheck = await pool.request()
+      .input("userId", sql.VarChar(36), userId)
+      .input("creationKey", sql.UniqueIdentifier, creationKey)
+      .query(`
+        EXEC sys.sp_set_session_context @key=N'user_id', @value=@userId;
+        SELECT user_place_id, creation_request_hash
+        FROM dbo.UserPlaces
+        WHERE user_id = @userId AND creation_key = @creationKey;
+        EXEC sys.sp_set_session_context @key=N'user_id', @value=NULL;
+      `);
+
+    if (replayCheck.recordset && replayCheck.recordset.length > 0) {
+      const existingRow = replayCheck.recordset[0];
+      if (
+        creationHash &&
+        existingRow.creation_request_hash &&
+        Buffer.compare(existingRow.creation_request_hash, creationHash) !== 0
+      ) {
+        throw new PlaceServiceError("IDEMPOTENCY_CONFLICT", "Khóa yêu cầu trùng lặp với nội dung khác.", 409);
+      }
+      const existingPlace = await getUserPlace(userId, String(existingRow.user_place_id));
+      return { item: existingPlace!, isReplayed: true };
+    }
+  }
+
   const req = pool.request();
   req.input("userId", sql.VarChar(36), userId);
   req.input("title", sql.NVarChar(200), input.title.trim());
@@ -390,34 +471,51 @@ export async function createUserPlace(userId: string, input: CreateUserPlaceInpu
   req.input("imageUrl", sql.NVarChar(2048), input.imageUrl?.trim() || null);
   const validatedMapUrl = validateMapUrl(input.mapUrl);
   req.input("mapUrl", sql.NVarChar(2048), validatedMapUrl);
+  req.input("creationKey", sql.UniqueIdentifier, creationKey);
+  req.input("creationHash", sql.VarBinary(32), creationHash);
 
   const query = `
     EXEC sys.sp_set_session_context @key=N'user_id', @value=@userId;
     INSERT dbo.UserPlaces (
       user_id, title, category, city, district, address, price_band, avg_price_vnd,
       favorite_dishes, vibe_tags, taboo_tags, private_notes, public_story_markdown,
-      author_alias, image_url, map_url, share_status, third_party_consent_attested
+      author_alias, image_url, map_url, share_status, third_party_consent_attested,
+      creation_key, creation_request_hash
     ) OUTPUT INSERTED.*
     VALUES (
       @userId, @title, @category, @city, @district, @address, @priceBand, @avgPriceVnd,
       @favoriteDishes, @vibeTags, @tabooTags, @privateNotes, @publicStoryMarkdown,
-      @authorAlias, @imageUrl, @mapUrl, 'PRIVATE', 0
+      @authorAlias, @imageUrl, @mapUrl, 'PRIVATE', 0,
+      @creationKey, @creationHash
     );
     EXEC sys.sp_set_session_context @key=N'user_id', @value=NULL;
   `;
 
   const res = await req.query(query);
-  return mapUserPlace(res.recordset[0]);
+  return { item: mapUserPlace(res.recordset[0]), isReplayed: false };
 }
 
-export async function savePlaceFromCatalog(userId: string, catalogPlaceId: string): Promise<UserPlace> {
+export async function savePlaceFromCatalog(
+  userId: string,
+  catalogPlaceId: string,
+  options?: CreateUserPlaceOptions
+): Promise<UserPlace> {
+  const res = await savePlaceFromCatalogWithReplay(userId, catalogPlaceId, options);
+  return res.item;
+}
+
+export async function savePlaceFromCatalogWithReplay(
+  userId: string,
+  catalogPlaceId: string,
+  options?: CreateUserPlaceOptions
+): Promise<CreateUserPlaceResult> {
   const catPlace = await getCatalogPlace(catalogPlaceId);
   if (!catPlace) {
     throw new PlaceServiceError("CATALOG_PLACE_NOT_FOUND", "Địa điểm danh mục không tồn tại hoặc đã ngừng hoạt động.", 404);
   }
 
   // Copy business fields into new private user place; do NOT copy story/alias
-  return createUserPlace(userId, {
+  return createUserPlaceWithReplay(userId, {
     title: catPlace.title,
     category: catPlace.category,
     city: catPlace.city,
@@ -430,7 +528,7 @@ export async function savePlaceFromCatalog(userId: string, catalogPlaceId: strin
     tabooTags: catPlace.tabooTags,
     mapUrl: catPlace.mapUrl,
     imageUrl: catPlace.imageUrl,
-  });
+  }, options);
 }
 
 export async function updateUserPlace(
