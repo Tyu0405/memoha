@@ -128,9 +128,9 @@ export function GiftCard({
 
   return (
     <>
-      <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
-        {/* Khung ảnh trên */}
-        <div className="relative aspect-[4/3] bg-gradient-warm overflow-hidden">
+      <article className="group flex gap-3.5 p-3.5 rounded-2xl bg-white border border-stone-200/80 shadow-xs hover:shadow-md transition items-center">
+        {/* Bên trái: Ảnh món quà kích thước cố định w-20 h-20 rounded-xl */}
+        <div className="w-20 h-20 shrink-0 rounded-xl bg-stone-100 overflow-hidden relative flex items-center justify-center border border-stone-200/60">
           {gift.imageUrl ? (
             <img
               src={gift.imageUrl}
@@ -145,98 +145,99 @@ export function GiftCard({
               }}
             />
           ) : null}
-          <div className={`gift-fallback-icon grid size-full place-items-center text-accent-foreground ${gift.imageUrl ? "hidden" : ""}`}>
-            <Gift className="size-12 opacity-60" strokeWidth={1.5} />
+          <div className={`gift-fallback-icon grid size-full place-items-center text-stone-400 ${gift.imageUrl ? "hidden" : ""}`}>
+            <Gift className="size-8 opacity-60" strokeWidth={1.5} />
           </div>
-
-
         </div>
 
-        {/* Thân thẻ */}
-        <div className="flex flex-1 flex-col p-4">
-          {/* Người nhận & dịp */}
-          <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
-            <span className="font-semibold text-foreground">
+        {/* Bên phải: flex-1 min-w-0 */}
+        <div className="flex-1 min-w-0 self-stretch flex flex-col justify-between">
+          {/* Hàng 1 (Meta): Badge tên người nhận */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 text-[#E86C3A] text-[11px] font-medium truncate max-w-full">
               {gift.relativeName || recipientName}
             </span>
             {gift.targetOccasion && (
-              <>
+              <span className="inline-flex items-center gap-1 text-[11px] text-stone-500 truncate">
                 <span>·</span>
-                <span className="inline-flex items-center gap-1">
-                  <CalendarDays className="size-4 text-primary" />
-                  <span>{gift.targetOccasion}</span>
-                </span>
-              </>
+                <CalendarDays className="size-3 text-stone-400 shrink-0" />
+                <span>{gift.targetOccasion}</span>
+              </span>
             )}
           </div>
 
-          {/* Tên món quà */}
+          {/* Hàng 2 (Title): Tên món quà */}
           <h3
             onClick={handleOpenDetail}
-            className="mt-2 text-base font-semibold leading-snug cursor-pointer hover:text-primary transition-colors line-clamp-2"
+            className="text-sm font-semibold text-stone-900 line-clamp-2 mt-1 cursor-pointer hover:text-[#E86C3A] transition-colors leading-snug"
           >
             {gift.giftNameSnapshot}
           </h3>
 
-          {/* Chân thẻ */}
-          <div className="mt-auto pt-4">
-            <div className="text-lg font-semibold text-primary">
-              {meta.price}
-            </div>
+          {/* Hàng 3 (Ngân sách & Nơi bán & Actions) */}
+          <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-stone-100">
+            {/* Bên trái: Giá tiền hoặc Chưa đặt ngân sách + Link nơi bán */}
+            <div className="flex items-center gap-1.5 text-xs min-w-0 truncate">
+              {meta.price && meta.price !== "Chưa đặt ngân sách" ? (
+                <span className="font-semibold text-stone-700 shrink-0">
+                  {meta.price}
+                </span>
+              ) : (
+                <span className="italic text-stone-400 shrink-0">
+                  Chưa đặt ngân sách
+                </span>
+              )}
 
-            <div className="mt-1 flex items-center justify-between gap-2">
               {productLink ? (
                 <a
                   href={productLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="text-stone-500 hover:text-[#E86C3A] truncate inline-flex items-center gap-0.5"
                 >
-                  <span className="truncate">{meta.source}</span>
-                  <ExternalLink className="size-3.5 shrink-0" />
+                  <span>• {meta.source || "Nơi bán"}</span>
+                  <ExternalLink className="size-3 shrink-0" />
                 </a>
-              ) : (
-                <span className="min-w-0 truncate text-sm text-muted-foreground">
-                  {meta.source}
-                </span>
+              ) : meta.source ? (
+                <span className="text-stone-400 truncate">• {meta.source}</span>
+              ) : null}
+            </div>
+
+            {/* Bên phải: Cụm 3 icon hành động (Xem, Sửa, Xóa) w-7 h-7 */}
+            <div className="flex shrink-0 gap-1 items-center">
+              <button
+                type="button"
+                aria-label="Xem chi tiết"
+                title="Xem chi tiết sản phẩm"
+                onClick={handleOpenDetail}
+                className="w-7 h-7 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Eye className="size-3.5" />
+              </button>
+
+              {onEdit && (
+                <button
+                  type="button"
+                  aria-label="Sửa"
+                  title="Sửa ý tưởng quà"
+                  onClick={() => onEdit(gift)}
+                  disabled={updating}
+                  className="w-7 h-7 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Pencil className="size-3.5" />
+                </button>
               )}
 
-              {/* Action buttons */}
-              <div className="flex shrink-0 gap-1 items-center">
-                <button
-                  type="button"
-                  aria-label="Xem chi tiết"
-                  title="Xem chi tiết sản phẩm"
-                  onClick={handleOpenDetail}
-                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                >
-                  <Eye className="size-4" />
-                </button>
-
-                {onEdit && (
-                  <button
-                    type="button"
-                    aria-label="Sửa"
-                    title="Sửa ý tưởng quà"
-                    onClick={() => onEdit(gift)}
-                    disabled={updating}
-                    className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                  >
-                    <Pencil className="size-4" />
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  aria-label="Xoá"
-                  title="Xoá ý tưởng quà"
-                  onClick={() => onRemove(gift)}
-                  disabled={updating}
-                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive transition-colors"
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              </div>
+              <button
+                type="button"
+                aria-label="Xoá"
+                title="Xoá ý tưởng quà"
+                onClick={() => onRemove(gift)}
+                disabled={updating}
+                className="w-7 h-7 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
             </div>
           </div>
         </div>

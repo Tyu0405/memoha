@@ -845,7 +845,7 @@ export default function InteractionsPage() {
                 setSelectedRelativeFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
+              className="w-full py-2 px-3 text-xs sm:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700 truncate pr-7"
             >
               <option value="">Tất cả người thân</option>
               {relatives.map((r) => (
@@ -864,7 +864,7 @@ export default function InteractionsPage() {
                 setSelectedTypeFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full py-2 px-3 text-xs md:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700"
+              className="w-full py-2 px-3 text-xs sm:text-sm rounded-xl border border-stone-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta/40 text-stone-700 truncate pr-7"
             >
               <option value="">Tất cả kiểu tương tác</option>
               {types.map((t) => (

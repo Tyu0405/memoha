@@ -54,29 +54,42 @@ export interface CatalogItem {
   campaignTitle?: string | null;
 }
 
-function GiftThumbnail({ src, alt }: { src?: string | null; alt: string }) {
+function GiftThumbnail({
+  src,
+  alt,
+  platform,
+}: {
+  src?: string | null;
+  alt: string;
+  platform?: string | null;
+}) {
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     setHasError(false);
   }, [src]);
 
-  if (!src || hasError) {
-    return (
-      <div className="size-16 shrink-0 rounded-xl bg-orange-100/70 text-[#E86C3A] flex items-center justify-center border border-[#F3C6A5]/50">
-        <Gift className="size-7 stroke-[1.6]" />
-      </div>
-    );
-  }
-
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setHasError(true)}
-      className="size-16 shrink-0 rounded-xl object-cover border border-black/5"
-    />
+    <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-xl bg-stone-100 overflow-hidden relative border border-stone-200/60 flex items-center justify-center">
+      {!src || hasError ? (
+        <div className="size-full flex items-center justify-center bg-orange-100/70 text-[#E86C3A]">
+          <Gift className="size-7 stroke-[1.6]" />
+        </div>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          onError={() => setHasError(true)}
+          className="size-full object-cover"
+        />
+      )}
+      {platform && (
+        <span className="text-[9px] px-1.5 py-0.5 rounded bg-black/60 text-white font-semibold uppercase absolute top-1 left-1">
+          {platform}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -1033,76 +1046,87 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                     return (
                       <div
                         key={item.catalogItemId}
-                        className="flex flex-col justify-between rounded-xl bg-white p-3 border border-white/80 shadow-xs hover:shadow-md transition group"
+                        className="flex gap-3 p-3 rounded-2xl bg-white border border-stone-200/80 shadow-xs hover:shadow-md transition"
                       >
-                        {/* Top horizontal row: Image + Info */}
+                        {/* Thumbnail with platform badge */}
                         <a
                           href={`/go/${item.catalogItemId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex gap-3 cursor-pointer min-w-0"
+                          className="shrink-0"
                           title="Xem nơi bán sản phẩm"
                         >
-                          <GiftThumbnail src={item.imageUrl} alt={item.title} />
-                          <div className="min-w-0 flex-1 flex flex-col justify-center">
+                          <GiftThumbnail src={item.imageUrl} alt={item.title} platform={item.platform || "SHOPEE"} />
+                        </a>
+
+                        {/* Content */}
+                        <div className="flex-1 min-w-0 flex flex-col justify-between">
+                          <div>
                             {(item.campaignBadge || item.campaignTitle) && (
-                              <div className="mb-0.5">
-                                <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.2 text-[9px] font-bold">
+                              <div className="mb-1">
+                                <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 text-[9px] font-bold">
                                   <Flame size={9} className="text-rose-600 shrink-0" />
                                   <span className="truncate">{item.campaignBadge || item.campaignTitle}</span>
                                 </span>
                               </div>
                             )}
-                            <div className="text-xs sm:text-[13px] font-bold text-[#2B1E1A] line-clamp-2 leading-snug group-hover:text-[#E86C3A] transition-colors">
+                            <a
+                              href={`/go/${item.catalogItemId}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm font-semibold text-stone-900 line-clamp-2 leading-snug hover:text-[#E86C3A] transition-colors"
+                              title={item.title}
+                            >
                               {item.title}
-                            </div>
-                            <div className="mt-1 text-[11px] text-stone-500 truncate">
-                              {item.provider?.trim() || item.platform?.trim() || "Cửa hàng đối tác"}
+                            </a>
+                            <div className="text-xs text-stone-500 mt-0.5 truncate">
+                              <span>{item.provider?.trim() || item.platform?.trim() || "Cửa hàng đối tác"}</span>
+                              <span className="text-[#E86C3A] font-medium"> • Phù hợp nhóm quan hệ</span>
                             </div>
                           </div>
-                        </a>
 
-                        {/* Footer row: Xem nơi bán ↗ and + Lưu ý tưởng / ✓ Đã lưu */}
-                        <div className="mt-2.5 pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
-                          <a
-                            href={`/go/${item.catalogItemId}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Chuyển đến sàn TMĐT đối tác — không làm tăng giá mua của bạn"
-                            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-stone-500 hover:text-[#E86C3A] transition-colors"
-                          >
-                            <span>Xem nơi bán</span>
-                            <ExternalLink className="size-3 shrink-0 ml-0.5" />
-                          </a>
+                          {/* Footer row: link & button */}
+                          <div className="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-stone-100">
+                            <a
+                              href={`/go/${item.catalogItemId}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Chuyển đến sàn TMĐT đối tác — không làm tăng giá mua của bạn"
+                              className="text-xs font-medium text-stone-500 hover:text-[#E86C3A] inline-flex items-center gap-0.5 transition-colors"
+                            >
+                              <span>Xem nơi bán</span>
+                              <ExternalLink className="size-3 shrink-0 ml-0.5" />
+                            </a>
 
-                          <button
-                            type="button"
-                            disabled={isSaved}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void saveDiscoveryItem(item, {
-                                relativeId: bannerRecipientId,
-                                eventId: upcomingEventData?.eventId || undefined,
-                              });
-                            }}
-                            className={`text-xs font-semibold inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                              isSaved
-                                ? "bg-stone-100 text-stone-400 cursor-not-allowed"
-                                : "text-[#E86C3A] bg-orange-50 hover:bg-orange-100"
-                            }`}
-                          >
-                            {isSaved ? (
-                              <>
-                                <Check className="size-3" />
-                                <span>✓ Đã lưu</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="size-3" />
-                                <span>+ Lưu ý tưởng</span>
-                              </>
-                            )}
-                          </button>
+                            <button
+                              type="button"
+                              disabled={isSaved}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void saveDiscoveryItem(item, {
+                                  relativeId: bannerRecipientId,
+                                  eventId: upcomingEventData?.eventId || undefined,
+                                });
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition cursor-pointer inline-flex items-center gap-1 ${
+                                isSaved
+                                  ? "bg-stone-100 text-stone-400 cursor-not-allowed"
+                                  : "bg-[#E86C3A] text-white hover:bg-[#D55B2A]"
+                              }`}
+                            >
+                              {isSaved ? (
+                                <>
+                                  <Check className="size-3" />
+                                  <span>✓ Đã lưu</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="size-3" />
+                                  <span>+ Lưu ý tưởng</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -1125,8 +1149,8 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
               </span>
             </div>
 
-            {/* Toggle view mode */}
-            <div className="flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 text-xs font-medium shadow-2xs">
+            {/* Toggle view mode - Desktop */}
+            <div className="hidden sm:flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 text-xs font-medium shadow-2xs">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
@@ -1154,35 +1178,69 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
             </div>
           </div>
 
-          {/* Search + Filter Pills */}
-          <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center">
-            <label className="flex h-12 flex-1 items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 focus-within:border-[#E86C3A] focus-within:ring-1 focus-within:ring-[#E86C3A] transition shadow-2xs">
-              <Search className="size-5 text-stone-400 shrink-0" />
-              <input
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Tìm tên quà, người nhận, nơi bán…"
-                className="w-full bg-transparent text-[15px] outline-none placeholder:text-stone-400 text-[#2B1E1A]"
-              />
-            </label>
+          {/* Search + Filter Pills + Mobile View Toggle */}
+          <div className="mt-5 flex flex-col gap-3">
+            {/* Search row: Input flex-1 and on mobile: view mode toggle buttons */}
+            <div className="flex items-center gap-2">
+              <label className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-stone-200 bg-white px-3.5 focus-within:border-[#E86C3A] focus-within:ring-1 focus-within:ring-[#E86C3A] transition shadow-2xs">
+                <Search className="size-4 text-stone-400 shrink-0" />
+                <input
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Tìm tên quà, người nhận, nơi bán…"
+                  className="w-full bg-transparent text-xs sm:text-sm outline-none placeholder:text-stone-400 text-[#2B1E1A]"
+                />
+              </label>
 
-            <div className="flex flex-wrap gap-2">
+              {/* Mobile View Toggle: 2 icon buttons p-2 rounded-lg */}
+              <div className="flex sm:hidden items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 shrink-0 shadow-2xs">
+                <button
+                  type="button"
+                  title="Xem dạng Danh sách"
+                  aria-label="Xem dạng Danh sách"
+                  onClick={() => setViewMode("grid")}
+                  className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                    viewMode === "grid"
+                      ? "bg-[#2B1E1A] text-white"
+                      : "text-stone-600 hover:text-[#2B1E1A]"
+                  }`}
+                >
+                  <LayoutGrid className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  title="Xem dạng Bảng Kanban"
+                  aria-label="Xem dạng Bảng Kanban"
+                  onClick={() => setViewMode("kanban")}
+                  className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                    viewMode === "kanban"
+                      ? "bg-[#2B1E1A] text-white"
+                      : "text-stone-600 hover:text-[#2B1E1A]"
+                  }`}
+                >
+                  <Kanban className="size-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Filter pills: 1 hàng cuộn ngang duy nhất */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
               <button
                 type="button"
                 onClick={() => {
                   setStatusFilter("ALL");
                   setPage(1);
                 }}
-                className={`h-11 rounded-xl px-4 text-sm font-medium transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                   statusFilter === "ALL"
-                    ? "bg-[#2B1E1A] text-white font-semibold shadow-2xs"
-                    : "border border-stone-200 bg-white hover:bg-stone-50 text-[#2B1E1A]"
+                    ? "bg-[#2B1E1A] text-white shadow-xs font-semibold"
+                    : "bg-white text-stone-600 border border-stone-200/80 hover:bg-stone-50"
                 }`}
               >
-                Tất cả <span className="opacity-60">{countAll}</span>
+                Tất cả <span className="opacity-75 ml-1">{countAll}</span>
               </button>
 
               <button
@@ -1191,13 +1249,13 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   setStatusFilter("IDEA");
                   setPage(1);
                 }}
-                className={`h-11 rounded-xl px-4 text-sm font-medium transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                   statusFilter === "IDEA"
-                    ? "bg-[#2B1E1A] text-white font-semibold shadow-2xs"
-                    : "border border-stone-200 bg-white hover:bg-stone-50 text-[#2B1E1A]"
+                    ? "bg-[#2B1E1A] text-white shadow-xs font-semibold"
+                    : "bg-white text-stone-600 border border-stone-200/80 hover:bg-stone-50"
                 }`}
               >
-                Ý tưởng <span className="opacity-60">{countIdea}</span>
+                Ý tưởng <span className="opacity-75 ml-1">{countIdea}</span>
               </button>
 
               <button
@@ -1206,13 +1264,13 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   setStatusFilter("READY");
                   setPage(1);
                 }}
-                className={`h-11 rounded-xl px-4 text-sm font-medium transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                   statusFilter === "READY"
-                    ? "bg-[#2B1E1A] text-white font-semibold shadow-2xs"
-                    : "border border-stone-200 bg-white hover:bg-stone-50 text-[#2B1E1A]"
+                    ? "bg-[#2B1E1A] text-white shadow-xs font-semibold"
+                    : "bg-white text-stone-600 border border-stone-200/80 hover:bg-stone-50"
                 }`}
               >
-                Đang chuẩn bị <span className="opacity-60">{countReady}</span>
+                Đang chuẩn bị <span className="opacity-75 ml-1">{countReady}</span>
               </button>
 
               <button
@@ -1221,13 +1279,13 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   setStatusFilter("GIVEN");
                   setPage(1);
                 }}
-                className={`h-11 rounded-xl px-4 text-sm font-medium transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                   statusFilter === "GIVEN"
-                    ? "bg-[#2B1E1A] text-white font-semibold shadow-2xs"
-                    : "border border-stone-200 bg-white hover:bg-stone-50 text-[#2B1E1A]"
+                    ? "bg-[#2B1E1A] text-white shadow-xs font-semibold"
+                    : "bg-white text-stone-600 border border-stone-200/80 hover:bg-stone-50"
                 }`}
               >
-                Đã tặng <span className="opacity-60">{countGiven}</span>
+                Đã tặng <span className="opacity-75 ml-1">{countGiven}</span>
               </button>
             </div>
           </div>
@@ -1259,7 +1317,7 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                   Chưa có ý tưởng nào khớp với bộ lọc.
                 </div>
               ) : (
-                <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   {paginatedGifts.map((gift) => (
                     <GiftCard
                       key={gift.giftId}
@@ -1347,108 +1405,87 @@ export function GiftsView({ initialTab = "ideas" }: GiftsViewProps) {
                 {recsLoading ? "Đang tải gợi ý từ danh mục…" : "Chưa có sản phẩm gợi ý nào trong danh mục."}
               </div>
             ) : (
-              <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {recipientRecommendations.map((item) => {
-                  const isSaved = items.some((g) => (item.catalogItemId && g.catalogItemId === item.catalogItemId) || g.giftNameSnapshot === item.title);
+                  const isSaved = items.some(
+                    (g) =>
+                      (item.catalogItemId && g.catalogItemId === item.catalogItemId) ||
+                      g.giftNameSnapshot === item.title
+                  );
                   return (
-                    <article
+                    <div
                       key={item.catalogItemId}
-                      className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+                      className="flex gap-3 p-3 rounded-2xl bg-white border border-stone-200/80 shadow-xs hover:shadow-md transition"
                     >
+                      {/* Thumbnail with platform badge */}
                       <a
                         href={`/go/${item.catalogItemId}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="relative aspect-[16/10] bg-gradient-warm overflow-hidden flex items-center justify-center group/thumb"
+                        className="shrink-0"
                         title="Xem nơi bán sản phẩm"
                       >
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            loading="lazy"
-                            className="size-full object-cover group-hover/thumb:scale-105 transition duration-300"
-                          />
-                        ) : (
-                          <div className="size-full flex flex-col items-center justify-center bg-orange-50/50 text-terracotta">
-                            <Gift className="size-12 stroke-[1.5]" />
-                          </div>
-                        )}
-                        <span className="absolute right-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-xs">
-                          {item.platform}
-                        </span>
+                        <GiftThumbnail src={item.imageUrl} alt={item.title} platform={item.platform || "SHOPEE"} />
                       </a>
 
-                      <div className="flex flex-1 flex-col p-4">
-                        <h3 className="text-base font-semibold text-foreground line-clamp-2">
+                      {/* Content */}
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
                           <a
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hover:text-primary transition-colors"
+                            className="text-sm font-semibold text-stone-900 line-clamp-2 leading-snug hover:text-[#E86C3A] transition-colors"
+                            title={item.title}
                           >
                             {item.title}
                           </a>
-                        </h3>
-
-                        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                          {(item.provider?.trim() || item.platform?.trim()) && (
-                            <span>{item.provider?.trim() || item.platform?.trim()}</span>
-                          )}
-                          {item.reason && (
-                            <span className="text-primary font-medium">· {item.reason}</span>
-                          )}
+                          <div className="text-xs text-stone-500 mt-0.5 truncate">
+                            <span>{item.provider?.trim() || item.platform?.trim() || "Cửa hàng đối tác"}</span>
+                            {item.reason && (
+                              <span className="text-[#E86C3A] font-medium"> • {item.reason}</span>
+                            )}
+                          </div>
                         </div>
 
-                        {item.description && (
-                          <p className="mt-2 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                            {item.description}
-                          </p>
-                        )}
-
-                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/40 pt-2">
-                          <span
-                            className="text-[11px] text-muted-foreground"
-                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
-                          >
-                            Liên kết tiếp thị (Affiliate)
-                          </span>
+                        {/* Footer row: link & button */}
+                        <div className="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-stone-100">
                           <a
                             href={`/go/${item.catalogItemId}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            title="Chuyển đến sàn TMĐT đối tác — không tăng giá mua của bạn"
-                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                            title="Chuyển đến sàn TMĐT đối tác — không làm tăng giá mua của bạn"
+                            className="text-xs font-medium text-stone-500 hover:text-[#E86C3A] inline-flex items-center gap-0.5 transition-colors"
                           >
                             <span>Xem nơi bán</span>
-                            <ExternalLink className="size-3.5" />
+                            <ExternalLink className="size-3 shrink-0 ml-0.5" />
                           </a>
-                        </div>
 
-                        <button
-                          type="button"
-                          onClick={() => void saveDiscoveryItem(item)}
-                          disabled={isSaved}
-                          className={`mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
-                            isSaved
-                              ? "border border-border bg-muted text-muted-foreground cursor-not-allowed"
-                              : "bg-primary text-primary-foreground hover:opacity-90 shadow-card"
-                          }`}
-                        >
-                          {isSaved ? (
-                            <>
-                              <Check className="size-4" />
-                              <span>Đã lưu vào ý tưởng</span>
-                            </>
-                          ) : (
-                            <>
-                              <Plus className="size-4" />
-                              <span>Lưu vào ý tưởng</span>
-                            </>
-                          )}
-                        </button>
+                          <button
+                            type="button"
+                            disabled={isSaved}
+                            onClick={() => void saveDiscoveryItem(item)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition cursor-pointer inline-flex items-center gap-1 ${
+                              isSaved
+                                ? "bg-stone-100 text-stone-400 cursor-not-allowed"
+                                : "bg-[#E86C3A] text-white hover:bg-[#D55B2A]"
+                            }`}
+                          >
+                            {isSaved ? (
+                              <>
+                                <Check className="size-3" />
+                                <span>✓ Đã lưu</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="size-3" />
+                                <span>+ Lưu ý tưởng</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    </article>
+                    </div>
                   );
                 })}
               </div>
